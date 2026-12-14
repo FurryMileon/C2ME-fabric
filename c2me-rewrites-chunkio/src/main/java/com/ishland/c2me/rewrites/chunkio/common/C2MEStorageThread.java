@@ -49,6 +49,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.util.BitSet;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.CancellationException;
@@ -261,6 +262,31 @@ public class C2MEStorageThread extends Thread {
             }
         }
         return hasWork;
+    }
+
+    CompletableFuture<BitSet> regionCandidates(ChunkPos start) {
+        var result = new CompletableFuture<BitSet>();
+        return submit(() -> {
+            BitSet positions = new BitSet(1024);
+            try {
+                RegionFile file = ((IRegionBasedStorage) storage).invokeGetRegionFile(start, false);
+                if (file != null || !cache.isEmpty()) {
+                    for (int i = 0; i < 1024; i++) {
+                        int x = start.x() + (i & 31), z = start.z() + (i >> 5);
+                        if (cache.containsKey(ChunkPos.toLong(x, z)) || (file != null && file.hasChunk(new ChunkPos(x, z)))) {
+                            positions.set(i);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                // Preserve the normal per-chunk reads and error reporting on metadata failure.
+                positions.set(0, 1024);
+            } catch (RuntimeException e) {
+                result.completeExceptionally(e);
+                return;
+            }
+            result.complete(positions);
+        }, result);
     }
 
     private void write0(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbt, CompletableFuture<Void> receipt) {

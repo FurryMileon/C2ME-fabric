@@ -23,6 +23,7 @@ package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.google.common.base.Preconditions;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
+import com.ishland.c2me.base.common.theinterface.IRegionPresence;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.scanner.NbtScanner;
 import net.minecraft.util.math.ChunkPos;
@@ -32,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.BitSet;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -39,7 +41,7 @@ import java.util.concurrent.Executor;
 import java.util.function.LongFunction;
 import java.util.function.Supplier;
 
-public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDirectStorage {
+public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDirectStorage, IRegionPresence {
 
     private static final ScopedValue<Boolean> STOPPING = ScopedValue.newInstance();
 
@@ -48,6 +50,11 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
     }
 
     private final C2MEStorageThread backend;
+
+    @Override
+    public CompletableFuture<BitSet> c2me$regionCandidates(ChunkPos regionStart) {
+        return backend.regionCandidates(regionStart);
+    }
 
     public C2MEStorageVanillaInterface(StorageKey arg, Path path, boolean dsync, LongFunction<Executor> backgroundExecutorSupplier) {
         super(arg, path, dsync);

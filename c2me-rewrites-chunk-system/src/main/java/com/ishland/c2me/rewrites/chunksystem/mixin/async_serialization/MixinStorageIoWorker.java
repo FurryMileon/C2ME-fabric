@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin.async_serialization;
 
+import com.ishland.c2me.base.common.theinterface.IRegionPresence;
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.ChunkIoThreadingExecutorUtils;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -35,6 +36,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -81,10 +83,19 @@ public abstract class MixinStorageIoWorker {
     @Overwrite
     private CompletableFuture<BitSet> computeBlendingStatus(int chunkX, int chunkZ) {
         ChunkPos chunkPos = ChunkPos.fromRegionMin(chunkX, chunkZ);
-        ChunkPos chunkPos2 = ChunkPos.fromRegionMax(chunkX, chunkZ);
+        if ((Object) this instanceof IRegionPresence presence) {
+            return presence.c2me$regionCandidates(chunkPos).thenCompose(candidates -> c2me$scanRegion(chunkPos, candidates));
+        }
+        return c2me$scanRegion(chunkPos, null);
+    }
+
+    @Unique
+    private CompletableFuture<BitSet> c2me$scanRegion(ChunkPos chunkPos, BitSet candidates) {
         BitSet bitSet = new BitSet();
-        final CompletableFuture[] futures = ChunkPos.stream(chunkPos, chunkPos2)
-                .map(chunkPosx -> {
+        if (candidates != null && candidates.isEmpty()) return CompletableFuture.completedFuture(bitSet);
+        var indices = candidates == null ? java.util.stream.IntStream.range(0, 1024) : candidates.stream();
+        final CompletableFuture[] futures = indices.mapToObj(index -> {
+                    ChunkPos chunkPosx = new ChunkPos(chunkPos.x() + (index & 31), chunkPos.z() + (index >> 5));
                     SelectiveNbtCollector selectiveNbtCollector = new SelectiveNbtCollector(new NbtScanQuery(NbtInt.TYPE, "DataVersion"), new NbtScanQuery(NbtCompound.TYPE, "blending_data"));
 
                     return this.scanChunk(chunkPosx, selectiveNbtCollector)
@@ -100,6 +111,8 @@ public abstract class MixinStorageIoWorker {
                                 }
                             })
                             .exceptionally(throwable -> {
+                                if (throwable instanceof java.util.concurrent.CancellationException cancelled) throw cancelled;
+                                if (throwable.getCause() instanceof java.util.concurrent.CancellationException cancelled) throw cancelled;
                                 LOGGER.warn("Failed to scan chunk {}", chunkPosx, throwable);
                                 return null;
                             });
