@@ -190,7 +190,9 @@ public class ReadFromDisk extends NewChunkStatus {
         return Completable.defer(() -> Completable.fromCompletionStage(syncWithLightEngine(context)))
                 .observeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()))
                 .andThen((CompletableObserver observer) -> {
-                    if (context.holder().getTargetStatus().ordinal() > this.ordinal()) { // saving cancelled
+                    // A neighbour can request DISK itself while we wait for lighting.
+                    // The payload is still live; let the existing cancellation path fire its tickets.
+                    if (context.holder().getTargetStatus().ordinal() >= this.ordinal()) {
                         cancellable.cancel();
                         observer.onError(new CancellationException());
                     } else {
