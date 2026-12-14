@@ -5,6 +5,9 @@
   "plugin": "com.ishland.c2me.opts.worldgen.vanilla.MixinPlugin",
   "mixins": [
     "aquifer.MixinAquiferSamplerImpl",
+    "density.MixinClampedGradient",
+    "density.MixinRangeChoiceSampler",
+    "density.MixinSliceDensityFunction",
     "structure_weight_sampler.MixinStructureWeightSampler",
     "tlcache.MixinBlock"
   ]
