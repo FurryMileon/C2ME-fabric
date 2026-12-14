@@ -27,6 +27,7 @@ import net.minecraft.world.gen.sampler.SampleBufferPool;
 
 import java.lang.ref.WeakReference;
 import java.util.BitSet;
+import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
@@ -71,6 +72,58 @@ public class ObjectCachingUtils {
             return ScopedValue.where(POOLED_SAMPLE_BUFFER_ALLOCATOR, buffers).call(terrain::get);
         } finally {
             buffers.used = 0;
+        }
+    }
+
+    public static final ThreadLocal<LocalCounts> LOCAL_COUNTS = ThreadLocal.withInitial(LocalCounts::new);
+
+    public static final class LocalCounts implements IntConsumer {
+        private final int[] counts = new int[256];
+        private final int[] ids = new int[256];
+        private int size;
+
+        @Override
+        public void accept(int id) {
+            if (counts[id]++ == 0) ids[size++] = id;
+        }
+
+        public void copyTo(it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap target) {
+            for (int i = 0; i < size; i++) target.addTo(ids[i], counts[ids[i]]);
+        }
+
+        public void clear() {
+            while (size > 0) counts[ids[--size]] = 0;
+        }
+    }
+
+    public static final ThreadLocal<PaletteIndices> PALETTE_INDICES = ThreadLocal.withInitial(PaletteIndices::new);
+
+    public static final class PaletteIndices {
+        private int[] blocks;
+        private int[] biomes;
+        private boolean packing;
+        private boolean borrowed;
+
+        public boolean begin() {
+            if (packing) return false;
+            packing = true;
+            return true;
+        }
+
+        public int[] take(int count) {
+            // repack is shared with loading. Never lend outside serialize or twice
+            // within a call, including recursive palette callbacks.
+            if (!packing || borrowed) return null;
+            borrowed = true;
+            // PaletteStorage.writePaletteIndices overwrites all entries.
+            if (count == 4096) return blocks == null ? (blocks = new int[4096]) : blocks;
+            if (count == 64) return biomes == null ? (biomes = new int[64]) : biomes;
+            return null;
+        }
+
+        public void end() {
+            borrowed = false;
+            packing = false;
         }
     }
 

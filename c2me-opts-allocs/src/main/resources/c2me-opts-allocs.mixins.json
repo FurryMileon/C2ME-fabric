@@ -15,6 +15,7 @@
     "object_pooling_caching.MixinDensityProvider",
     "object_pooling_caching.MixinNoiseChunkGenerator",
     "object_pooling_caching.MixinOreFeature",
+    "object_pooling_caching.MixinPalettedContainer",
     "predicates.MixinAllOfBlockPredicate",
     "predicates.MixinAnyOfBlockPredicate",
     "predicates.MixinCombinedBlockPredicate",

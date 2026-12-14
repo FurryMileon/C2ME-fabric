@@ -33,7 +33,8 @@ public class MixinPlugin extends ModuleMixinPlugin {
         if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false;
 
         if (mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound") ||
-                mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound1"))
+                mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound1") ||
+                mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinPalettedContainer"))
             return !FabricLoader.getInstance().isModLoaded("lithium");
 
         if (mixinClassName.startsWith("com.ishland.c2me.opts.allocs.mixin.surfacebuilder.")) {
