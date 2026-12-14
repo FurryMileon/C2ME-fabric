@@ -24,6 +24,7 @@ package com.ishland.c2me.opts.allocs.common;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.world.gen.sampler.SampleBuffer;
 import net.minecraft.world.gen.sampler.SampleBufferPool;
+import net.minecraft.world.gen.sampler.SamplingContext;
 
 import java.lang.ref.WeakReference;
 import java.util.BitSet;
@@ -37,6 +38,7 @@ public class ObjectCachingUtils {
     public static final ThreadLocal<WeakReference<SampleBufferPool>> SAMPLE_POOL = ThreadLocal.withInitial(() -> null);
 
     public static final ScopedValue<IntFunction<SampleBuffer>> POOLED_SAMPLE_BUFFER_ALLOCATOR = ScopedValue.newInstance();
+    public static final ScopedValue<SamplingContext> SURFACE_SAMPLING_CONTEXT = ScopedValue.newInstance();
 
     private ObjectCachingUtils() {
     }
