@@ -109,7 +109,8 @@ public class ServerEntityTicking extends NewChunkStatus {
 
     @Override
     public KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] getDependencies(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
-        return relativeToAbsoluteDependencies(holder, deps);
+        var existing = holder.getDependencies(this);
+        return existing != null && existing.length == deps.length ? existing : relativeToAbsoluteDependencies(holder, deps);
     }
 
     @Override

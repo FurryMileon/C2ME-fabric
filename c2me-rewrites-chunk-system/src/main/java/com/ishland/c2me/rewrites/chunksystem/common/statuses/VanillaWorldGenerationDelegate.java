@@ -35,7 +35,6 @@ import com.ishland.flowsched.scheduler.Cancellable;
 import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.scheduler.KeyStatusPair;
 import io.reactivex.rxjava3.core.Completable;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.util.collection.BoundedRegionArray;
 import net.minecraft.util.math.ChunkPos;
@@ -84,15 +83,16 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     }
 
     public static <T> CompletableFuture<T> runTaskWithLockArea(int baseChunkX, int baseChunkZ, int sizeX, int sizeZ, SchedulingManager schedulingManager, Supplier<CompletableFuture<T>> action) {
-        ObjectArrayList<LockToken> lockTargets = new ObjectArrayList<>(sizeX * sizeZ + 1);
+        LockToken[] lockTargets = new LockToken[sizeX * sizeZ];
+        int index = 0;
         for (int dx = 0; dx < sizeX; dx++)
             for (int dz = 0; dz < sizeZ; dz++)
-                lockTargets.add(new LockTokenImpl(schedulingManager.getId(), ChunkPos.toLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN));
+                lockTargets[index++] = new LockTokenImpl(schedulingManager.getId(), ChunkPos.toLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN);
 
         final ScheduledTask<T> task = new ScheduledTask<>(
                 ChunkPos.toLong(baseChunkX, baseChunkZ),
                 action,
-                lockTargets.toArray(LockToken[]::new));
+                lockTargets);
         schedulingManager.enqueue(task);
         return task.getFuture();
     }
@@ -117,7 +117,10 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         this.genDepsRadius = genStep.directDependencies().getMaxLevel();
         this.loadDepsRadius = loadStep.directDependencies().getMaxLevel();
 
-        if (this.genDeps.length != this.loadDeps.length) {
+        if (this.loadDeps.length == 0) {
+            this.toRemove = genDeps;
+            this.toAdd = EMPTY_DEPENDENCIES;
+        } else if (this.genDeps.length != this.loadDeps.length) {
             ObjectOpenHashSet<KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>> toRemove = new ObjectOpenHashSet<>(genDeps);
             toRemove.removeAll(List.of(loadDeps));
             this.toRemove = toRemove.toArray(KeyStatusPair[]::new);
@@ -137,6 +140,23 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         }
     }
 
+    private static BoundedRegionArray<AbstractChunkHolder> region(ChunkLoadingContext context, int radius) {
+        ChunkPos center = context.holder().getKey();
+        int side = radius * 2 + 1;
+        var dependencies = context.dependencies();
+        // getDependencyFromStep enumerates X then Z, excluding the centre.
+        // A chunk can advance between requesting dependencies and choosing the load step.
+        return BoundedRegionArray.create(center.x(), center.z(), radius, (x, z) -> {
+            if (x == center.x() && z == center.z()) return context.holder().getUserData().get();
+            if (dependencies.length == side * side - 1) {
+                int index = (x - center.x() + radius) * side + z - center.z() + radius;
+                ChunkPos pos = dependencies[index < dependencies.length / 2 ? index : index - 1].key();
+                if (pos.x() == x && pos.z() == z) return context.theChunkSystem().getHolder(pos).getUserData().get();
+            }
+            return context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get();
+        });
+    }
+
     @Override
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
 //        if (context.holder().getKey().equals(new ChunkPos(100, 100)) && this.status == ChunkStatus.FEATURES) {
@@ -149,7 +169,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         final ChunkGenerationContext chunkGenerationContext = ((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext();
         Chunk chunk = state.chunk();
         if (chunk.getStatus().isAtLeast(status)) {
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x(), chunk.getPos().z(), this.loadDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = region(context, this.loadDepsRadius);
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                 return Completable.defer(() -> Completable.fromCompletionStage(
                         ChunkGenerationSteps.LOADING.get(status)
@@ -164,18 +184,17 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         } else {
             final ChunkGenerationStep step = ChunkGenerationSteps.GENERATION.get(status);
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x(), chunk.getPos().z(), this.genDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = region(context, this.genDepsRadius);
 
             int radius = Math.max(0, step.blockStateWriteRadius());
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
                     () -> {
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                             return step.run(chunkGenerationContext, boundedRegionArray, chunk)
-                                    .whenComplete((chunk1, throwable) -> {
+                                    .thenAccept(chunk1 -> {
                                         if (chunk1 != null) {
                                             context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof WrapperProtoChunk));
                                         }
-                                    }).thenAccept(__ -> {
                                     });
                         }
                     }
@@ -212,12 +231,16 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     @Override
     public KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] getDependenciesToRemove(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
         if (this.toRemove == null) return super.getDependenciesToRemove(holder);
-        int curDepLen = getCurDepLen(holder);
+        var current = holder.getDependencies(this);
+        int curDepLen = current.length;
         if (curDepLen == this.loadDeps.length) return EMPTY_DEPENDENCIES;
         if (curDepLen == this.genDeps.length) {
             final Chunk chunk = holder.getItem().get().chunk();
             if (chunk == null) return EMPTY_DEPENDENCIES;
             if (!chunk.getStatus().isAtLeast(status)) return EMPTY_DEPENDENCIES;
+            // FlowSched consumes this snapshot before replacing it. When loading has
+            // no dependencies all the existing tickets must be decremented exactly once.
+            if (loadDeps.length == 0) return current;
             return relativeToAbsoluteDependencies(holder, toRemove);
         }
         LOGGER.warn("Suspicious dependencies length for VanillaWorldGenerationDelegate with status {} on holder {}", this.status, holder.getKey());
