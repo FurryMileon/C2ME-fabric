@@ -30,15 +30,22 @@ import net.minecraft.world.storage.StorageIoWorker;
 import net.minecraft.world.storage.StorageKey;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
-import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.Supplier;
 
 public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDirectStorage {
+
+    private static final ScopedValue<Boolean> STOPPING = ScopedValue.newInstance();
+
+    public static void duringShutdown(Runnable shutdown) {
+        ScopedValue.where(STOPPING, true).run(shutdown);
+    }
 
     private final C2MEStorageThread backend;
 
@@ -49,12 +56,12 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
 
     @Override
     public CompletableFuture<Void> setResult(ChunkPos pos, @Nullable NbtCompound nbt) {
-        return this.backend.setChunkData(pos.toLong(), nbt).thenApply(Function.identity());
+        return this.backend.setChunkData(pos.toLong(), nbt);
     }
 
     @Override
     public CompletableFuture<Void> setResult(ChunkPos pos, Supplier<NbtCompound> nbtSupplier) {
-        return this.backend.setChunkData(pos.toLong(), CompletableFuture.supplyAsync(nbtSupplier, Thread::startVirtualThread)); // nonblocking write
+        return this.backend.submitSupplier(pos.toLong(), nbtSupplier);
     }
 
     @Override
@@ -69,7 +76,15 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
 
     @Override
     public CompletableFuture<Void> completeAll(boolean sync) {
-        return this.backend.flush(true);
+        var flush = this.backend.flush(true);
+        if (!STOPPING.isBound()) return flush;
+        // Shutdown joins each flush before moving to the next world. Report the
+        // failure here rather than abandoning entity saves and all remaining worlds.
+        return flush.exceptionally(error -> {
+            org.slf4j.LoggerFactory.getLogger(C2MEStorageVanillaInterface.class)
+                    .error("Failed to flush {} during shutdown; continuing remaining saves", getStorageKey(), error);
+            return null;
+        });
     }
 
     @Override
@@ -79,8 +94,13 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
     }
 
     @Override
-    public void close() {
-        this.backend.close().join();
+    public void close() throws IOException {
+        try {
+            this.backend.close().join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof IOException io) throw io;
+            throw new IOException("Failed to close " + getStorageKey(), e.getCause());
+        }
     }
 
     @Override
@@ -91,8 +111,7 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
 
     @Override
     public CompletableFuture<Void> setRawChunkData(ChunkPos pos, byte[] data) {
-        this.backend.setChunkData(pos.toLong(), data);
-        return CompletableFuture.completedFuture(null);
+        return this.backend.setChunkData(pos.toLong(), data);
     }
 
     @Override

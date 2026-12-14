@@ -58,7 +58,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 
@@ -88,6 +88,7 @@ public class C2MEStorageThread extends Thread {
     };
     private final ObjectArraySet<CompletableFuture<Void>> writeFutures = new ObjectArraySet<>();
     private final Object sync = new Object();
+    private Throwable pendingWriteError;
 
     public C2MEStorageThread(StorageKey arg, Path path, boolean dsync, LongFunction<Executor> backgroundExecutorSupplier) {
         this.storage = new RegionBasedStorage(arg, path, dsync);
@@ -114,23 +115,17 @@ public class C2MEStorageThread extends Thread {
 
             if (!hasWork) {
                 if (this.closing.get()) {
-                    flush0(true);
+                    Throwable error = flush0(true);
                     try {
                         this.storage.close();
                     } catch (Throwable t) {
-                        LOGGER.error("Error closing storage", t);
+                        if (error == null) error = t;
+                        else if (error != t) error.addSuppressed(t);
                     }
-                    this.closeFuture.complete(null);
+                    if (error == null) this.closeFuture.complete(null);
+                    else this.closeFuture.completeExceptionally(error);
                     break;
                 } else {
-//                    // attempt to spin-wait before sleeping
-//                    if (!pollTasks()) {
-//                        Thread.interrupted(); // clear interrupt flag
-//                        for (int i = 0; i < 5000; i ++) {
-//                            if (pollTasks() || this.closing.get()) continue main_loop;
-//                            LockSupport.parkNanos("Spin-waiting for tasks", 10_000); // 100us
-//                        }
-//                    }
                     synchronized (sync) {
                         if (this.taskSize.get() != 0 || this.closing.get()) continue main_loop;
                         try {
@@ -151,14 +146,24 @@ public class C2MEStorageThread extends Thread {
         return hasWork;
     }
 
-    private boolean hasPendingTasks() {
-        return !this.pendingTasks.isEmpty() || !this.writeBacklog.isEmpty();
-    }
-
     private void wakeUp() {
         synchronized (sync) {
             sync.notifyAll();
         }
+    }
+
+    // Only gate external requests. Compression and other already accepted work
+    // must still be able to dispatch its continuations while close drains the queue.
+    private <T> CompletableFuture<T> submit(Runnable task, CompletableFuture<T> result) {
+        synchronized (sync) {
+            if (closing.get()) return CompletableFuture.failedFuture(new CancellationException("Storage closed"));
+            if (Thread.currentThread() != this) {
+                executor.execute(task);
+                return result;
+            }
+        }
+        task.run();
+        return result;
     }
 
     /**
@@ -169,62 +174,49 @@ public class C2MEStorageThread extends Thread {
      */
     public CompletableFuture<NbtCompound> getChunkData(long pos, NbtScanner scanner) {
         final CompletableFuture<NbtCompound> future = new CompletableFuture<>();
-        if (this.closing.get()) {
-            future.completeExceptionally(new CancellationException());
-            return future.thenApply(Function.identity());
-        }
-        this.executor.execute(() -> this.read0(pos, future, scanner));
-//        future.thenApply(Function.identity()).orTimeout(60, TimeUnit.SECONDS).exceptionally(throwable -> {
-//            if (throwable instanceof TimeoutException) {
-//                LOGGER.warn("Chunk read at pos {} took too long (> 1min)", new ChunkPos(pos).toLong());
-//            }
-//            return null;
-//        });
-        return future
-                .thenApply(Function.identity());
+        return submit(() -> read0(pos, future, scanner), future);
     }
 
     public CompletableFuture<Void> setChunkData(long pos, @Nullable NbtCompound nbt) {
-        CompletableFuture<Void> future = new CompletableFuture<>();
-        this.executor.execute(() -> {
-            this.write0(pos, CompletableFuture.completedFuture(nbt != null ? Either.left(nbt) : null));
-            future.complete(null);
-        });
-        return future;
+        return enqueueWrite(pos, CompletableFuture.completedFuture(nbt != null ? Either.left(nbt) : null));
     }
 
     public CompletableFuture<Void> setChunkData(long pos, @Nullable byte[] data) {
-        CompletableFuture<Void> future = new CompletableFuture<>();
-        this.executor.execute(() -> {
-            this.write0(pos, CompletableFuture.completedFuture(data != null ? Either.right(data) : null));
-            future.complete(null);
-        });
-        return future;
+        return enqueueWrite(pos, CompletableFuture.completedFuture(data != null ? Either.right(data) : null));
     }
 
     public CompletableFuture<Void> setChunkData(long pos, CompletionStage<NbtCompound> nbtFuture) {
-        CompletableFuture<Void> future = new CompletableFuture<>();
-        this.executor.execute(() -> {
-            this.write0(pos, nbtFuture.thenApply(nbt -> nbt != null ? Either.left(nbt) : null));
-            future.complete(null);
-        });
-        return future;
+        return enqueueWrite(pos, nbtFuture.thenApply(nbt -> nbt != null ? Either.left(nbt) : null));
     }
 
     public CompletableFuture<Void> setChunkDataRaw(long pos, CompletionStage<byte[]> dataFuture) {
-        CompletableFuture<Void> future = new CompletableFuture<>();
-        this.executor.execute(() -> {
-            this.write0(pos, dataFuture.thenApply(data -> data != null ? Either.right(data) : null));
-            future.complete(null);
-        });
-        return future;
+        return enqueueWrite(pos, dataFuture.thenApply(data -> data != null ? Either.right(data) : null));
+    }
+
+    CompletableFuture<Void> submitSupplier(long pos, Supplier<NbtCompound> supplier) {
+        var result = new CompletableFuture<Void>();
+        return submit(() -> {
+            var data = CompletableFuture.supplyAsync(supplier, Thread::startVirtualThread)
+                    .thenApply(nbt -> nbt != null ? Either.<NbtCompound, byte[]>left(nbt) : null);
+            write0(pos, data, result);
+        }, result);
+    }
+
+    private CompletableFuture<Void> enqueueWrite(long pos, CompletionStage<Either<NbtCompound, byte[]>> data) {
+        var result = new CompletableFuture<Void>();
+        return submit(() -> write0(pos, data, result), result);
     }
 
     public CompletableFuture<Void> flush(boolean sync) {
-        return CompletableFuture.runAsync(() -> flush0(sync), this.executor);
+        var result = new CompletableFuture<Void>();
+        return submit(() -> {
+            var failure = flush0(sync);
+            if (failure == null) result.complete(null);
+            else result.completeExceptionally(failure);
+        }, result);
     }
 
-    private void flush0(boolean sync) {
+    private Throwable flush0(boolean sync) {
         try {
             while (true) {
                 runWriteFutureGC();
@@ -236,8 +228,12 @@ public class C2MEStorageThread extends Thread {
             flushBacklog();
             if (sync) this.storage.sync();
         } catch (Throwable t) {
-            LOGGER.error("Error flushing storage", t);
+            if (pendingWriteError == null) pendingWriteError = t;
+            else if (pendingWriteError != t) pendingWriteError.addSuppressed(t);
         }
+        var error = pendingWriteError;
+        pendingWriteError = null;
+        return error;
     }
 
     public StorageKey getStorageKey() {
@@ -245,8 +241,10 @@ public class C2MEStorageThread extends Thread {
     }
 
     public CompletableFuture<Void> close() {
-        this.closing.set(true);
-        this.wakeUp();
+        synchronized (sync) {
+            this.closing.set(true);
+            this.wakeUp();
+        }
         return this.closeFuture.thenApply(Function.identity());
     }
 
@@ -265,9 +263,27 @@ public class C2MEStorageThread extends Thread {
         return hasWork;
     }
 
-    private void write0(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbt) {
+    private void write0(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbt, CompletableFuture<Void> receipt) {
         this.cache.put(pos, nbt);
         this.writeBacklog.put(pos, nbt);
+        // A receipt acknowledges prepared data, not durability. Cancelling one
+        // must never cancel serialization or the write that owns the data.
+        if (nbt instanceof CompletableFuture<?> ready && ready.state() == java.util.concurrent.Future.State.SUCCESS) {
+            receipt.complete(null);
+        } else {
+            nbt.whenComplete((data, failure) -> {
+                if (failure == null) receipt.complete(null);
+                else receipt.completeExceptionally(failure);
+            });
+        }
+    }
+
+    private void failedWrite(long pos, CompletionStage<Either<NbtCompound, byte[]>> expected, Throwable failure) {
+        // Storage thread only. A failed replacement cannot expose the old disk image.
+        if (cache.get(pos) != expected) return;
+        cache.put(pos, CompletableFuture.failedFuture(failure));
+        if (pendingWriteError == null) pendingWriteError = failure;
+        LOGGER.error("Failed to write chunk {}", ChunkPos.fromLong(pos), failure);
     }
 
     private void read0(long pos, CompletableFuture<NbtCompound> future, NbtScanner scanner) {
@@ -278,10 +294,9 @@ public class C2MEStorageThread extends Thread {
             } else {
                 cachedFuture.whenComplete((cached, throwable) -> { // mirror vanilla behavior: get the immediate result rather than latest
                     if (throwable != null) {
-                        this.executor.execute(() -> {
-                            LOGGER.warn("Retrying read of chunk {} because previous write to chunk threw an exception", ChunkPos.fromLong(pos));
-                            this.read0(pos, future, scanner);
-                        }); // retry
+                        // Retrying a completed failed supplier can recurse indefinitely
+                        // on the storage thread. Never substitute older disk data.
+                        future.completeExceptionally(throwable);
                         return;
                     }
                     if (cached == null) {
@@ -343,17 +358,22 @@ public class C2MEStorageThread extends Thread {
     }
 
     private void flushBacklog() {
-        while (!this.writeFutures.isEmpty()) {
-            while (writeBacklog()) ;
+        // Each tracked stage ends with a continuation on this executor. Wait
+        // for the next dispatch instead of allocating allOf wrappers and spinning.
+        while (true) {
+            while (writeBacklog()) {}
             runWriteFutureGC();
-            final CompletableFuture<Void> allFuture = CompletableFuture.allOf(this.writeFutures.stream()
-                    .map(future -> future.exceptionally(unused -> null))
-                    .distinct()
-                    .toArray(CompletableFuture[]::new));
-            while (!allFuture.isDone()) {
-                handleTasks();
+            if (writeFutures.isEmpty()) return;
+            if (handleTasks()) continue;
+            synchronized (sync) {
+                if (taskSize.get() == 0) {
+                    try {
+                        sync.wait();
+                    } catch (InterruptedException ignored) {
+                        // An accepted flush still owns its pending writes.
+                    }
+                }
             }
-            runWriteFutureGC();
         }
     }
 
@@ -402,10 +422,10 @@ public class C2MEStorageThread extends Thread {
                         final ChunkPos pos1 = ChunkPos.fromLong(pos);
                         final RegionFile regionFile = Objects.requireNonNull(((IRegionBasedStorage) this.storage).invokeGetRegionFile(pos1, true));
                         regionFile.delete(pos1);
+                        this.cache.remove(pos);
                     } catch (Throwable t) {
-                        LOGGER.error("Error writing chunk %s".formatted(ChunkPos.fromLong(pos)), t);
+                        failedWrite(pos, nbtFuture, t);
                     }
-                    this.cache.remove(pos);
                 } // discard old data
             } else {
                 ChunkCompressionFormat compressionFormat;
@@ -442,7 +462,7 @@ public class C2MEStorageThread extends Thread {
                         return null; // Unreachable anyway
                     }
                 }, GlobalExecutors.prioritizedScheduler.executor(16)).thenAcceptAsync(bytes -> { // still use priority 16 for writes
-                    if (this.cache.remove(pos, nbtFuture)) { // only write if match to avoid overwrites
+                    if (this.cache.get(pos) == nbtFuture) {
                         try {
                             final ChunkPos pos1 = ChunkPos.fromLong(pos);
                             final RegionFile regionFile = Objects.requireNonNull(((IRegionBasedStorage) this.storage).invokeGetRegionFile(pos1, true));
@@ -450,27 +470,20 @@ public class C2MEStorageThread extends Thread {
                             // TODO [VanillaCopy] RegionFile.ChunkBuffer
                             byteBuffer.putInt(0, bytes.size() - 5 + 1);
                             ((IRegionFile) regionFile).invokeWriteChunk(pos1, byteBuffer);
+                            this.cache.remove(pos);
                         } catch (Throwable t) {
                             SneakyThrow.sneaky(t);
                         }
                     }
                 }, this.executor).handleAsync((unused, throwable) -> {
-                    if (throwable != null)
-                        LOGGER.error("Error writing chunk %s".formatted(ChunkPos.fromLong(pos)), throwable);
-                    // TODO error retry
-
+                    if (throwable != null) failedWrite(pos, nbtFuture, throwable);
                     return null;
                 }, this.executor);
                 this.writeFutures.add(future);
             }
+        }, this.executor).whenCompleteAsync((unused, failure) -> {
+            if (failure != null) failedWrite(pos, nbtFuture, failure);
         }, this.executor);
         this.writeFutures.add(writeFuture1.toCompletableFuture());
     }
-
-    private record ReadRequest(long pos, CompletableFuture<NbtCompound> future, @Nullable NbtScanner scanner) {
-    }
-
-    private record WriteRequest(long pos, Either<NbtCompound, byte[]> nbt) {
-    }
-
 }
