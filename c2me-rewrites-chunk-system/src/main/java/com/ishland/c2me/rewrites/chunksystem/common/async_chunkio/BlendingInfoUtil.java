@@ -38,13 +38,18 @@ public class BlendingInfoUtil {
 
     public static CompletionStage<List<BitSet>> getBlendingInfos(StorageIoWorker worker, ChunkPos pos) {
         final int radius = IBlender.getBLENDING_CHUNK_DISTANCE_THRESHOLD();
-        List<CompletableFuture<BitSet>> futures = new ArrayList<>((radius * 2 + 1) * (radius * 2 + 1));
-        ChunkPos chunkPos2 = new ChunkPos(pos.x() - radius, pos.z() - radius);
-        ChunkPos chunkPos3 = new ChunkPos(pos.x() + radius, pos.z() + radius);
-        for(int i = chunkPos2.getRegionX(); i <= chunkPos3.getRegionX(); ++i) {
-            for(int j = chunkPos2.getRegionZ(); j <= chunkPos3.getRegionZ(); ++j) {
-                final CompletableFuture<BitSet> future = ((IStorageIoWorker) worker).invokeGetOrComputeBlendingStatus(i, j);
-                futures.add(future);
+        final int minX = (pos.x() - radius) >> 5, maxX = (pos.x() + radius) >> 5;
+        final int minZ = (pos.z() - radius) >> 5, maxZ = (pos.z() + radius) >> 5;
+        final IStorageIoWorker storage = (IStorageIoWorker) worker;
+        if (minX == maxX && minZ == maxZ) {
+            return storage.invokeGetOrComputeBlendingStatus(minX, minZ).thenApply(List::of);
+        }
+
+        // One future per region, not per chunk. Keep the X-major order used by ProtoChunk.
+        List<CompletableFuture<BitSet>> futures = new ArrayList<>((maxX - minX + 1) * (maxZ - minZ + 1));
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                futures.add(storage.invokeGetOrComputeBlendingStatus(x, z));
             }
         }
         return Combinators.collect(futures, Collectors.toList());
