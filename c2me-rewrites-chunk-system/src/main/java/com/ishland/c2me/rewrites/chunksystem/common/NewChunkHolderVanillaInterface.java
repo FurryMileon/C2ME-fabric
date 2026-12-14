@@ -308,7 +308,15 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     @Nullable
     @Override
     public WorldChunk getWorldChunk() {
-        return this.getTickingFuture().getNow(UNLOADED_WORLD_CHUNK).orElse(null); // TODO
+        synchronized (this.newHolder) {
+            // The status itself can be visible before its future is completed.
+            var ticking = this.newHolder.getFutureForStatus0(NewChunkStatus.BLOCK_TICKING);
+            if (!ticking.isDone()) return null;
+            if (ticking.isCompletedExceptionally()) {
+                return wrapOptionalWorldChunkFuture(ticking).getNow(UNLOADED_WORLD_CHUNK).orElse(null);
+            }
+            return this.newHolder.getItem().get().chunk() instanceof WorldChunk chunk ? chunk : null;
+        }
     }
 
     @Override
@@ -395,7 +403,9 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Override
     public boolean isSavable() {
-        return this.getSavingFuture().isDone();
+        synchronized (this.newHolder) {
+            return !this.newHolder.isOpen() || !this.newHolder.isBusy();
+        }
     }
 
     @Override
