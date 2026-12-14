@@ -9,6 +9,10 @@
     "density.MixinClampedGradient",
     "density.MixinRangeChoiceSampler",
     "density.MixinSliceDensityFunction",
+    "material.MixinBiomeMaterialCondition",
+    "material.MixinConditionMaterialRule",
+    "material.MixinSequenceMaterialRule",
+    "material.MixinVerticalGradientMaterialCondition",
     "structure_weight_sampler.MixinStructureWeightSampler",
     "tlcache.MixinBlock"
   ]
