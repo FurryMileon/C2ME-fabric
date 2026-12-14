@@ -48,6 +48,7 @@ import net.minecraft.world.chunk.WrapperProtoChunk;
 import net.minecraft.world.chunk.light.LightingProvider;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -63,6 +64,14 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder;
     private NewChunkStatus deferredStatus = null;
     private NewChunkStatus loadedDeferredStatus = null;
+
+    // Confined to the main-thread status callbacks, not the FlowSched workers.
+    ChunkLevelType reachedLevel = ChunkLevelType.INACCESSIBLE;
+    ChunkLevelType publishedLevel = ChunkLevelType.INACCESSIBLE;
+    NewChunkHolderVanillaInterface previousPublisher;
+    CompletableFuture<Void> reachedFuture;
+    record Transition(NewChunkHolderVanillaInterface view, ChunkLevelType level, CompletableFuture<Void> generation) {}
+    ArrayDeque<Transition> nestedLevels;
 
     public NewChunkHolderVanillaInterface(TheChunkSystem chunkSystem, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder, HeightLimitView world, LightingProvider lightingProvider, PlayersWatchingChunkProvider playersWatchingChunkProvider) {
         super(newHolder.getKey(), ChunkLevels.INACCESSIBLE, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
@@ -340,6 +349,18 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     @Override
     public int getLevel() {
         return ((NewChunkStatus) this.newHolder.getTargetStatus()).toVanillaLevel();
+    }
+
+    CompletableFuture<Void> generation(ChunkLevelType level) {
+        // Follow the same physical transitions as onItemUpgrade. In particular,
+        // no-tick view distance can stop at the sending stage before BLOCK_TICKING.
+        var status = switch (level) {
+            case FULL -> NewChunkStatus.SERVER_ACCESSIBLE;
+            case BLOCK_TICKING -> NewChunkStatus.SERVER_ACCESSIBLE_CHUNK_SENDING;
+            case ENTITY_TICKING -> NewChunkStatus.ENTITY_TICKING;
+            case INACCESSIBLE -> null;
+        };
+        return status == null ? null : newHolder.getFutureForStatus0(status);
     }
 
     @Override

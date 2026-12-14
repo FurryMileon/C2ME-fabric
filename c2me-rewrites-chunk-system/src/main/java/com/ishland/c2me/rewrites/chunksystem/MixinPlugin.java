@@ -33,6 +33,9 @@ public class MixinPlugin extends ModuleMixinPlugin {
         if (!super.shouldApplyMixin(targetClassName, mixinClassName))
             return false;
 
+        if (mixinClassName.equals("com.ishland.c2me.rewrites.chunksystem.mixin.fixes.MixinEntityChunkDataAccess"))
+            return Config.syncEntityActivation && !Config.lowMemoryMode;
+
         boolean gcFreeChunkSerializerDetected = tryDetectGcFreeSerializer();
 
         if (mixinClassName.startsWith("com.ishland.c2me.rewrites.chunksystem.mixin.serialization_sync."))

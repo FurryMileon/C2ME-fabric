@@ -21,9 +21,13 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin.fixes;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.world.ServerEntityManager;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.entity.EntityTrackingStatus;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -40,6 +44,17 @@ public abstract class MixinServerEntityManager {
     @Shadow @Final private LongSet pendingUnloads;
 
     @Shadow protected abstract boolean unload(long chunkPos);
+
+    @Shadow @Final private Long2ObjectMap<EntityTrackingStatus> trackingStatuses;
+
+    // A pending read makes unload return false. Wake it on actual delivery
+    // instead of polling every tick, including forever after an I/O error.
+    @ModifyExpressionValue(method = "loadChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/storage/ChunkDataList;getChunkPos()Lnet/minecraft/util/math/ChunkPos;"))
+    private ChunkPos retryHiddenChunk(ChunkPos pos) {
+        long key = pos.toLong();
+        if (this.trackingStatuses.get(key) == EntityTrackingStatus.HIDDEN) this.pendingUnloads.add(key);
+        return pos;
+    }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void replacePendingUnloads(CallbackInfo ci) {
@@ -58,14 +73,8 @@ public abstract class MixinServerEntityManager {
             pendingUnloads = this.pendingUnloads = new LongLinkedOpenHashSet(pendingUnloads);
         }
 
-        // apparently vanilla also have a `this.trackingStatuses.get(pos) != EntityTrackingStatus.HIDDEN` check?????
-        // removed here because chunks in pendingUnloads should always satisfy that constraint
-        // if it does not, you have other serious problems
-        LongLinkedOpenHashSet linkedOpenHashSet = (LongLinkedOpenHashSet) pendingUnloads;
-        while (!linkedOpenHashSet.isEmpty()) {
-            long pos = linkedOpenHashSet.removeFirstLong();
-            this.unload(pos);
-        }
+        LongLinkedOpenHashSet queue = (LongLinkedOpenHashSet) pendingUnloads;
+        while (!queue.isEmpty()) this.unload(queue.removeFirstLong());
     }
 
 }

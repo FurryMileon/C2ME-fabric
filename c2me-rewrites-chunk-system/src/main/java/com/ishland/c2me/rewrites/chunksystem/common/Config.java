@@ -65,6 +65,17 @@ public class Config {
                     """)
             .getBoolean(true, false);
 
+    public static final boolean syncEntityActivation = new ConfigSystem.ConfigAccessor()
+            .key("chunkSystem.syncEntityActivation")
+            .comment("""
+                    For a cold chunk requested for entity ticking, read entity data while
+                    neighbours load, but start tracking only at the requested level.
+                    This keeps scheduled ticks from overtaking returning entities.
+                    Compared to early tracking, a returning entity may first move
+                    on the following tick. Block-only chunks do not wait for entities.
+                    """)
+            .getBoolean(false, false);
+
     public static final boolean syncPlayerTickets = new ConfigSystem.ConfigAccessor()
             .key("chunkSystem.syncPlayerTickets")
             .comment("""
