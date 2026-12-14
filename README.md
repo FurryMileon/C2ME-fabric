@@ -73,6 +73,19 @@ No match is the zero case. The teleport destination is near a chamber at Y ≈ 8
 
 </details>
 
+### How this differs from `fix/sync-entity-manager`
+
+The two patches put the wait on opposite sides of the same transition.
+
+| | [ishland’s `3ab933f`](https://github.com/RelativityMC/C2ME-fabric/commit/3ab933f2d9d65fd9246a84bfd80f53370416ffaf) · 1.21.11 | [Patch 01](https://github.com/FurryMileon/C2ME-fabric/commit/fd24918f0c5611108255d4d4f4bb401dec43ac3c) · 26.4 |
+|:--|:--|:--|
+| Loading | `ServerAccessible` starts the read, ticks the entity manager and [waits for its read future](https://github.com/RelativityMC/C2ME-fabric/blob/3ab933f2d9d65fd9246a84bfd80f53370416ffaf/c2me-rewrites-chunk-system/src/main/java/com/ishland/c2me/rewrites/chunksystem/common/statuses/ServerAccessible.java#L77-L98) before completing the `FULL` transition. | The chunk can reach `FULL` first. For a cold promotion to `ENTITY_TICKING`, wait to notify the entity manager until that promotion is ready. Only the data read can start early. |
+| Unloading | Leaving `FULL` [waits for entity unload](https://github.com/RelativityMC/C2ME-fabric/blob/3ab933f2d9d65fd9246a84bfd80f53370416ffaf/c2me-rewrites-chunk-system/src/main/java/com/ishland/c2me/rewrites/chunksystem/common/statuses/ServerAccessible.java#L182-L218) when pending. | No unload barrier. Drop speculative reads and revisit a hidden chunk when its pending entity data arrives. |
+
+The [follow-up `bb73e39`](https://github.com/RelativityMC/C2ME-fabric/commit/bb73e39707e928bf6cb191c51d4a6101357e50d2) removes a warning for empty chunks whose read is already complete. It does not change the wait.
+
+I reviewed that branch after the tests. I haven’t run it or ported it to 26.4. **Patch 01 does not guarantee that entity data has arrived when `FULL` completes.** The chamber test asks whether the player teleports, not whether the two approaches provide the same guarantee. The numbers below compare against the release, not against ishland’s branch.
+
 ### Why the option is off by default
 
 ```toml
