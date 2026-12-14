@@ -21,6 +21,8 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin.fixes;
 
+import com.ishland.c2me.rewrites.chunksystem.common.Config;
+import com.ishland.c2me.rewrites.chunksystem.common.ducks.SignallingServerEntityManager;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.world.ServerEntityManager;
@@ -58,13 +60,14 @@ public abstract class MixinServerEntityManager {
             pendingUnloads = this.pendingUnloads = new LongLinkedOpenHashSet(pendingUnloads);
         }
 
-        // apparently vanilla also have a `this.trackingStatuses.get(pos) != EntityTrackingStatus.HIDDEN` check?????
-        // removed here because chunks in pendingUnloads should always satisfy that constraint
-        // if it does not, you have other serious problems
-        LongLinkedOpenHashSet linkedOpenHashSet = (LongLinkedOpenHashSet) pendingUnloads;
-        while (!linkedOpenHashSet.isEmpty()) {
-            long pos = linkedOpenHashSet.removeFirstLong();
-            this.unload(pos);
+        LongLinkedOpenHashSet queue = (LongLinkedOpenHashSet) pendingUnloads;
+        if (!Config.syncEntityManager) {
+            while (!queue.isEmpty()) this.unload(queue.removeFirstLong());
+            return;
+        }
+        // A read may still be pending. Retry in the next pass, not repeatedly in this one.
+        for (int left = queue.size(); left > 0 && !queue.isEmpty(); left--) {
+            ((SignallingServerEntityManager) this).c2me$unload(queue.firstLong());
         }
     }
 

@@ -24,7 +24,10 @@
     "async_serialization.MixinThreadedAnvilChunkStorage",
     "fixes.MixinServerEntityManager",
     "fluid_postprocessing.MixinWorldChunk",
-    "scalablelux.MixinChunkSystemHooks"
+    "scalablelux.MixinChunkSystemHooks",
+    "sync_entities.MixinServerChunkManager",
+    "sync_entities.MixinServerEntityManager",
+    "sync_entities.MixinServerWorld"
   ],
   "client": [
     "client.MixinChunkSourceStatsDebugHudEntry",

@@ -58,6 +58,17 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
     private final SchedulingManager schedulingManager;
     private final ServerChunkLoadingManager tacs;
 
+    long entityPass;
+    volatile long completedEntityPass;
+
+    public void beginEntityPass() {
+        entityPass++;
+    }
+
+    public void finishEntityPass() {
+        completedEntityPass = entityPass;
+    }
+
     public TheChunkSystem(ServerChunkLoadingManager tacs) {
         super(TheSpeedyObjectFactory.INSTANCE);
         this.tacs = tacs;
@@ -143,8 +154,17 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         final NewChunkStatus statusReached1 = (NewChunkStatus) statusReached;
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getPrev();
         if (prevStatus.toChunkLevelType() != statusReached1.toChunkLevelType()) {
-            ((IThreadedAnvilChunkStorage) this.tacs).getMainThreadExecutor().execute(
-                    () -> ((IThreadedAnvilChunkStorage) this.tacs).invokeOnChunkStatusChange(holder.getKey(), statusReached1.toChunkLevelType()));
+            final var storage = (IThreadedAnvilChunkStorage) this.tacs;
+            if (Config.syncEntityManager && statusReached1 == NewChunkStatus.ENTITY_TICKING) {
+                final var view = holder.getUserData().get();
+                final var generation = holder.getFutureForStatus0(statusReached1);
+                storage.getMainThreadExecutor().execute(() -> {
+                    view.onInitialEntityTicking(generation);
+                    storage.invokeOnChunkStatusChange(view.getPos(), statusReached1.toChunkLevelType());
+                });
+            } else {
+                storage.getMainThreadExecutor().execute(() -> storage.invokeOnChunkStatusChange(holder.getKey(), statusReached1.toChunkLevelType()));
+            }
         }
     }
 
@@ -153,6 +173,8 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         super.onItemDowngrade(holder, statusReached);
         final NewChunkStatus statusReached1 = (NewChunkStatus) statusReached;
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getNext();
+        // With synchronization enabled, ServerAccessible hides the chunk before releasing its dependencies.
+        if (Config.syncEntityManager && prevStatus == NewChunkStatus.SERVER_ACCESSIBLE) return;
         if (prevStatus.toChunkLevelType() != statusReached1.toChunkLevelType()) {
             ((IThreadedAnvilChunkStorage) this.tacs).getMainThreadExecutor().execute(
                     () -> ((IThreadedAnvilChunkStorage) this.tacs).invokeOnChunkStatusChange(holder.getKey(), statusReached1.toChunkLevelType()));
@@ -184,6 +206,11 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
                 Assertions.assertTrue(holder != null, "Holder should be managed by the vanilla interface");
                 assert holder != null;
                 vanillaHolder = holder.getUserData().get();
+                // The same holder can survive 31 -> no ticket -> 32 during I/O. Even
+                // when returning null to vanilla there may never be a physical downgrade.
+                if (Config.syncEntityManager && oldStatus == NewChunkStatus.ENTITY_TICKING) {
+                    vanillaHolder.cancelInitialActivation();
+                }
                 if (!Config.useLegacyScheduling) {
                     vanillaHolder.updateDeferredStatus(NewChunkStatus.fromVanillaLevel(level));
                 }

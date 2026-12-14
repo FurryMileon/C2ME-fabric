@@ -31,6 +31,7 @@ import com.ishland.c2me.rewrites.chunksystem.common.ChunkState;
 import com.ishland.c2me.rewrites.chunksystem.common.Config;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkStatus;
 import com.ishland.c2me.rewrites.chunksystem.common.compat.lithium.LithiumChunkStatusTrackerInvoker;
+import com.ishland.c2me.rewrites.chunksystem.common.ducks.SignallingServerEntityManager;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.WorldChunkExtension;
 import com.ishland.c2me.rewrites.chunksystem.common.fapi.LifecycleEventInvoker;
 import com.ishland.c2me.rewrites.chunksystem.common.threadstate.ChunkTaskWork;
@@ -45,6 +46,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.storage.NbtReadView;
 import net.minecraft.storage.ReadView;
 import net.minecraft.util.ErrorReporter;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.ProtoChunk;
@@ -67,15 +69,16 @@ public class ServerAccessible extends NewChunkStatus {
         Preconditions.checkState(chunk instanceof ProtoChunk, "Chunk must be a proto chunk");
         ProtoChunk protoChunk = (ProtoChunk) chunk;
 
+        final Completable upgrade;
         if (Config.asyncSerialization) {
             ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
             final WorldChunk worldChunk = toFullChunk(protoChunk, serverWorld);
             final WrapperProtoChunk wrapperProtoChunk = new WrapperProtoChunk(worldChunk);
-            return Completable
+            upgrade = Completable
                     .fromRunnable(() -> upgrade0(context, protoChunk, worldChunk, wrapperProtoChunk))
                     .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));
         } else {
-            return Completable
+            upgrade = Completable
                     .fromRunnable(() -> {
                         ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
                         final WorldChunk worldChunk = toFullChunk(protoChunk, serverWorld);
@@ -84,13 +87,19 @@ public class ServerAccessible extends NewChunkStatus {
                     })
                     .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));
         }
+        if (!Config.syncEntityManager) return upgrade;
+        return upgrade.andThen(Completable.defer(() -> {
+            final var storage = (IThreadedAnvilChunkStorage) context.tacs();
+            final var manager = (SignallingServerEntityManager) storage.getWorld().getEntityManager();
+            return manager.c2me$load(context.holder().getUserData().get(), storage.getMainThreadExecutor());
+        }));
     }
 
     private void upgrade0(ChunkLoadingContext context, ProtoChunk protoChunk, WorldChunk worldChunk, WrapperProtoChunk newProtoChunk) {
         Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
 
         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
-            worldChunk.setLevelTypeProvider(context.holder().getUserData().get()::getLevelType);
+            worldChunk.setLevelTypeProvider(context.holder().getUserData().get()::getWorldChunkLevelType);
             worldChunk.setUnsavedListener(((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext().unsavedListener());
             ((WorldChunkExtension) worldChunk).c2me$setBlockTicking(false);
             boolean wasFullChunk = protoChunk instanceof WrapperProtoChunk;
@@ -180,6 +189,11 @@ public class ServerAccessible extends NewChunkStatus {
                         worldChunk.setUnsavedListener(pos -> {
                         });
                         context.holder().getItem().set(new ChunkState(state.protoChunk(), state.protoChunk(), ChunkStatus.FULL, true));
+                        if (Config.syncEntityManager) {
+                            ChunkPos pos = context.holder().getKey();
+                            ((IThreadedAnvilChunkStorage) context.tacs()).invokeOnChunkStatusChange(pos, ChunkLevelType.INACCESSIBLE);
+                            ((SignallingServerEntityManager) serverWorld.getEntityManager()).c2me$unload(pos.toLong());
+                        }
                     }
                 })
                 .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));
