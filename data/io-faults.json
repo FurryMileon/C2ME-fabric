@@ -1,0 +1,107 @@
+{
+  "default-save-10": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=false",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "default-store-9": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "result": "receiptBeforeRelease=true receipt=success flush=success waiting=supplier-exception read=supplier-exception readAfterOverwrite=FAILED newRead=2",
+    "retries": 0
+  },
+  "revised-autosave-3": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=false",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "revised-error-6": {
+    "cause": [
+      "java.lang.IllegalStateException: intentional-entity-source",
+      "java.lang.IllegalStateException: intentional-entity-source"
+    ],
+    "crashed": false,
+    "error": [
+      "[23:39:14] [C2ME Storage #1/ERROR]: Failed to load entity chunk [128, 123]",
+      "[23:39:14] [C2ME Storage #1/ERROR]: Failed to load chunk 128,123",
+      "[23:39:14] [C2ME Storage #1/ERROR]: Failed to read chunk [128, 123]",
+      "[23:39:14] [IO-Worker-1/ERROR]: Negative index in crash report handler (3/4)"
+    ],
+    "exit": 0,
+    "observed": "terrain completed; entities not loaded",
+    "result": "failure observed, old data protected, reactivation and second unload completed",
+    "retries": 0
+  },
+  "revised-plain-2": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=true",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "revised-publication-7": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "loaded across save",
+    "result": "synchronous FULL survived save",
+    "retries": 0
+  },
+  "revised-retarget-8": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "31 -> 45",
+    "result": "same holder recovered at 32, block ticks enabled, entities stayed inactive, unloaded",
+    "retries": 0
+  },
+  "revised-retrack-4": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=true",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "revised-save-1": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=false",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "revised-save-5": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "observed": "beforeNextTickLoaded=false",
+    "result": "unloaded after tick",
+    "retries": 0
+  },
+  "revised-store-0": {
+    "cause": [],
+    "crashed": false,
+    "error": [],
+    "exit": 0,
+    "result": "receiptBeforeRelease=true receipt=success flush=success waiting=supplier-exception read=supplier-exception readAfterOverwrite=FAILED newRead=2",
+    "retries": 0
+  }
+}

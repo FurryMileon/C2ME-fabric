@@ -1,0 +1,660 @@
+{
+  "clean": {
+    "circuit_restart-revised-0": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "circuit_restart-revised-1": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "natural-revised-0": {
+      "natural": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "natural-revised-1": {
+      "natural": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-revised-1": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    }
+  },
+  "disk": {
+    "disk-default-0": {
+      "disk": {
+        "callbacks": 2,
+        "downgrades-during-reissue": 0,
+        "retained-same-payload": true
+      }
+    },
+    "disk-release-0": {
+      "disk": {
+        "callbacks": 2,
+        "downgrades-during-reissue": 1,
+        "retained-same-payload": false
+      }
+    },
+    "disk-revised-0": {
+      "disk": {
+        "callbacks": 2,
+        "downgrades-during-reissue": 0,
+        "retained-same-payload": true
+      }
+    }
+  },
+  "fork-lithium": {
+    "repeater-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "storage-revised-0": {
+      "storage": {
+        "storage-before-unload": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-dirty-reopen": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-first-generated-chunks": true,
+        "storage-poi-release": {
+          "drops": 0,
+          "keepers": 0,
+          "villagers": 1
+        },
+        "storage-remote-cold": true,
+        "storage-restart-latest-checkpoint": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-restored-tickets": 4,
+        "storage-unloaded-villager-invisible": 0
+      }
+    }
+  },
+  "mechanics": {
+    "circuit_restart-revised-0": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "natural-revised-0": {
+      "natural": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-1-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-4-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "rings-loader-0": {
+      "rings": {
+        "lifecycle": "31+32+33 / 32 / 33 / 31 / hidden / 31-drop-33 / hidden"
+      }
+    },
+    "rings-revised-0": {
+      "rings": {
+        "lifecycle": "31+32+33 / 32 / 33 / 31 / hidden / 31-drop-33 / hidden"
+      }
+    },
+    "unload-loader-0": {
+      "unload": {
+        "hidden-loaded": 0,
+        "paper-restored": 96,
+        "retained-uuid": 0,
+        "retracked": 32
+      }
+    },
+    "unload-revised-0": {
+      "unload": {
+        "hidden-loaded": 0,
+        "paper-restored": 96,
+        "retained-uuid": 0,
+        "retracked": 32
+      }
+    }
+  },
+  "off": {
+    "natural-default-0": {
+      "natural": {
+        "returned": false,
+        "surviving-after-power": 1,
+        "verified-open": 1
+      }
+    },
+    "natural-release-0": {
+      "natural": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-default-0": {
+      "repeater": {
+        "returned": false,
+        "surviving-after-power": 12,
+        "verified-open": 12
+      }
+    },
+    "repeater-release-0": {
+      "repeater": {
+        "returned": false,
+        "surviving-after-power": 12,
+        "verified-open": 12
+      }
+    }
+  },
+  "options": {
+    "circuit_restart-legacy-0": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "circuit_restart-low-0": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "repeater-legacy-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "repeater-low-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "rings-legacy-0": {
+      "rings": {
+        "lifecycle": "31+32+33 / 32 / 33 / 31 / hidden / 31-drop-33 / hidden"
+      }
+    },
+    "rings-loader-0": {
+      "rings": {
+        "lifecycle": "31+32+33 / 32 / 33 / 31 / hidden / 31-drop-33 / hidden"
+      }
+    },
+    "rings-low-0": {
+      "rings": {
+        "lifecycle": "31+32+33 / 32 / 33 / 31 / hidden / 31-drop-33 / hidden"
+      }
+    }
+  },
+  "portal": {
+    "pearl_save-revised-0": {
+      "pearl_save": {
+        "confirmed-throw-0": [
+          1,
+          1
+        ],
+        "confirmed-throw-1": [
+          2,
+          1
+        ],
+        "confirmed-throw-2": [
+          3,
+          1
+        ],
+        "confirmed-throw-3": [
+          4,
+          1
+        ],
+        "in-flight-control": true,
+        "source-pearl-with-uncommitted-cooldown": [],
+        "wrong-dimension-after-landing": []
+      }
+    },
+    "pearls-revised-0": {
+      "pearls": {
+        "connected-items-left": 1,
+        "connected-throw": 4,
+        "items-left-0": 1,
+        "items-left-1": 1,
+        "items-left-2": 1,
+        "resolved-0": 0,
+        "resolved-1": 0,
+        "resolved-2": 0,
+        "roster-0": 1,
+        "roster-1": 1,
+        "roster-2": 1,
+        "saved-throw": true,
+        "survived": true,
+        "used-0": 1,
+        "used-1": 2,
+        "used-2": 3,
+        "valid-landing-0": true,
+        "valid-landing-1": true
+      }
+    },
+    "storage-revised-0": {
+      "storage": {
+        "storage-before-unload": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-dirty-reopen": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-first-generated-chunks": true,
+        "storage-poi-release": {
+          "drops": 0,
+          "keepers": 0,
+          "villagers": 1
+        },
+        "storage-remote-cold": true,
+        "storage-restart-latest-checkpoint": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-restored-tickets": 4,
+        "storage-unloaded-villager-invisible": 0
+      }
+    }
+  },
+  "released-lithium": {
+    "circuit_restart-revised-0": {
+      "circuit_restart": {
+        "restart-before-save-piston-in-flight": true,
+        "restart-before-save-signals-pending-with-inputs-off": true,
+        "restart-before-save-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-circuit-cold-after-boot": true,
+        "restart-circuit-stays-settled": true,
+        "restart-dropper-armed-and-lamp-powered": true,
+        "restart-dropper-delivers-on-second-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-does-not-replay": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-not-due-on-first-tick": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-dropper-still-accepts-new-pulse": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        },
+        "restart-lamp-not-due-on-third-tick": true,
+        "restart-lamp-unpowers-on-fourth-tick": true,
+        "restart-motion-continues-on-first-tick": true,
+        "restart-piston-materializes-on-second-tick": true,
+        "restart-piston-retracts-restored-payload": true,
+        "restart-reopened-piston-in-flight": true,
+        "restart-reopened-signals-pending-with-inputs-off": true,
+        "restart-reopened-stock-before-transfer": {
+          "barrel": true,
+          "dropper": true,
+          "loose_items": 0
+        }
+      }
+    },
+    "repeater-revised-0": {
+      "repeater": {
+        "returned": true,
+        "surviving-after-power": 0,
+        "verified-open": 1
+      }
+    },
+    "storage-revised-0": {
+      "storage": {
+        "storage-before-unload": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-dirty-reopen": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-first-generated-chunks": true,
+        "storage-poi-release": {
+          "drops": 0,
+          "keepers": 0,
+          "villagers": 1
+        },
+        "storage-remote-cold": true,
+        "storage-restart-latest-checkpoint": {
+          "blocks": true,
+          "command_storage": true,
+          "drops": 0,
+          "inventory": true,
+          "job_site": true,
+          "keeper_epoch": true,
+          "keeper_tags": 1,
+          "same_uuid": true,
+          "uuid_copies": 1,
+          "villagers": 1
+        },
+        "storage-restored-tickets": 4,
+        "storage-unloaded-villager-invisible": 0
+      }
+    }
+  }
+}

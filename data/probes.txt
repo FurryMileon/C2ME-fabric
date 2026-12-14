@@ -1,0 +1,16 @@
+default.jar
+old: deadlines, cancellation, recovery, terminal causes and fallback passed
+new: deadlines, cancellation, recovery, terminal causes and fallback passed
+overlapping subscriptions: independent cause histories
+old successful Single allocated B/op: 1440.0
+old successful Single allocated B/op: 1440.0
+old successful Single allocated B/op: 1416.604
+new successful Single allocated B/op: 144.0
+new successful Single allocated B/op: 144.0
+new successful Single allocated B/op: 144.0
+1000 cold cancellations, 2000 explicitly rejected waiters, 1000 completed reissues, no holders left
+early:pending/pending/ready remaining=0 held=true
+late:pending/pending/ready remaining=0 held=true
+cancel:pending/unloaded/ready remaining=0 held=true
+success:ready/ready/ready remaining=0 held=false
+cancel-before-registration=false notifications=0

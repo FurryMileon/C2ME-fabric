@@ -1,0 +1,974 @@
+{
+  "activation": {
+    "means": {
+      "candidate": {
+        "dense_cycle_cpu_ms": 680.6666666666666,
+        "dense_cycle_ms": 232.34425483333334,
+        "dense_ms": 138.3338773,
+        "dense_ready_tick": 2.466666666666667,
+        "dense_server_ms": 29.301296866666668,
+        "dense_ticks": 2.6333333333333333,
+        "scatter_cycle_cpu_ms": 1320.0,
+        "scatter_cycle_ms": 251.9539212,
+        "scatter_ms": 134.67152553333332,
+        "scatter_ready_tick": 2.6333333333333333,
+        "scatter_server_ms": 35.01411636666667,
+        "scatter_ticks": 2.6333333333333333,
+        "series_cpu_s": 11.353333333333332
+      },
+      "release": {
+        "dense_cycle_cpu_ms": 696.0,
+        "dense_cycle_ms": 215.77073583333333,
+        "dense_ms": 123.36644050000001,
+        "dense_ready_tick": 2.1,
+        "dense_server_ms": 30.281550666666668,
+        "dense_ticks": 2.3,
+        "scatter_cycle_cpu_ms": 1300.6666666666667,
+        "scatter_cycle_ms": 250.31567676666666,
+        "scatter_ms": 133.15379453333333,
+        "scatter_ready_tick": 2.6,
+        "scatter_server_ms": 37.670620400000004,
+        "scatter_ticks": 2.6,
+        "series_cpu_s": 11.238333333333332
+      },
+      "sync": {
+        "dense_cycle_cpu_ms": 722.3333333333334,
+        "dense_cycle_ms": 211.73269203333334,
+        "dense_ms": 118.5635549,
+        "dense_ready_tick": 2.2333333333333334,
+        "dense_server_ms": 27.676366066666667,
+        "dense_ticks": 2.2333333333333334,
+        "scatter_cycle_cpu_ms": 1271.3333333333333,
+        "scatter_cycle_ms": 256.7773135333333,
+        "scatter_ms": 139.5838178,
+        "scatter_ready_tick": 2.7333333333333334,
+        "scatter_server_ms": 36.00144856666667,
+        "scatter_ticks": 2.7333333333333334,
+        "series_cpu_s": 11.348333333333333
+      }
+    },
+    "runs": {
+      "candidate": {
+        "1": {
+          "dense_cycle_cpu_ms": 656.0,
+          "dense_cycle_ms": 230.5773792,
+          "dense_ms": 136.16100840000001,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 27.375913399999998,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1352.0,
+          "scatter_cycle_ms": 250.1807764,
+          "scatter_ms": 133.7695714,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 33.527934800000004,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.439999999999998
+        },
+        "2": {
+          "dense_cycle_cpu_ms": 708.0,
+          "dense_cycle_ms": 220.8086526,
+          "dense_ms": 128.168515,
+          "dense_ready_tick": 2.2,
+          "dense_server_ms": 28.714534999999998,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1380.0,
+          "scatter_cycle_ms": 250.22856539999998,
+          "scatter_ms": 133.3805744,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 36.106943,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.810000000000002
+        },
+        "3": {
+          "dense_cycle_cpu_ms": 720.0,
+          "dense_cycle_ms": 250.6126848,
+          "dense_ms": 154.648105,
+          "dense_ready_tick": 3.0,
+          "dense_server_ms": 31.170406,
+          "dense_ticks": 3.0,
+          "scatter_cycle_cpu_ms": 1182.0,
+          "scatter_cycle_ms": 250.294164,
+          "scatter_ms": 132.6335306,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 34.219346,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 10.729999999999997
+        },
+        "4": {
+          "dense_cycle_cpu_ms": 640.0,
+          "dense_cycle_ms": 230.7262742,
+          "dense_ms": 136.8163036,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 30.7612242,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1246.0,
+          "scatter_cycle_ms": 250.2746794,
+          "scatter_ms": 132.8942558,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 36.0646882,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 10.759999999999998
+        },
+        "5": {
+          "dense_cycle_cpu_ms": 638.0,
+          "dense_cycle_ms": 230.5563562,
+          "dense_ms": 136.2092034,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 27.2221766,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1406.0,
+          "scatter_cycle_ms": 260.333674,
+          "scatter_ms": 142.4841656,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 34.4760196,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.55
+        },
+        "6": {
+          "dense_cycle_cpu_ms": 722.0,
+          "dense_cycle_ms": 230.784182,
+          "dense_ms": 138.0001284,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 30.563526,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1354.0,
+          "scatter_cycle_ms": 250.411668,
+          "scatter_ms": 132.8670554,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 35.6897666,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.829999999999998
+        }
+      },
+      "release": {
+        "1": {
+          "dense_cycle_cpu_ms": 754.0,
+          "dense_cycle_ms": 210.7973348,
+          "dense_ms": 118.8441652,
+          "dense_ready_tick": 2.0,
+          "dense_server_ms": 31.2117622,
+          "dense_ticks": 2.2,
+          "scatter_cycle_cpu_ms": 1240.0,
+          "scatter_cycle_ms": 240.3382256,
+          "scatter_ms": 122.5585328,
+          "scatter_ready_tick": 2.4,
+          "scatter_server_ms": 37.7805532,
+          "scatter_ticks": 2.4,
+          "series_cpu_s": 11.189999999999998
+        },
+        "2": {
+          "dense_cycle_cpu_ms": 662.0,
+          "dense_cycle_ms": 210.7187414,
+          "dense_ms": 118.8707424,
+          "dense_ready_tick": 2.0,
+          "dense_server_ms": 29.2408224,
+          "dense_ticks": 2.2,
+          "scatter_cycle_cpu_ms": 1330.0,
+          "scatter_cycle_ms": 260.3401366,
+          "scatter_ms": 142.5776836,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 36.3306564,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.369999999999997
+        },
+        "3": {
+          "dense_cycle_cpu_ms": 724.0,
+          "dense_cycle_ms": 220.7376454,
+          "dense_ms": 127.3065606,
+          "dense_ready_tick": 2.2,
+          "dense_server_ms": 30.1726696,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1360.0,
+          "scatter_cycle_ms": 250.2057886,
+          "scatter_ms": 133.15799,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 36.2043448,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.769999999999996
+        },
+        "4": {
+          "dense_cycle_cpu_ms": 680.0,
+          "dense_cycle_ms": 230.6489654,
+          "dense_ms": 135.9683604,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 30.4675638,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1330.0,
+          "scatter_cycle_ms": 250.3205086,
+          "scatter_ms": 133.5573166,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 40.02344,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.29
+        },
+        "5": {
+          "dense_cycle_cpu_ms": 694.0,
+          "dense_cycle_ms": 200.8677782,
+          "dense_ms": 110.6719898,
+          "dense_ready_tick": 1.8,
+          "dense_server_ms": 32.0503026,
+          "dense_ticks": 2.0,
+          "scatter_cycle_cpu_ms": 1314.0,
+          "scatter_cycle_ms": 250.3633648,
+          "scatter_ms": 133.5747562,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 40.8547474,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.329999999999998
+        },
+        "6": {
+          "dense_cycle_cpu_ms": 662.0,
+          "dense_cycle_ms": 220.85394979999998,
+          "dense_ms": 128.53682460000002,
+          "dense_ready_tick": 2.2,
+          "dense_server_ms": 28.5461834,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1230.0,
+          "scatter_cycle_ms": 250.3260364,
+          "scatter_ms": 133.496488,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 34.8299806,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 10.480000000000004
+        }
+      },
+      "sync": {
+        "1": {
+          "dense_cycle_cpu_ms": 724.0,
+          "dense_cycle_ms": 190.04542419999999,
+          "dense_ms": 97.36114119999999,
+          "dense_ready_tick": 1.8,
+          "dense_server_ms": 26.2946904,
+          "dense_ticks": 1.8,
+          "scatter_cycle_cpu_ms": 1264.0,
+          "scatter_cycle_ms": 260.214354,
+          "scatter_ms": 144.046381,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 34.8996516,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.509999999999998
+        },
+        "2": {
+          "dense_cycle_cpu_ms": 614.0,
+          "dense_cycle_ms": 210.00697680000002,
+          "dense_ms": 117.081103,
+          "dense_ready_tick": 2.2,
+          "dense_server_ms": 27.0552536,
+          "dense_ticks": 2.2,
+          "scatter_cycle_cpu_ms": 1390.0,
+          "scatter_cycle_ms": 250.20417479999998,
+          "scatter_ms": 133.3446014,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 36.9076444,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.630000000000003
+        },
+        "3": {
+          "dense_cycle_cpu_ms": 796.0,
+          "dense_cycle_ms": 200.166802,
+          "dense_ms": 107.8527476,
+          "dense_ready_tick": 2.0,
+          "dense_server_ms": 27.9292522,
+          "dense_ticks": 2.0,
+          "scatter_cycle_cpu_ms": 1234.0,
+          "scatter_cycle_ms": 260.0856144,
+          "scatter_ms": 142.616501,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 35.146822,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.43
+        },
+        "4": {
+          "dense_cycle_cpu_ms": 748.0,
+          "dense_cycle_ms": 220.1227364,
+          "dense_ms": 126.45306880000001,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 27.5467688,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1254.0,
+          "scatter_cycle_ms": 250.094471,
+          "scatter_ms": 132.7562764,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 33.92259,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.280000000000001
+        },
+        "5": {
+          "dense_cycle_cpu_ms": 680.0,
+          "dense_cycle_ms": 230.0375554,
+          "dense_ms": 136.3113746,
+          "dense_ready_tick": 2.6,
+          "dense_server_ms": 28.8256992,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1252.0,
+          "scatter_cycle_ms": 260.0014874,
+          "scatter_ms": 142.3494662,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 36.2632968,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.009999999999998
+        },
+        "6": {
+          "dense_cycle_cpu_ms": 772.0,
+          "dense_cycle_ms": 220.01665739999999,
+          "dense_ms": 126.3218942,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 28.4065322,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1234.0,
+          "scatter_cycle_ms": 260.0637796,
+          "scatter_ms": 142.3896808,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 38.8686866,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.23
+        }
+      }
+    },
+    "vs_matching_release": {
+      "candidate": {
+        "dense_cycle_cpu_ms": {
+          "change_pct": -2.234521935252962,
+          "interval_95_pct": [
+            -10.903982605596216,
+            7.278517948983969
+          ]
+        },
+        "dense_cycle_ms": {
+          "change_pct": 7.708686762325476,
+          "interval_95_pct": [
+            1.8516340648033467,
+            13.902553558281458
+          ]
+        },
+        "dense_ms": {
+          "change_pct": 12.201662014805859,
+          "interval_95_pct": [
+            3.345504984155625,
+            21.81674433556484
+          ]
+        },
+        "dense_ready_tick": {
+          "change_pct": 17.39960447826811,
+          "interval_95_pct": [
+            3.2877955628313624,
+            33.439454841202476
+          ]
+        },
+        "dense_server_ms": {
+          "change_pct": -3.313194899709207,
+          "interval_95_pct": [
+            -12.297848691882258,
+            6.591892457218802
+          ]
+        },
+        "dense_ticks": {
+          "change_pct": 14.637256313915326,
+          "interval_95_pct": [
+            3.3747641032784133,
+            27.12677653177392
+          ]
+        },
+        "scatter_cycle_cpu_ms": {
+          "change_pct": 1.368998305490208,
+          "interval_95_pct": [
+            -8.28450548544295,
+            12.038580523899649
+          ]
+        },
+        "scatter_cycle_ms": {
+          "change_pct": 0.670324098391663,
+          "interval_95_pct": [
+            -2.4283688553809557,
+            3.8674257587639307
+          ]
+        },
+        "scatter_ms": {
+          "change_pct": 1.2033417138073086,
+          "interval_95_pct": [
+            -4.537158019799794,
+            7.289036881658636
+          ]
+        },
+        "scatter_ready_tick": {
+          "change_pct": 1.3429832117073528,
+          "interval_95_pct": [
+            -4.555078357267639,
+            7.605518130051673
+          ]
+        },
+        "scatter_server_ms": {
+          "change_pct": -6.93923134712646,
+          "interval_95_pct": [
+            -13.809733655163637,
+            0.47894071489300044
+          ]
+        },
+        "scatter_ticks": {
+          "change_pct": 1.3429832117073528,
+          "interval_95_pct": [
+            -4.555078357267639,
+            7.605518130051673
+          ]
+        },
+        "series_cpu_s": {
+          "change_pct": 1.002878102050608,
+          "interval_95_pct": [
+            -6.527327812809464,
+            9.139721227481026
+          ]
+        }
+      },
+      "sync": {
+        "dense_cycle_cpu_ms": {
+          "change_pct": 3.520316306102167,
+          "interval_95_pct": [
+            -5.999484519292023,
+            14.004224692946652
+          ]
+        },
+        "dense_cycle_ms": {
+          "change_pct": -1.9761416391948081,
+          "interval_95_pct": [
+            -10.601192017730034,
+            7.481039454629422
+          ]
+        },
+        "dense_ms": {
+          "change_pct": -4.271886437518995,
+          "interval_95_pct": [
+            -17.77901876467718,
+            11.454176154910492
+          ]
+        },
+        "dense_ready_tick": {
+          "change_pct": 5.99579882119083,
+          "interval_95_pct": [
+            -11.71288236462698,
+            27.25649753504822
+          ]
+        },
+        "dense_server_ms": {
+          "change_pct": -8.57786387217069,
+          "interval_95_pct": [
+            -13.611048555507896,
+            -3.2514362725462354
+          ]
+        },
+        "dense_ticks": {
+          "change_pct": -3.28920113836222,
+          "interval_95_pct": [
+            -18.967853325752607,
+            15.423063565815717
+          ]
+        },
+        "scatter_cycle_cpu_ms": {
+          "change_pct": -2.271413405548819,
+          "interval_95_pct": [
+            -7.624758648606804,
+            3.3921697851682793
+          ]
+        },
+        "scatter_cycle_ms": {
+          "change_pct": 2.591463806376203,
+          "interval_95_pct": [
+            -1.7145280004382373,
+            7.086105726611636
+          ]
+        },
+        "scatter_ms": {
+          "change_pct": 4.870206298668112,
+          "interval_95_pct": [
+            -3.312619028546599,
+            13.745558713316038
+          ]
+        },
+        "scatter_ready_tick": {
+          "change_pct": 5.16858387570573,
+          "interval_95_pct": [
+            -3.106663840103767,
+            14.150585301027338
+          ]
+        },
+        "scatter_server_ms": {
+          "change_pct": -4.369916517032335,
+          "interval_95_pct": [
+            -13.809828285147324,
+            6.103894272476989
+          ]
+        },
+        "scatter_ticks": {
+          "change_pct": 5.16858387570573,
+          "interval_95_pct": [
+            -3.106663840103767,
+            14.150585301027338
+          ]
+        },
+        "series_cpu_s": {
+          "change_pct": 1.0231445129961916,
+          "interval_95_pct": [
+            -2.905510791871836,
+            5.110761800468435
+          ]
+        }
+      }
+    }
+  },
+  "generation": {
+    "means": {
+      "candidate": {
+        "KiB_per_chunk": 3811.4747014414984,
+        "chunks_per_second": 338.1865916797119,
+        "cpu_ms_per_chunk": 18.316498316498315,
+        "peak_RSS_MiB": 1307.892578125
+      },
+      "candidate+low": {
+        "KiB_per_chunk": 9010.347033705108,
+        "chunks_per_second": 297.1389030409149,
+        "cpu_ms_per_chunk": 22.530864197530864,
+        "peak_RSS_MiB": 1397.05859375
+      },
+      "release": {
+        "KiB_per_chunk": 4517.152074126683,
+        "chunks_per_second": 319.9605043806509,
+        "cpu_ms_per_chunk": 19.301346801346803,
+        "peak_RSS_MiB": 1264.92578125
+      },
+      "release+low": {
+        "KiB_per_chunk": 9690.30973581299,
+        "chunks_per_second": 279.4500449714624,
+        "cpu_ms_per_chunk": 24.79517396184063,
+        "peak_RSS_MiB": 1244.560546875
+      }
+    },
+    "runs": {
+      "candidate": {
+        "1": {
+          "KiB_per_chunk": 3782.886854657688,
+          "chunks_per_second": 337.83719427986165,
+          "cpu_ms_per_chunk": 18.428731762065095,
+          "peak_RSS_MiB": 1273.3671875
+        },
+        "2": {
+          "KiB_per_chunk": 3796.4040491722785,
+          "chunks_per_second": 341.03683592757096,
+          "cpu_ms_per_chunk": 17.45230078563412,
+          "peak_RSS_MiB": 1445.9921875
+        },
+        "3": {
+          "KiB_per_chunk": 3889.287615740741,
+          "chunks_per_second": 347.74087159068574,
+          "cpu_ms_per_chunk": 18.66442199775533,
+          "peak_RSS_MiB": 1272.6484375
+        },
+        "4": {
+          "KiB_per_chunk": 3777.3202861952864,
+          "chunks_per_second": 326.1314649207292,
+          "cpu_ms_per_chunk": 18.72053872053872,
+          "peak_RSS_MiB": 1239.5625
+        }
+      },
+      "candidate+low": {
+        "1": {
+          "KiB_per_chunk": 9085.990793350169,
+          "chunks_per_second": 298.8195380649709,
+          "cpu_ms_per_chunk": 23.490460157126822,
+          "peak_RSS_MiB": 1382.3046875
+        },
+        "2": {
+          "KiB_per_chunk": 8955.731560395623,
+          "chunks_per_second": 294.32840870109067,
+          "cpu_ms_per_chunk": 22.693602693602692,
+          "peak_RSS_MiB": 1250.68359375
+        },
+        "3": {
+          "KiB_per_chunk": 9074.968811377665,
+          "chunks_per_second": 290.9747511058639,
+          "cpu_ms_per_chunk": 22.794612794612796,
+          "peak_RSS_MiB": 1268.3359375
+        },
+        "4": {
+          "KiB_per_chunk": 8924.69696969697,
+          "chunks_per_second": 304.432914291734,
+          "cpu_ms_per_chunk": 21.144781144781145,
+          "peak_RSS_MiB": 1686.91015625
+        }
+      },
+      "release": {
+        "1": {
+          "KiB_per_chunk": 4537.524086349607,
+          "chunks_per_second": 320.2686701451587,
+          "cpu_ms_per_chunk": 19.382716049382715,
+          "peak_RSS_MiB": 1254.5390625
+        },
+        "2": {
+          "KiB_per_chunk": 4580.851097783389,
+          "chunks_per_second": 329.70032706916305,
+          "cpu_ms_per_chunk": 19.079685746352414,
+          "peak_RSS_MiB": 1236.76171875
+        },
+        "3": {
+          "KiB_per_chunk": 4454.438946759259,
+          "chunks_per_second": 320.20230886435263,
+          "cpu_ms_per_chunk": 18.77665544332211,
+          "peak_RSS_MiB": 1302.890625
+        },
+        "4": {
+          "KiB_per_chunk": 4495.7941656144785,
+          "chunks_per_second": 309.6707114439292,
+          "cpu_ms_per_chunk": 19.966329966329965,
+          "peak_RSS_MiB": 1265.51171875
+        }
+      },
+      "release+low": {
+        "1": {
+          "KiB_per_chunk": 10066.535064183501,
+          "chunks_per_second": 265.71875765489403,
+          "cpu_ms_per_chunk": 25.90347923681257,
+          "peak_RSS_MiB": 1224.00390625
+        },
+        "2": {
+          "KiB_per_chunk": 9559.38178661616,
+          "chunks_per_second": 281.77279900990845,
+          "cpu_ms_per_chunk": 24.062850729517397,
+          "peak_RSS_MiB": 1238.3046875
+        },
+        "3": {
+          "KiB_per_chunk": 9651.679126332772,
+          "chunks_per_second": 283.0904068360166,
+          "cpu_ms_per_chunk": 24.747474747474747,
+          "peak_RSS_MiB": 1193.87890625
+        },
+        "4": {
+          "KiB_per_chunk": 9483.642966119529,
+          "chunks_per_second": 287.2182163850304,
+          "cpu_ms_per_chunk": 24.4668911335578,
+          "peak_RSS_MiB": 1322.0546875
+        }
+      }
+    },
+    "vs_matching_release": {
+      "candidate": {
+        "KiB_per_chunk": {
+          "change_pct": -15.623544849536874,
+          "interval_95_pct": [
+            -18.71843656156812,
+            -12.41081147324612
+          ]
+        },
+        "chunks_per_second": {
+          "change_pct": 5.693843610507114,
+          "interval_95_pct": [
+            2.358877903963174,
+            9.137466196567253
+          ]
+        },
+        "cpu_ms_per_chunk": {
+          "change_pct": -5.115631082252078,
+          "interval_95_pct": [
+            -10.24020152734375,
+            0.3015115688111492
+          ]
+        },
+        "peak_RSS_MiB": {
+          "change_pct": 3.225746332134243,
+          "interval_95_pct": [
+            -9.811914595266451,
+            18.14814183057118
+          ]
+        }
+      },
+      "candidate+low": {
+        "KiB_per_chunk": {
+          "change_pct": -6.995058716667938,
+          "interval_95_pct": [
+            -9.91846363665353,
+            -3.9767808996246794
+          ]
+        },
+        "chunks_per_second": {
+          "change_pct": 6.361001381726394,
+          "interval_95_pct": [
+            -0.07364909280499021,
+            13.21000429036038
+          ]
+        },
+        "cpu_ms_per_chunk": {
+          "change_pct": -9.164861620722935,
+          "interval_95_pct": [
+            -14.345602414364873,
+            -3.670767678527573
+          ]
+        },
+        "peak_RSS_MiB": {
+          "change_pct": 11.510141302994764,
+          "interval_95_pct": [
+            -5.012015899027798,
+            30.906153352996483
+          ]
+        }
+      }
+    }
+  },
+  "live_heap_MiB": {
+    "candidate+low-1": 241.07875061035156,
+    "candidate-1": 260.5695343017578,
+    "release+low-1": 242.10697174072266,
+    "release-1": 260.29359436035156
+  },
+  "repeat": {
+    "means": {
+      "candidate": {
+        "dense_cycle_cpu_ms": 703.5,
+        "dense_cycle_ms": 230.6597752,
+        "dense_ms": 136.68151925,
+        "dense_ready_tick": 2.45,
+        "dense_server_ms": 29.0558843,
+        "dense_ticks": 2.6,
+        "scatter_cycle_cpu_ms": 1290.5,
+        "scatter_cycle_ms": 252.8071865,
+        "scatter_ms": 135.90835479999998,
+        "scatter_ready_tick": 2.65,
+        "scatter_server_ms": 34.5788179,
+        "scatter_ticks": 2.65,
+        "series_cpu_s": 11.2025
+      },
+      "release": {
+        "dense_cycle_cpu_ms": 743.0,
+        "dense_cycle_ms": 230.75735515,
+        "dense_ms": 136.8848125,
+        "dense_ready_tick": 2.45,
+        "dense_server_ms": 31.0263961,
+        "dense_ticks": 2.6,
+        "scatter_cycle_cpu_ms": 1303.5,
+        "scatter_cycle_ms": 252.77970975,
+        "scatter_ms": 135.452776,
+        "scatter_ready_tick": 2.65,
+        "scatter_server_ms": 38.1559835,
+        "scatter_ticks": 2.65,
+        "series_cpu_s": 11.5025
+      }
+    },
+    "runs": {
+      "candidate": {
+        "1": {
+          "dense_cycle_cpu_ms": 656.0,
+          "dense_cycle_ms": 230.7675164,
+          "dense_ms": 137.1265126,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 31.2072258,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1284.0,
+          "scatter_cycle_ms": 250.3071586,
+          "scatter_ms": 134.862914,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 39.0019066,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 10.919999999999998
+        },
+        "2": {
+          "dense_cycle_cpu_ms": 732.0,
+          "dense_cycle_ms": 220.578781,
+          "dense_ms": 127.4320048,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 26.7080146,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1238.0,
+          "scatter_cycle_ms": 250.27394859999998,
+          "scatter_ms": 133.0036408,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 31.854643799999998,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.270000000000003
+        },
+        "3": {
+          "dense_cycle_cpu_ms": 710.0,
+          "dense_cycle_ms": 240.6899084,
+          "dense_ms": 145.9207418,
+          "dense_ready_tick": 2.6,
+          "dense_server_ms": 29.6572716,
+          "dense_ticks": 2.8,
+          "scatter_cycle_cpu_ms": 1322.0,
+          "scatter_cycle_ms": 250.33630879999998,
+          "scatter_ms": 132.6870554,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 33.139058,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.32
+        },
+        "4": {
+          "dense_cycle_cpu_ms": 716.0,
+          "dense_cycle_ms": 230.602895,
+          "dense_ms": 136.2468178,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 28.6510252,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1318.0,
+          "scatter_cycle_ms": 260.31133,
+          "scatter_ms": 143.079809,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 34.3196632,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.3
+        }
+      },
+      "release": {
+        "1": {
+          "dense_cycle_cpu_ms": 710.0,
+          "dense_cycle_ms": 240.683017,
+          "dense_ms": 146.1046898,
+          "dense_ready_tick": 2.6,
+          "dense_server_ms": 30.789713000000003,
+          "dense_ticks": 2.8,
+          "scatter_cycle_cpu_ms": 1310.0,
+          "scatter_cycle_ms": 250.26270639999998,
+          "scatter_ms": 133.4515616,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 35.906329,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.240000000000002
+        },
+        "2": {
+          "dense_cycle_cpu_ms": 730.0,
+          "dense_cycle_ms": 220.6428396,
+          "dense_ms": 127.3105454,
+          "dense_ready_tick": 2.2,
+          "dense_server_ms": 31.0753532,
+          "dense_ticks": 2.4,
+          "scatter_cycle_cpu_ms": 1384.0,
+          "scatter_cycle_ms": 260.1509106,
+          "scatter_ms": 142.5189706,
+          "scatter_ready_tick": 2.8,
+          "scatter_server_ms": 39.3267472,
+          "scatter_ticks": 2.8,
+          "series_cpu_s": 11.809999999999999
+        },
+        "3": {
+          "dense_cycle_cpu_ms": 714.0,
+          "dense_cycle_ms": 230.760785,
+          "dense_ms": 137.568064,
+          "dense_ready_tick": 2.4,
+          "dense_server_ms": 32.501466,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1264.0,
+          "scatter_cycle_ms": 250.3917022,
+          "scatter_ms": 132.7689396,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 40.476495,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.110000000000003
+        },
+        "4": {
+          "dense_cycle_cpu_ms": 818.0,
+          "dense_cycle_ms": 230.942779,
+          "dense_ms": 136.5559508,
+          "dense_ready_tick": 2.6,
+          "dense_server_ms": 29.7390522,
+          "dense_ticks": 2.6,
+          "scatter_cycle_cpu_ms": 1256.0,
+          "scatter_cycle_ms": 250.3135198,
+          "scatter_ms": 133.07163219999998,
+          "scatter_ready_tick": 2.6,
+          "scatter_server_ms": 36.9143628,
+          "scatter_ticks": 2.6,
+          "series_cpu_s": 11.849999999999994
+        }
+      }
+    },
+    "vs_matching_release": {
+      "candidate": {
+        "dense_cycle_cpu_ms": {
+          "change_pct": -5.23708931729391,
+          "interval_95_pct": [
+            -14.47309606409263,
+            4.996309088752021
+          ]
+        },
+        "dense_cycle_ms": {
+          "change_pct": -0.042625284758246645,
+          "interval_95_pct": [
+            -5.36418757460278,
+            5.5781791680573045
+          ]
+        },
+        "dense_ms": {
+          "change_pct": -0.14458107615667692,
+          "interval_95_pct": [
+            -7.778527306873584,
+            8.121291032033453
+          ]
+        },
+        "dense_ready_tick": {
+          "change_pct": 0.17436857841974393,
+          "interval_95_pct": [
+            -13.808308037021188,
+            16.425422120676046
+          ]
+        },
+        "dense_server_ms": {
+          "change_pct": -6.453167825510158,
+          "interval_95_pct": [
+            -16.437837756601837,
+            4.724549663906551
+          ]
+        },
+        "dense_ticks": {
+          "change_pct": 2.7755575615628914e-15,
+          "interval_95_pct": [
+            -9.179319067920162,
+            10.107080208730114
+          ]
+        },
+        "scatter_cycle_cpu_ms": {
+          "change_pct": -0.9573826584126652,
+          "interval_95_pct": [
+            -12.074056645150028,
+            11.564797323621892
+          ]
+        },
+        "scatter_cycle_ms": {
+          "change_pct": 0.010368177809081603,
+          "interval_95_pct": [
+            -4.922981017262475,
+            5.199698624090587
+          ]
+        },
+        "scatter_ms": {
+          "change_pct": 0.33354737046940486,
+          "interval_95_pct": [
+            -8.515115943364062,
+            10.038077128786853
+          ]
+        },
+        "scatter_ready_tick": {
+          "change_pct": 2.7755575615628914e-15,
+          "interval_95_pct": [
+            -9.179319067920162,
+            10.107080208730114
+          ]
+        },
+        "scatter_server_ms": {
+          "change_pct": -9.536973113451545,
+          "interval_95_pct": [
+            -27.265688895385644,
+            12.513050707332718
+          ]
+        },
+        "scatter_ticks": {
+          "change_pct": 2.7755575615628914e-15,
+          "interval_95_pct": [
+            -9.179319067920162,
+            10.107080208730114
+          ]
+        },
+        "series_cpu_s": {
+          "change_pct": -2.578300459347521,
+          "interval_95_pct": [
+            -7.284480552015442,
+            2.366762305784414
+          ]
+        }
+      }
+    }
+  }
+}

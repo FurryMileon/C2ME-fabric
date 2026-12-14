@@ -1,0 +1,64 @@
+{
+  "candidate": {
+    "hash": "c90987dd4375d86bd1063f041501d02baa8ba538243d3a4bdbe2ecebe11e0e80",
+    "n": 405,
+    "oracles": [
+      "kernel + mixed raw float bits: 24389 positions each",
+      "delayed palette reads, values & packed streams: aa6fd7916c2ac46a839ffcd521bcd0d50d22376e28165584d2f8d6fa50fc2d67",
+      "pack() thread-allocated bytes per nonuniform block section: 19144",
+      "biome positions: 491520",
+      "density raw bits: 27302868",
+      "blending: empty, pending write, sparse disk reload, delete, negative region OK",
+      "vertical gradient decisions: 375435",
+      "blending windows: 4489",
+      "surface prefill: plain=0 pooled=1986 reused=1765 closed=1986 in-flight=0",
+      "separate material sampling contexts: isolated after reuse"
+    ]
+  },
+  "candidate+low": {
+    "hash": "c90987dd4375d86bd1063f041501d02baa8ba538243d3a4bdbe2ecebe11e0e80",
+    "n": 405,
+    "oracles": [
+      "kernel + mixed raw float bits: 24389 positions each",
+      "delayed palette reads, values & packed streams: aa6fd7916c2ac46a839ffcd521bcd0d50d22376e28165584d2f8d6fa50fc2d67",
+      "pack() thread-allocated bytes per nonuniform block section: 19119",
+      "biome positions: 491520",
+      "density raw bits: 27302868",
+      "blending: empty, pending write, sparse disk reload, delete, negative region OK",
+      "vertical gradient decisions: 375435",
+      "blending windows: 4489",
+      "surface prefill: plain=0 pooled=1986 reused=1777 closed=1986 in-flight=0",
+      "separate material sampling contexts: isolated after reuse"
+    ]
+  },
+  "release": {
+    "hash": "c90987dd4375d86bd1063f041501d02baa8ba538243d3a4bdbe2ecebe11e0e80",
+    "n": 405,
+    "oracles": [
+      "kernel + mixed raw float bits: 24389 positions each",
+      "delayed palette reads, values & packed streams: aa6fd7916c2ac46a839ffcd521bcd0d50d22376e28165584d2f8d6fa50fc2d67",
+      "pack() thread-allocated bytes per nonuniform block section: 19144",
+      "biome positions: 491520",
+      "density raw bits: 27302868",
+      "blending: empty, pending write, sparse disk reload, delete, negative region OK",
+      "vertical gradient decisions: 375435",
+      "blending windows: 4489",
+      "surface prefill: plain=1986 pooled=0 reused=0 closed=0 in-flight=0"
+    ]
+  },
+  "release+low": {
+    "hash": "c90987dd4375d86bd1063f041501d02baa8ba538243d3a4bdbe2ecebe11e0e80",
+    "n": 405,
+    "oracles": [
+      "kernel + mixed raw float bits: 24389 positions each",
+      "delayed palette reads, values & packed streams: aa6fd7916c2ac46a839ffcd521bcd0d50d22376e28165584d2f8d6fa50fc2d67",
+      "pack() thread-allocated bytes per nonuniform block section: 19144",
+      "biome positions: 491520",
+      "density raw bits: 27302868",
+      "blending: empty, pending write, sparse disk reload, delete, negative region OK",
+      "vertical gradient decisions: 375435",
+      "blending windows: 4489",
+      "surface prefill: plain=1986 pooled=0 reused=0 closed=0 in-flight=0"
+    ]
+  }
+}

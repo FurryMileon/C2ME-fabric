@@ -1,0 +1,88 @@
+{
+  "Fabric Loader": "0.20.1",
+  "FlowSched": "6be06c4efe406f3a5e774dfcb7aa0e9733ffc4ff",
+  "base": "26515dae26d9faf9f3f768efd3ec4833bf0e6482",
+  "candidate": "677d7d8822fc3ce04de04a2a611d326e5487f7bc",
+  "candidate_jar_sha256": "5b4698bd096ea0cafb7ef6e5d959f7fd960392abf24873bcf47f6e09be4dff81",
+  "cold": [
+    "release:1",
+    "candidate:1",
+    "sync:1",
+    "sync:2",
+    "candidate:2",
+    "release:2",
+    "candidate:3",
+    "sync:3",
+    "release:3",
+    "release:4",
+    "sync:4",
+    "candidate:4",
+    "sync:5",
+    "release:5",
+    "candidate:5",
+    "candidate:6",
+    "release:6",
+    "sync:6"
+  ],
+  "companions": {
+    "fabric-api-0.169.3+26.4.jar": "53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926",
+    "lithium-fabric-0.27.0+mc26.4.jar": "22a9a63d9df653e8c9efcb197f7c816e925109dcb5a84d695ee7f4400f449e1f",
+    "lithium-fabric-0.27.0-snapshot+mc26.4-local.jar": "24af950ca634796b3c823eeb5d22cde220fe661d768d10b7616b91b601e0af8a"
+  },
+  "generation": [
+    "release:1",
+    "candidate:1",
+    "candidate:2",
+    "release:2",
+    "candidate:3",
+    "release:3",
+    "release:4",
+    "candidate:4",
+    "release+low:1",
+    "candidate+low:1",
+    "candidate+low:2",
+    "release+low:2",
+    "candidate+low:3",
+    "release+low:3",
+    "release+low:4",
+    "candidate+low:4"
+  ],
+  "heap": [
+    "release:1",
+    "candidate:1",
+    "candidate+low:1",
+    "release+low:1"
+  ],
+  "host": "AMD Ryzen 9 7950X3D (8 visible processors, no thread pinning), four C2ME workers, 2 GiB heap",
+  "jdk": "Temurin 25.0.5.1",
+  "minecraft": "26.4",
+  "patches": {
+    "activation": "c4319e5b4ca1fcabd819eec7ed83135817c62bb2",
+    "blending": "9db0ef36f8f7ccccd3298b021d2dd9ae56ab10b1",
+    "buffers": "677d7d8822fc3ce04de04a2a611d326e5487f7bc",
+    "disk": "c76c8cf11132a0e055a829f28274f8b8f610df4d",
+    "holder": "31a7027db827076186d2adcbbaf6f74bd8fac4c4",
+    "lazy": "0005befb8fb08baa091195dac37a81eea6a4853f",
+    "locks": "1ffd79d31b4a0d072f5b4f320ad15333731631b9",
+    "read0": "577dc1ce37ad0b53b05effaa7ff3094314f633c9",
+    "retry": "78ffc5b1b82b95f165424f5c37903d35f9b9b588",
+    "structure": "458d20db48d075567e49bdae1eeb3dbe92991750",
+    "vertical": "4a05d51d7a41afe355ac7c7c760f378f307fa9a3"
+  },
+  "release": {
+    "modrinth": "2OBXCS1e",
+    "sha256": "09b629dcb0d1de177adb4a2a056439ba4123fad5b7dcce9ab9554cb92f0bc4fd",
+    "version": "0.4.2-alpha.0.159+26.4"
+  },
+  "repeat": [
+    "candidate:1",
+    "release:1",
+    "release:2",
+    "candidate:2",
+    "release:3",
+    "candidate:3",
+    "candidate:4",
+    "release:4"
+  ],
+  "timing": "One server JVM per row, serial execution. Cold runs: identical pre-saved paper entities, 8 rounds, exclude first 3 for each layout; generation: 18 batches x 81 requested FULL chunks with entities loaded, no entity-tick target, exclude first 7 batches. Timings exclude correctness-only instrumentation."
+}

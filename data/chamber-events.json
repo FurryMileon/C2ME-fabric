@@ -1,0 +1,622 @@
+{
+  "natural-revised-0": {
+    "512": {
+      "BLOCK_TICKING": [
+        16,
+        154
+      ],
+      "ENTITY_TICKING": [
+        16,
+        154
+      ],
+      "FULL": [
+        15,
+        153
+      ],
+      "INACCESSIBLE": [
+        118,
+        256
+      ],
+      "first-pearl": [
+        17,
+        155
+      ],
+      "hit": [
+        17,
+        155
+      ],
+      "repeater": [
+        18,
+        156
+      ],
+      "unpack-FULL": [
+        16,
+        154
+      ]
+    }
+  },
+  "repeater-1-revised-0": {
+    "512": {
+      "BLOCK_TICKING": [
+        20,
+        47
+      ],
+      "ENTITY_TICKING": [
+        24,
+        51
+      ],
+      "FULL": [
+        20,
+        47
+      ],
+      "INACCESSIBLE": [
+        121,
+        148
+      ],
+      "first-pearl": [
+        25,
+        52
+      ],
+      "hit": [
+        25,
+        52
+      ],
+      "repeater": [
+        26,
+        53
+      ],
+      "unpack-FULL": [
+        20,
+        47
+      ]
+    }
+  },
+  "repeater-4-revised-0": {
+    "512": {
+      "BLOCK_TICKING": [
+        18,
+        49
+      ],
+      "ENTITY_TICKING": [
+        22,
+        53
+      ],
+      "FULL": [
+        18,
+        49
+      ],
+      "INACCESSIBLE": [
+        57,
+        88
+      ],
+      "first-pearl": [
+        23,
+        54
+      ],
+      "hit": [
+        23,
+        54
+      ],
+      "repeater": [
+        24,
+        55
+      ],
+      "unpack-FULL": [
+        18,
+        49
+      ]
+    },
+    "540": {
+      "BLOCK_TICKING": [
+        18,
+        49
+      ],
+      "ENTITY_TICKING": [
+        22,
+        53
+      ],
+      "FULL": [
+        18,
+        49
+      ],
+      "INACCESSIBLE": [
+        61,
+        92
+      ],
+      "first-pearl": [
+        23,
+        54
+      ],
+      "hit": [
+        23,
+        54
+      ],
+      "repeater": [
+        24,
+        55
+      ],
+      "unpack-FULL": [
+        18,
+        49
+      ]
+    },
+    "568": {
+      "BLOCK_TICKING": [
+        18,
+        49
+      ],
+      "ENTITY_TICKING": [
+        22,
+        53
+      ],
+      "FULL": [
+        18,
+        49
+      ],
+      "INACCESSIBLE": [
+        119,
+        150
+      ],
+      "first-pearl": [
+        23,
+        54
+      ],
+      "hit": [
+        23,
+        54
+      ],
+      "repeater": [
+        24,
+        55
+      ],
+      "unpack-FULL": [
+        18,
+        49
+      ]
+    },
+    "596": {
+      "BLOCK_TICKING": [
+        18,
+        49
+      ],
+      "ENTITY_TICKING": [
+        22,
+        53
+      ],
+      "FULL": [
+        18,
+        49
+      ],
+      "INACCESSIBLE": [
+        61,
+        92
+      ],
+      "first-pearl": [
+        23,
+        54
+      ],
+      "hit": [
+        23,
+        54
+      ],
+      "repeater": [
+        24,
+        55
+      ],
+      "unpack-FULL": [
+        18,
+        49
+      ]
+    }
+  },
+  "repeater-revised-0": {
+    "512": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        30,
+        72
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        31,
+        73
+      ],
+      "hit": [
+        31,
+        73
+      ],
+      "repeater": [
+        32,
+        74
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "540": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        30,
+        72
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        119,
+        161
+      ],
+      "first-pearl": [
+        31,
+        73
+      ],
+      "hit": [
+        31,
+        73
+      ],
+      "repeater": [
+        32,
+        74
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "568": {
+      "BLOCK_TICKING": [
+        19,
+        61
+      ],
+      "ENTITY_TICKING": [
+        28,
+        70
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        62,
+        104
+      ],
+      "first-pearl": [
+        29,
+        71
+      ],
+      "hit": [
+        29,
+        71
+      ],
+      "repeater": [
+        30,
+        72
+      ],
+      "unpack-FULL": [
+        19,
+        61
+      ]
+    },
+    "596": {
+      "BLOCK_TICKING": [
+        20,
+        62
+      ],
+      "ENTITY_TICKING": [
+        28,
+        70
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        64,
+        106
+      ],
+      "first-pearl": [
+        29,
+        71
+      ],
+      "hit": [
+        29,
+        71
+      ],
+      "repeater": [
+        30,
+        72
+      ],
+      "unpack-FULL": [
+        20,
+        62
+      ]
+    },
+    "624": {
+      "BLOCK_TICKING": [
+        20,
+        62
+      ],
+      "ENTITY_TICKING": [
+        29,
+        71
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        30,
+        72
+      ],
+      "hit": [
+        30,
+        72
+      ],
+      "repeater": [
+        31,
+        73
+      ],
+      "unpack-FULL": [
+        20,
+        62
+      ]
+    },
+    "652": {
+      "BLOCK_TICKING": [
+        20,
+        62
+      ],
+      "ENTITY_TICKING": [
+        29,
+        71
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        30,
+        72
+      ],
+      "hit": [
+        30,
+        72
+      ],
+      "repeater": [
+        31,
+        73
+      ],
+      "unpack-FULL": [
+        20,
+        62
+      ]
+    },
+    "680": {
+      "BLOCK_TICKING": [
+        20,
+        62
+      ],
+      "ENTITY_TICKING": [
+        29,
+        71
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        30,
+        72
+      ],
+      "hit": [
+        30,
+        72
+      ],
+      "repeater": [
+        31,
+        73
+      ],
+      "unpack-FULL": [
+        20,
+        62
+      ]
+    },
+    "708": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        29,
+        71
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        30,
+        72
+      ],
+      "hit": [
+        30,
+        72
+      ],
+      "repeater": [
+        31,
+        73
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "736": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        29,
+        71
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        68,
+        110
+      ],
+      "first-pearl": [
+        30,
+        72
+      ],
+      "hit": [
+        30,
+        72
+      ],
+      "repeater": [
+        31,
+        73
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "764": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        30,
+        72
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        65,
+        107
+      ],
+      "first-pearl": [
+        31,
+        73
+      ],
+      "hit": [
+        31,
+        73
+      ],
+      "repeater": [
+        32,
+        74
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "792": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        30,
+        72
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        68,
+        110
+      ],
+      "first-pearl": [
+        31,
+        73
+      ],
+      "hit": [
+        31,
+        73
+      ],
+      "repeater": [
+        32,
+        74
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    },
+    "820": {
+      "BLOCK_TICKING": [
+        21,
+        63
+      ],
+      "ENTITY_TICKING": [
+        30,
+        72
+      ],
+      "FULL": [
+        19,
+        61
+      ],
+      "INACCESSIBLE": [
+        69,
+        111
+      ],
+      "first-pearl": [
+        31,
+        73
+      ],
+      "hit": [
+        31,
+        73
+      ],
+      "repeater": [
+        32,
+        74
+      ],
+      "unpack-FULL": [
+        21,
+        63
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"required":true,"package":"replay.hooks","compatibilityLevel":"JAVA_25","mixins":["Tick","HoldLighting"],"injectors":{"defaultRequire":1}}

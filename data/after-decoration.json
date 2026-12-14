@@ -1,0 +1,18 @@
+{
+  "candidate": {
+    "distinct_on_repeats": 1130,
+    "positions": 1458
+  },
+  "candidate+low": {
+    "distinct_on_repeats": 1139,
+    "positions": 1458
+  },
+  "release": {
+    "distinct_on_repeats": 1137,
+    "positions": 1458
+  },
+  "release+low": {
+    "distinct_on_repeats": 1099,
+    "positions": 1458
+  }
+}
