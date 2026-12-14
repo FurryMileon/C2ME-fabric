@@ -1,0 +1,7 @@
+kernel + mixed raw float bits: 24389 positions each
+delayed palette reads, values & packed streams: aa6fd7916c2ac46a839ffcd521bcd0d50d22376e28165584d2f8d6fa50fc2d67
+pack() thread-allocated bytes per nonuniform block section: 19144
+baseline: no material pool
+biome positions: 491520
+density raw bits: 27302868
+blending: empty, pending write, sparse disk reload, delete, negative region OK

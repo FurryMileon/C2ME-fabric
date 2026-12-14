@@ -1,0 +1,12 @@
+dense   loader   wall mean 145.96, median 130.18 main avg 33.42ms early=0, visibleEarly=0/294, extra_ticks={1: 6}
+dense   release  wall mean 147.26, median 154.29 main avg 29.72ms early=120, visibleEarly=120/294, extra_ticks={0: 6}
+dense   next     wall mean 130.83, median 133.20 main avg 28.50ms early=72, visibleEarly=72/294, extra_ticks={0: 6}
+dense   optin    wall mean 154.20, median 154.54 main avg 28.72ms early=0, visibleEarly=0/294, extra_ticks={1: 6}
+scatter loader   wall mean 242.58, median 250.90 main avg 52.13ms early=0, visibleEarly=0/54, extra_ticks={1: 6}
+scatter release  wall mean 152.66, median 151.89 main avg 38.72ms early=51, visibleEarly=51/54, extra_ticks={0: 6}
+scatter next     wall mean 153.42, median 153.25 main avg 40.96ms early=52, visibleEarly=52/54, extra_ticks={0: 6}
+scatter optin    wall mean 201.15, median 200.97 main avg 38.88ms early=0, visibleEarly=0/54, extra_ticks={1: 6}
+new     loader   wall mean 1000.25, median 1150.31 main avg 30.81ms early=0, visibleEarly=0/294, extra_ticks=n/a
+new     release  wall mean 533.70, median 525.30 main avg 39.33ms early=291, visibleEarly=0/294, extra_ticks=n/a
+new     next     wall mean 491.95, median 450.27 main avg 38.07ms early=291, visibleEarly=0/294, extra_ticks=n/a
+new     optin    wall mean 500.43, median 500.21 main avg 37.37ms early=0, visibleEarly=0/294, extra_ticks=n/a

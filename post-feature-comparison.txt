@@ -1,0 +1,6 @@
+total 1458
+release vs release 911–958 mean=930.0
+candidate vs candidate 923–986 mean=953.0
+release vs candidate 922–1005 mean=958.9
+release stable 4/4: 287; identical across all 8: 167; stable in both but different: 1
+(2561, -2240): in four throughput trials each, release=ad37042dec5d, candidate=310000b31bbb. Independent --verify controls for the same position on the release alone: ad37042dec5d and 310000b31bbb; candidate=ad37042dec5d.

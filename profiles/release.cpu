@@ -1,0 +1,175 @@
+cpu=3839 allocation=9088265648 truncated=20 missing=1
+threads / 3839
+89.84 c*me-worker-*
+ 4.82 minecraft_overworld - Light
+ 1.12 Server thread
+ 1.04 RCON Listener #*
+ 1.04 Netty Epoll IO #*
+ 1.04 Server console handler
+first application frame / 3839
+ 6.46 Beardifier.getBeardContribution
+ 6.04 ConditionRule.lambda$compile$0
+ 4.43 Climate$RTree$SubTree.search
+ 4.22 PalettedContainer.get
+ 4.04 SequenceRule.lambda$compile$0
+ 3.67 MaterialRuleContext$LazyYCondition.test
+ 3.33 LinearPalette.idFor
+ 3.07 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx
+ 2.71 CachedChunkBiomeResolver.getFiddledDistance
+ 2.40 DensityVolume.indexOfBlock
+ 2.32 FluidState.isEmpty
+ 2.08 DataLayerStorageMap.getLayer
+ 1.98 DensityBuffer.set
+ 1.93 0x000000002a228000.fillCellY
+ 1.46 NoiseStack$Perlin.addToVolume
+ 1.46 RangeChoiceFunction$Sampler.sampleVolume
+ 1.33 OreFeature.doPlace
+ 1.30 PerlinNoise.sampleAndLerp
+ 1.20 NoiseStack$SmearedPerlin.addToVolume
+ 1.12 NoiseColumn.<init>
+line / 3839
+ 5.78 Beardifier.getBeardContribution:228
+ 5.18 ConditionRule.lambda$compile$0:25
+ 4.43 Climate$RTree$SubTree.search:131
+ 4.22 PalettedContainer.get:188
+ 3.96 SequenceRule.lambda$compile$0:32
+ 3.39 MaterialRuleContext$LazyYCondition.test:307
+ 3.33 LinearPalette.idFor:39
+ 3.07 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx:1640
+ 2.71 CachedChunkBiomeResolver.getFiddledDistance:203
+ 2.40 DensityVolume.indexOfBlock:112
+ 2.32 FluidState.isEmpty:58
+ 2.08 Long2ObjectOpenHashMap.get:332
+ 1.98 DensityBuffer.set:32
+ 1.93 0x000000002a228000.fillCellY:228
+ 1.46 NoiseStack$Perlin.addToVolume:118
+ 1.30 PerlinNoise.sampleAndLerp:625
+ 1.25 RangeChoiceFunction$Sampler.sampleVolume:113
+ 1.20 NoiseStack$SmearedPerlin.addToVolume:142
+ 1.12 NoiseColumn.<init>:37
+ 1.07 Aquifer$NoiseBasedAquifer.computeSubstance:1543
+inclusive / 3839
+89.53 WorkerThread.run
+89.48 WorkerThread.pollTasks
+89.45 ExecutorManager.executeTask0
+82.76 ScheduledTask.run
+81.97 VanillaWorldGenerationDelegate.lambda$upgradeToThis$5
+81.97 ChunkStep.apply
+81.97 0x000000002a1d5f10.get
+62.67 CompletableFuture$AsyncSupply.run
+62.65 CompletableFuture.supplyAsync
+62.65 CompletableFuture.asyncSupplyStage
+51.97 0x000000002a108ff8.doWork
+51.97 ChunkStatusTasks.buildTerrain
+51.45 0x000000002a216d48.get
+51.45 0x000000002a216f78.execute
+51.45 NoiseBasedChunkGenerator.buildTerrain
+51.45 NoiseBasedChunkGenerator.lambda$buildTerrain$0
+26.52 ChunkTerrainBuilder.fillChunk
+23.13 ChunkTerrainBuilder.fillColumn
+21.10 NoiseChunk.<init>
+21.10 NoiseBasedChunkGenerator.createNoiseChunk
+18.68 DensitySampler$Bound.sampleVolume
+17.82 0x000000002a109480.doWork
+17.82 ChunkStatusTasks.generateFeatures
+17.66 ChunkGenerator.applyBiomeDecoration
+17.58 0x000000002a22e7f0.tryApply
+17.58 SequenceRule.lambda$compile$0
+16.51 FeaturePlacer.place
+16.05 FeaturePlacer.placeWithBiomeCheck
+15.55 BinaryFunction$AddSampler.sampleVolume
+11.49 0x000000002a22c898.tryApply
+11.49 ConditionRule.lambda$compile$0
+ 9.53 RangeChoiceFunction$Sampler.sampleVolume
+ 9.06 Thread.runWith
+ 9.04 Thread.run
+ 8.26 BinaryFunction$MinSampler.sampleVolume
+ 7.45 UpscaleFunction$Sampler.sampleVolume
+ 7.42 UpscaleFunction$Sampler.sampleAndUpscale
+ 7.24 ContextBoundSampler.sampleVolume
+ 7.24 Beardifier.sampleVolume
+ 7.11 Beardifier.sampleValueUnchecked
+ 6.98 Aquifer$NoiseBasedAquifer.computeSubstance
+ 6.80 ScopedValue$Carrier.runWith
+ 6.77 ChunkSystemExecutors.lambda$consolidatingRoot0$0
+ 6.77 ScopedValue$Carrier.run
+ 6.75 SimpleTask.run
+ 6.75 0x000000002a187340.run
+ 6.64 ScopedValueContainer.run
+ 6.64 ChunkSystemExecutors.lambda$consolidatingRoot0$1
+ 6.64 0x000000002a182fc8.run
+ 6.64 0x000000002a189308.run
+ 6.64 OneTaskAtATimeExecutor.run0
+ 6.64 ScopedValueContainer.runWithoutScope
+ 6.62 SequenceFeature.place
+ 6.62 SculkPatchFeature.place
+ 6.59 SculkSpreader.updateCursors
+ 6.46 Beardifier.getBeardContribution
+ 6.41 SculkSpreader$ChargeCursor.update
+ 5.94 LevelChunkSection.setBlockState
+ 5.86 AbstractPipeline.evaluate
+ 5.83 AbstractPipeline.wrapAndCopyInto
+modules / 3839
+10.71 NoiseBasedChunkGenerator.buildTerrain
+ 9.35 other
+ 6.46 Beardifier.getBeardContribution
+ 4.77 DensitySampler$Bound.sampleVolume
+ 4.56 MaterialRuleContext$LazyYCondition.test
+ 4.51 PalettedContainer.get
+ 4.45 PalettedContainer.fromInitializer
+ 4.09 SculkPatchFeature.place
+ 3.91 CachingDensitySampler.sampleVolume
+ 3.33 LinearPalette.idFor
+ 3.07 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx
+ 2.97 LevelChunkSection.fillBiome
+ 2.45 DensityVolume.indexOfBlock
+ 2.34 LevelChunkSection.setBlockState
+ 2.16 ChunkStep.apply
+ 1.98 DensityBuffer.set
+ 1.56 OreFeature.doPlace
+ 1.41 CachingDensitySampler.sampleValue
+ 1.35 NoiseBasedChunkGenerator.generateCarvingMask
+ 1.17 NoiseChunk.<init>
+alloc / 9088265648
+13.04 ChunkPos NewChunkStatus.relativeToAbsoluteDependencies
+12.56 Object; ItemHolder.flushUnloadedStatus
+12.01 [F DensityBuffer.<init>
+10.97 0x000000002a1890d8 ExecutorManager.executeTask0
+10.15 0x000000002a186418 ItemHolder.consolidateMarkDirty
+ 5.16 [J BlockLightSectionStorage$BlockDataLayerStorageMap.copy
+ 2.63 ImmutableCollections$ListItr OreFeature.doPlace
+ 2.08 MarsagliaPolarGaussian XoroshiroRandomSource.<init>
+ 2.05 [I ServerLevel.~finish
+ 1.39 Xoroshiro128PlusPlus XoroshiroRandomSource.<init>
+ 1.38 CompletableFuture$AltResult ItemHolder.flushUnloadedStatus
+ 1.30 [J SkyLightSectionStorage$SkyDataLayerStorageMap.copy
+ 1.22 [J SimpleBitStorage.<init>
+ 1.21 [I OreFeature.doPlace
+ 1.20 [D OreFeature.doPlace
+ 1.09 BlockPos BlockPos.relative
+ 1.04 ConcurrentLinkedQueue$Node OneTaskAtATimeExecutor.execute
+ 0.90 [I NoiseChunk.<init>
+ 0.85 XoroshiroRandomSource XoroshiroRandomSource$XoroshiroPositionalRandomFactory.at
+ 0.80 MultifaceSpreader$SpreadPos MultifaceSpreader$SpreadType$2.getSpreadPos
+alloc trace / 9088265648
+12.95 ChunkPos NewChunkStatus.relativeToAbsoluteDependencies<VanillaWorldGenerationDelegate.getDependenciesToRemove<StatusAdvancingScheduler.rerequestDependencies<StatusAdvancingScheduler.lambda$advanceStatus0$3<0x000000002a195cd0.accept<CompletableDoOnEvent$DoOnEvent.onComplete
+11.70 Object; Arrays.copyOf<ArrayList.grow<ArrayList.grow<ArrayList.add<ArrayList.add<ItemHolder.flushUnloadedStatus
+11.43 [F DensityBuffer.<init><DensityBuffer.createUnpooled<MaterialRuleContext$PrefillableDensityGetter.prefillIfNeeded<MaterialRuleContext.getDensitiesInChunk$mixinextras$wrapped$27<MaterialRuleContext.mixinextras$bridge$getDensitiesInChunk$mixinextras$wrapped$27$28<0x000000002a22cac8.call
+10.97 0x000000002a1890d8 DirectMethodHandle.allocateInstance<DirectMethodHandle$Holder.newInvokeSpecial<Invokers$Holder.linkToTargetMethod<ExecutorManager.executeTask0<WorkerThread.pollTasks<WorkerThread.run
+10.12 0x000000002a186418 DirectMethodHandle.allocateInstance<DirectMethodHandle$Holder.newInvokeSpecial<Invokers$Holder.linkToTargetMethod<ItemHolder.consolidateMarkDirty<StatusAdvancingScheduler.addTicket0<ItemHolder.addDependencyTicket
+ 5.16 [J Long2ObjectOpenHashMap.clone<BlockLightSectionStorage$BlockDataLayerStorageMap.copy<BlockLightSectionStorage$BlockDataLayerStorageMap.copy<LayerLightSectionStorage.swapSectionMap<LightEngine.runLightUpdates<LevelLightEngine.runLightUpdates
+ 2.63 ImmutableCollections$ListItr ImmutableCollections$AbstractImmutableList.iterator<OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration
+ 2.05 [I EntryMap.<init><SplitConstantPool.map<SplitConstantPool.tryFindClassOrInterface<SplitConstantPool.classEntryForClassOrInterface<SplitConstantPool.classEntry<InnerClassLambdaMetafactory.<init>
+ 2.02 MarsagliaPolarGaussian XoroshiroRandomSource.<init><XoroshiroRandomSource$XoroshiroPositionalRandomFactory.at<VerticalGradientCondition$1.compute<MaterialRuleContext$LazyYCondition.test<ConditionRule.lambda$compile$0<0x000000002a22c898.tryApply
+ 1.38 CompletableFuture$AltResult CompletableFuture.completeExceptionally<ItemHolder.flushUnloadedStatus<StatusAdvancingScheduler.tickHolder0<ItemHolder.lambda$markDirty0$0<0x000000002a186870.run<OneTaskAtATimeExecutor.run0
+ 1.30 Xoroshiro128PlusPlus XoroshiroRandomSource.<init><XoroshiroRandomSource$XoroshiroPositionalRandomFactory.at<VerticalGradientCondition$1.compute<MaterialRuleContext$LazyYCondition.test<ConditionRule.lambda$compile$0<0x000000002a22c898.tryApply
+ 1.21 [I OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration<ChunkStatusTasks.generateFeatures
+ 1.21 [J Long2ObjectOpenHashMap.clone<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<LayerLightSectionStorage.swapSectionMap<LightEngine.runLightUpdates<LevelLightEngine.runLightUpdates
+ 1.20 [D OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration<ChunkStatusTasks.generateFeatures
+ 0.93 ConcurrentLinkedQueue$Node ConcurrentLinkedQueue.offer<ConcurrentLinkedQueue.add<OneTaskAtATimeExecutor.execute<ItemHolder.markDirty0<ItemHolder.tryMarkDirty<StatusAdvancingScheduler.removeTicket0
+ 0.90 [I NoiseChunk.<init><NoiseBasedChunkGenerator.createNoiseChunk<NoiseBasedChunkGenerator.buildTerrain<NoiseBasedChunkGenerator.lambda$buildTerrain$0<0x000000002a216d48.get<CompletableFuture$AsyncSupply.run
+ 0.86 Object; ArrayList.grow<ArrayList.grow<ArrayList.add<ArrayList.add<ItemHolder.flushUnloadedStatus<StatusAdvancingScheduler.tickHolder0
+ 0.80 MultifaceSpreader$SpreadPos MultifaceSpreader$SpreadType$2.getSpreadPos<MultifaceSpreader.getSpreadFromFaceTowardDirection<MultifaceSpreader.spreadFromFaceTowardDirection<MultifaceSpreader.lambda$spreadFromFaceTowardAllDirections$0<0x000000002a37b090.apply<ReferencePipeline$3$1.accept
+ 0.79 [Z BitSetDiscreteVoxelShape.lambda$join$1<0x0000000029516878.merge<IndirectMerger.forMergedIndexes<BitSetDiscreteVoxelShape.lambda$join$0<0x0000000029516648.merge<IndirectMerger.forMergedIndexes
+ 0.79 XoroshiroRandomSource XoroshiroRandomSource$XoroshiroPositionalRandomFactory.at<VerticalGradientCondition$1.compute<MaterialRuleContext$LazyYCondition.test<ConditionRule.lambda$compile$0<0x000000002a22c898.tryApply<SequenceRule.lambda$compile$0
+monitors / 0

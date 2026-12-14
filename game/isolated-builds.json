@@ -1,0 +1,67 @@
+{
+  "reproduction": "check_game.py --cases repeater, fresh vanilla save for each group, 105 game ticks after login",
+  "minecraft": "26.4",
+  "baseline": "0.4.2-alpha.0.159+26.4",
+  "cases": {
+    "activation": {
+      "commit": "fd24918f0c5611108255d4d4f4bb401dec43ac3c",
+      "jar_sha256": "f63d4127c575cd21003693f1ee5bcb01b5f28fd0e8975f576e6dc5499b88ce77",
+      "observations": {
+        "patched-repeater": {
+          "returned": true,
+          "surviving-after-power": 0,
+          "verified-open": 1
+        },
+        "patched-repeater-off": {
+          "returned": false,
+          "surviving-after-power": 12,
+          "verified-open": 12
+        },
+        "release-repeater": {
+          "returned": false,
+          "surviving-after-power": 12,
+          "verified-open": 12
+        },
+        "vanilla-repeater": {
+          "prepared": 12,
+          "returned": true,
+          "surviving-after-power": 0,
+          "verified-open": 1
+        }
+      }
+    },
+    "full": {
+      "commit": "453f20aa4c0cd4a91c6fd13ed6d6ba561a9c8c3b",
+      "jar_sha256": "4e05f998e7509003c005233d914e0338278ac4843873d19d21caebdb0b25b10f",
+      "observations": {
+        "patched-repeater": {
+          "returned": true,
+          "surviving-after-power": 0,
+          "verified-open": 1
+        },
+        "patched-repeater-off": {
+          "returned": false,
+          "surviving-after-power": 12,
+          "verified-open": 12
+        },
+        "release-repeater": {
+          "returned": false,
+          "surviving-after-power": 12,
+          "verified-open": 12
+        },
+        "vanilla-repeater": {
+          "prepared": 12,
+          "returned": true,
+          "surviving-after-power": 0,
+          "verified-open": 1
+        }
+      }
+    }
+  },
+  "classes_compared_to_benchmarked_jar": {
+    "class_entries": 3718,
+    "mixin_configs": 21,
+    "differences": 0,
+    "basis": "SHA-256 of uncompressed *.class and *.mixins.json entries grouped by path across the complete JAR including nested JARs; version metadata excluded."
+  }
+}

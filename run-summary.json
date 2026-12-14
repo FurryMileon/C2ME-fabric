@@ -1,0 +1,217 @@
+{
+  "minecraft": "26.4",
+  "loader": "0.20.1",
+  "java": "Temurin 25.0.5.1",
+  "upstream": "https://github.com/RelativityMC/C2ME-fabric/commit/26515dae26d9faf9f3f768efd3ec4833bf0e6482",
+  "FlowSched": "https://github.com/RelativityMC/FlowSched/commit/6be06c4efe406f3a5e774dfcb7aa0e9733ffc4ff",
+  "root_patches": [
+    "main.patch",
+    "shutdown.patch"
+  ],
+  "FlowSched_submodule_patch": "FlowSched.patch",
+  "profiles": {
+    "release": "0.4.2-alpha.0.159+26.4 Modrinth",
+    "prior": "previous sync-worldgen jar (default true)",
+    "next": "fast jar (default false)",
+    "optin": "fast jar syncEntityActivation=true",
+    "+low": "chunkSystem.lowMemoryMode=true"
+  },
+  "generation": {
+    "seed": 20261212,
+    "cpus": 8,
+    "bounds_mib": [
+      256,
+      2048
+    ],
+    "workers": 4,
+    "tick_rate_requested": 200,
+    "warmup_batches": 7,
+    "measured_batches": 11,
+    "batch_target": 81,
+    "order": "release:a prior:a next:a next:b prior:b release:b prior:c next:c release:c release:d next:d prior:d release+low:a next+low:a next+low:b release+low:b",
+    "units": "FULL targets only, process includes neighbours and background work, aggregate arithmetic mean across process-level measurements",
+    "rss": "sampled process RSS peak, approximately 10 ms interval",
+    "postgc": "separate memory-only run at Xmx768M with 648 holders",
+    "scores": {
+      "release": {
+        "full_per_sec": 316.4887054331822,
+        "process_ms_per_full": 19.876543209876544,
+        "server_ms_per_full": 0.24690605864197532,
+        "allocated_kib_per_full": 4462.876402918069,
+        "sampled_rss_peak_mib": 1269.76171875,
+        "peak_heap_mib": 713.2901611328125,
+        "gc_ms": 80.0,
+        "forks": [
+          {
+            "full_per_sec": 320.8227371557419,
+            "process_ms_per_full": 19.382716049382715,
+            "server_ms_per_full": 0.25862792368125703,
+            "allocated_kib_per_full": 4496.247729026375,
+            "sampled_rss_peak_mib": 1283.5546875,
+            "peak_heap_mib": 719.1332321166992,
+            "gc_ms": 81.0
+          },
+          {
+            "full_per_sec": 308.0636848874197,
+            "process_ms_per_full": 20.134680134680135,
+            "server_ms_per_full": 0.21389223007856342,
+            "allocated_kib_per_full": 4493.884592452301,
+            "sampled_rss_peak_mib": 1246.1171875,
+            "peak_heap_mib": 722.158935546875,
+            "gc_ms": 85.0
+          },
+          {
+            "full_per_sec": 317.3924785993259,
+            "process_ms_per_full": 19.88776655443322,
+            "server_ms_per_full": 0.2617865611672278,
+            "allocated_kib_per_full": 4344.925040333895,
+            "sampled_rss_peak_mib": 1243.734375,
+            "peak_heap_mib": 691.401741027832,
+            "gc_ms": 78.0
+          },
+          {
+            "full_per_sec": 319.6759210902413,
+            "process_ms_per_full": 20.1010101010101,
+            "server_ms_per_full": 0.253317519640853,
+            "allocated_kib_per_full": 4516.448249859708,
+            "sampled_rss_peak_mib": 1305.640625,
+            "peak_heap_mib": 720.4667358398438,
+            "gc_ms": 76.0
+          }
+        ],
+        "postgc_648_768_mib": 259.0359649658203
+      },
+      "next": {
+        "full_per_sec": 382.09598993805747,
+        "process_ms_per_full": 17.634680134680135,
+        "server_ms_per_full": 0.24910590151515152,
+        "allocated_kib_per_full": 3578.5519803065376,
+        "sampled_rss_peak_mib": 1257.2138671875,
+        "peak_heap_mib": 711.2140026092529,
+        "gc_ms": 69.0,
+        "forks": [
+          {
+            "full_per_sec": 382.0585361179515,
+            "process_ms_per_full": 17.7665544332211,
+            "server_ms_per_full": 0.2591386487093154,
+            "allocated_kib_per_full": 3611.9655671296296,
+            "sampled_rss_peak_mib": 1229.390625,
+            "peak_heap_mib": 662.0,
+            "gc_ms": 74.0
+          },
+          {
+            "full_per_sec": 376.41049106361845,
+            "process_ms_per_full": 18.03591470258137,
+            "server_ms_per_full": 0.2557020606060606,
+            "allocated_kib_per_full": 3662.7768921857464,
+            "sampled_rss_peak_mib": 1238.9765625,
+            "peak_heap_mib": 711.5354156494141,
+            "gc_ms": 74.0
+          },
+          {
+            "full_per_sec": 387.02379076289805,
+            "process_ms_per_full": 17.115600448933783,
+            "server_ms_per_full": 0.2377683389450056,
+            "allocated_kib_per_full": 3532.2469661896744,
+            "sampled_rss_peak_mib": 1330.0625,
+            "peak_heap_mib": 776.3052749633789,
+            "gc_ms": 57.0
+          },
+          {
+            "full_per_sec": 382.8911418077618,
+            "process_ms_per_full": 17.62065095398429,
+            "server_ms_per_full": 0.24381455780022449,
+            "allocated_kib_per_full": 3507.2184957210998,
+            "sampled_rss_peak_mib": 1230.42578125,
+            "peak_heap_mib": 695.0153198242188,
+            "gc_ms": 71.0
+          }
+        ],
+        "postgc_648_768_mib": 260.0897521972656
+      },
+      "release+low": {
+        "full_per_sec": 276.0520206000663,
+        "process_ms_per_full": 24.95510662177329,
+        "server_ms_per_full": 0.4385807312008979,
+        "allocated_kib_per_full": 10048.164549137206,
+        "sampled_rss_peak_mib": 1283.48046875,
+        "peak_heap_mib": 774.600414276123,
+        "gc_ms": 117.0,
+        "forks": [
+          {
+            "full_per_sec": 264.87855476269687,
+            "process_ms_per_full": 26.419753086419753,
+            "server_ms_per_full": 0.41071345005611676,
+            "allocated_kib_per_full": 10293.522508066779,
+            "sampled_rss_peak_mib": 1143.71875,
+            "peak_heap_mib": 649.5102691650391,
+            "gc_ms": 136.0
+          },
+          {
+            "full_per_sec": 287.2254864374358,
+            "process_ms_per_full": 23.490460157126822,
+            "server_ms_per_full": 0.466448012345679,
+            "allocated_kib_per_full": 9802.806590207632,
+            "sampled_rss_peak_mib": 1423.2421875,
+            "peak_heap_mib": 899.690559387207,
+            "gc_ms": 98.0
+          }
+        ],
+        "postgc_648_768_mib": 236.7406463623047
+      },
+      "next+low": {
+        "full_per_sec": 335.70835108129813,
+        "process_ms_per_full": 22.362514029180694,
+        "server_ms_per_full": 0.43853994500561166,
+        "allocated_kib_per_full": 5105.129506874298,
+        "sampled_rss_peak_mib": 1305.923828125,
+        "peak_heap_mib": 750.8246803283691,
+        "gc_ms": 75.0,
+        "forks": [
+          {
+            "full_per_sec": 330.3514276039803,
+            "process_ms_per_full": 23.164983164983166,
+            "server_ms_per_full": 0.4377451066217733,
+            "allocated_kib_per_full": 5155.552188552188,
+            "sampled_rss_peak_mib": 1208.93359375,
+            "peak_heap_mib": 665.1838073730469,
+            "gc_ms": 85.0
+          },
+          {
+            "full_per_sec": 341.0652745586159,
+            "process_ms_per_full": 21.560044893378226,
+            "server_ms_per_full": 0.43933478338945003,
+            "allocated_kib_per_full": 5054.706825196408,
+            "sampled_rss_peak_mib": 1402.9140625,
+            "peak_heap_mib": 836.4655532836914,
+            "gc_ms": 65.0
+          }
+        ],
+        "postgc_648_768_mib": 238.02760314941406
+      }
+    }
+  },
+  "activation": {
+    "rounds": 6,
+    "warmup": 3,
+    "hz": 20,
+    "terrain": "normal",
+    "order": "loader:1 release:1 prior:1 next:1 optin:1 optin:2 next:2 prior:2 release:2 loader:2"
+  },
+  "sync_on_cases": [
+    "patched-rings",
+    "patched-rings-reissue",
+    "patched-repeater",
+    "patched-natural",
+    "patched-circuit_restart",
+    "patched-circuit_restart-mods",
+    "patched-circuit_restart-warm"
+  ],
+  "explicit_off_cases": [
+    "patched-natural-off",
+    "patched-repeater-off"
+  ],
+  "other_game_cases": "default config",
+  "profiles_jfr": "separate process, 8 warmup tiles, 12 measured tiles; text summaries, no recordings included",
+  "primary_baseline": "Modrinth C2ME 0.4.2-alpha.0.159+26.4. Historical arms in chronology excluded from reported comparisons."
+}

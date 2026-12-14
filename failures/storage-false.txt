@@ -1,0 +1,3 @@
+storage-false crash_report=False
+read, receipt and flush saw intentional failure; durable recovery after overwrite, cancellation, 240 overlapping writes and reopen OK
+first world flush failed; all three saves ran; clean exit

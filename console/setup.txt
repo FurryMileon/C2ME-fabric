@@ -1,0 +1,19 @@
+effect give @a minecraft:resistance infinite 4 true
+forceload add 8200 24 11016 24
+tick freeze
+summon ender_pearl 8200.5 80.94 24.5 {Tags:["c2p"],Motion:[0d,0.25d,0d]}
+execute at @e[tag=c2p] run summon ender_pearl ~256 ~ ~ {Tags:["c2p"],Motion:[0d,0.25d,0d]}
+execute at @e[tag=c2p] run summon ender_pearl ~512 ~ ~ {Tags:["c2p"],Motion:[0d,0.25d,0d]}
+execute at @e[tag=c2p] run summon ender_pearl ~1024 ~ ~ {Tags:["c2p"],Motion:[0d,0.25d,0d]}
+execute positioned 8200 81 24 at @e[tag=c2p,sort=nearest,limit=4] run summon ender_pearl ~2048 ~ ~ {Tags:["c2p"],Motion:[0d,0.25d,0d]}
+execute if entity @e[tag=c2p]
+execute at @e[tag=c2p] run fill ~-3 ~-20 ~-3 ~3 ~ ~3 stone
+execute at @e[tag=c2p] run setblock ~ ~-20 ~ soul_sand
+execute at @e[tag=c2p] run fill ~ ~-19 ~ ~ ~ ~ bubble_column[drag=false]
+execute at @e[tag=c2p] run setblock ~ ~1 ~ oak_trapdoor[facing=east]
+execute at @e[tag=c2p] run setblock ~-1 ~1 ~ repeater[facing=west,delay=1]
+execute at @e[tag=c2p] run setblock ~-2 ~1 ~ redstone_block
+execute as @e[tag=c2p] run data modify entity @s Owner set from entity @p UUID
+forceload remove 8200 24 11016 24
+save-all flush
+stop

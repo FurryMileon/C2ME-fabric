@@ -1,0 +1,175 @@
+cpu=4259 allocation=18847227072 truncated=68 missing=1
+threads / 4259
+88.42 c*me-worker-*
+ 4.60 minecraft_overworld - Light
+ 2.25 Server thread
+ 1.06 RCON Listener #*
+ 1.03 Netty Epoll IO #*
+ 1.03 Server console handler
+first application frame / 4259
+ 5.82 ConditionRule.lambda$compile$0
+ 4.84 Beardifier.getBeardContribution
+ 3.94 SequenceRule.lambda$compile$0
+ 3.36 Climate$RTree$SubTree.search
+ 2.98 HashMapPalette.getEntries
+ 2.84 CachedChunkBiomeResolver.getFiddledDistance
+ 2.77 MaterialRuleContext$LazyYCondition.test
+ 2.63 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx
+ 2.32 PalettedContainer.get
+ 2.28 LinearPalette.idFor
+ 2.25 FluidState.isEmpty
+ 2.07 0x000000000a22c400.fillCellY
+ 1.90 Aquifer$NoiseBasedAquifer.computeSubstance
+ 1.88 DensityVolume.indexOfBlock
+ 1.74 DensityBuffer.set
+ 1.46 ProtoChunk.getBlockState
+ 1.31 RangeChoiceFunction$Sampler.sampleVolume
+ 1.27 DataLayerStorageMap.getLayer
+ 1.20 NoiseStack$Perlin.addToVolume
+ 1.13 NoiseChunk.prepareColumn
+line / 4259
+ 4.91 ConditionRule.lambda$compile$0:25
+ 4.84 Beardifier.getBeardContribution:234
+ 3.71 SequenceRule.lambda$compile$0:32
+ 3.36 Climate$RTree$SubTree.search:131
+ 2.96 Iterator.forEachRemaining:133
+ 2.84 CachedChunkBiomeResolver.getFiddledDistance:203
+ 2.63 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx:1640
+ 2.44 MaterialRuleContext$LazyYCondition.test:307
+ 2.32 PalettedContainer.get:188
+ 2.28 LinearPalette.idFor:39
+ 2.25 FluidState.isEmpty:58
+ 2.07 0x000000000a22c400.fillCellY:228
+ 1.90 Aquifer$NoiseBasedAquifer.computeSubstance:1543
+ 1.88 DensityVolume.indexOfBlock:112
+ 1.74 DensityBuffer.set:32
+ 1.43 ProtoChunk.getBlockState:121
+ 1.29 Long2ObjectOpenHashMap.get:332
+ 1.20 NoiseStack$Perlin.addToVolume:118
+ 1.13 RangeChoiceFunction$Sampler.sampleVolume:113
+ 1.10 Arrays.fill:3426
+inclusive / 4259
+87.91 WorkerThread.pollTasks
+87.86 ExecutorManager.executeTask0
+87.84 WorkerThread.run
+73.51 ScheduledTask.run
+72.76 VanillaWorldGenerationDelegate.lambda$upgradeToThis$5
+72.76 0x000000000a1ca538.get
+72.74 ChunkStep.apply
+58.23 CompletableFuture$AsyncSupply.run
+55.18 CompletableFuture.asyncSupplyStage
+55.13 CompletableFuture.supplyAsync
+46.00 0x000000000a0ffcf8.doWork
+46.00 ChunkStatusTasks.buildTerrain
+45.25 0x000000000a215698.execute
+45.25 0x000000000a215468.get
+45.25 NoiseBasedChunkGenerator.buildTerrain
+45.25 NoiseBasedChunkGenerator.lambda$buildTerrain$0
+24.09 ChunkTerrainBuilder.fillChunk
+20.08 ChunkTerrainBuilder.fillColumn
+17.68 NoiseChunk.<init>
+17.68 NoiseBasedChunkGenerator.createNoiseChunk
+16.20 0x000000000a0fd260.doWork
+16.20 ChunkStatusTasks.generateFeatures
+16.01 ChunkGenerator.applyBiomeDecoration
+15.78 DensitySampler$Bound.sampleVolume
+15.50 0x000000000a237478.tryApply
+15.50 SequenceRule.lambda$compile$0
+15.05 FeaturePlacer.place
+14.84 FeaturePlacer.placeWithBiomeCheck
+13.03 BinaryFunction$AddSampler.sampleVolume
+12.91 SimpleTask.run
+10.10 ConditionRule.lambda$compile$0
+10.10 0x000000000a232478.tryApply
+ 9.93 Thread.run
+ 9.93 Thread.runWith
+ 8.45 RangeChoiceFunction$Sampler.sampleVolume
+ 7.54 BinaryFunction$MinSampler.sampleVolume
+ 6.64 Aquifer$NoiseBasedAquifer.computeSubstance
+ 6.55 UpscaleFunction$Sampler.sampleAndUpscale
+ 6.55 UpscaleFunction$Sampler.sampleVolume
+ 6.13 ScopedValue$Carrier.runWith
+ 6.06 ExecutorScheduler$ExecutorWorker$BooleanRunnable.run
+ 5.85 0x000000000a179b70.run
+ 5.85 ChunkSystemExecutors.lambda$consolidatingRoot0$0
+ 5.85 ScopedValue$Carrier.run
+ 5.80 SequenceFeature.place
+ 5.80 Single.subscribe
+ 5.78 0x000000000a1778c8.run
+ 5.78 OneTaskAtATimeExecutor.run0
+ 5.75 0x000000000a17b300.run
+ 5.75 ChunkSystemExecutors.lambda$consolidatingRoot0$1
+ 5.75 SculkSpreader.updateCursors
+ 5.75 SculkPatchFeature.place
+ 5.75 ScopedValueContainer.runWithoutScope
+ 5.73 ScopedValueContainer.run
+ 5.56 SculkSpreader$ChargeCursor.update
+ 5.45 SingleSubscribeOn$SubscribeOnObserver.run
+ 5.45 SingleFromCallable.subscribeActual
+ 5.35 CompoundTag.store
+ 5.33 AbstractPipeline.evaluate
+ 5.31 0x000000000a216208.call
+modules / 4259
+13.34 other
+10.26 NoiseBasedChunkGenerator.buildTerrain
+ 4.91 DensitySampler$Bound.sampleVolume
+ 4.84 Beardifier.getBeardContribution
+ 3.69 LevelChunkSection.fillBiome
+ 3.64 PalettedContainer.fromInitializer
+ 3.57 SculkPatchFeature.place
+ 3.38 PalettedContainer.get
+ 3.36 MaterialRuleContext$LazyYCondition.test
+ 2.98 HashMapPalette.getEntries
+ 2.91 CachingDensitySampler.sampleVolume
+ 2.63 Aquifer$NoiseBasedAquifer.aquiferExtracted$refreshDistPosIdx
+ 2.28 LinearPalette.idFor
+ 2.21 LevelChunkSection.setBlockState
+ 2.16 ChunkStep.apply
+ 1.90 Aquifer$NoiseBasedAquifer.computeSubstance
+ 1.88 DensityVolume.indexOfBlock
+ 1.74 DensityBuffer.set
+ 1.41 PalettedContainer.reencodeContents
+ 1.15 OreFeature.doPlace
+alloc / 18847227072
+45.40 [I PalettedContainer.reencodeContents
+10.89 FlowableZip RxJavaUtils.lambda$retryWithExponentialBackoff$0
+ 5.01 [F DensityBuffer.<init>
+ 3.03 [J Climate$TargetPoint.toParameterArray
+ 2.12 [I OreFeature.doPlace
+ 2.00 ChunkPos ChunkPos.unpack
+ 1.81 BlockPos BlockPos.relative
+ 1.79 Xoroshiro128PlusPlus XoroshiroRandomSource.<init>
+ 1.76 [J SkyLightSectionStorage$SkyDataLayerStorageMap.copy
+ 1.33 ImmutableCollections$ListItr OreFeature.doPlace
+ 1.29 [B FastBufferedInputStream.<init>
+ 1.20 Class; ServerLevel.~finish
+ 1.11 ReferencePipeline$Head EnvironmentAttributeSystem.lambda$addBiomeLayer$0
+ 0.94 [B ItemHolder.lambda$new$0
+ 0.90 0x000000000a293090 FeaturePlacer.place
+ 0.84 Object; SkyLightSectionStorage$SkyDataLayerStorageMap.copy
+ 0.81 Long2ObjectOpenHashMap$1 BulkSectionAccess.close
+ 0.78 ArrayList EnvironmentAttributeSystem.bakeLayerSampler
+ 0.78 RuleEvaluator; SequenceRule.compile
+ 0.64 ChunkPos NewChunkStatus.relativeToAbsoluteDependencies
+alloc trace / 18847227072
+45.40 [I PalettedContainer.reencodeContents<PalettedContainer.pack<PalettedContainer.lambda$codec$2<0x000000000a0d7800.apply<Encoder$1.encode<Codec$2.encode
+10.89 FlowableZip Flowable.zipArray<Flowable.zip<Flowable.zipWith<RxJavaUtils.lambda$retryWithExponentialBackoff$0<0x000000000a19c200.apply<FlowableRetryWhen.subscribeActual
+ 4.34 [F DensityBuffer.<init><DensityBuffer.createUnpooled<MaterialRuleContext$PrefillableDensityGetter.prefillIfNeeded<MaterialRuleContext.getDensitiesInChunk$mixinextras$wrapped$27<MaterialRuleContext.mixinextras$bridge$getDensitiesInChunk$mixinextras$wrapped$27$28<0x000000000a2326a8.call
+ 3.03 [J Climate$TargetPoint.toParameterArray<Climate$RTree.search<Climate$ParameterList.findValueIndex<Climate$ParameterList.findValueIndex<Climate$ParameterList.findValue<MultiNoiseBiomeSource.getNoiseBiome
+ 2.12 [I OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration<ChunkStatusTasks.generateFeatures
+ 1.78 Xoroshiro128PlusPlus XoroshiroRandomSource.<init><XoroshiroRandomSource$XoroshiroPositionalRandomFactory.at<VerticalGradientCondition$1.compute<MaterialRuleContext$LazyYCondition.test<ConditionRule.lambda$compile$0<0x000000000a232478.tryApply
+ 1.66 ChunkPos ChunkPos.unpack<ChunkMap.getUpdatingChunkIfPresent<ChunkMap.getVisibleChunkIfPresent<ChunkMap.lambda$getChunkQueueLevel$0<0x000000000a209e98.getAsInt<ChunkTaskDispatcher.lambda$submit$0
+ 1.58 [J Long2ObjectOpenHashMap.clone<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<LayerLightSectionStorage.swapSectionMap<LightEngine.runLightUpdates<LevelLightEngine.runLightUpdates
+ 1.33 ImmutableCollections$ListItr ImmutableCollections$AbstractImmutableList.iterator<OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration
+ 1.20 Class; SettingsManager.updateRetransform<SettingsManager.setSettings<MetadataRepository.setSettings<PlatformRecorder.updateSettingsButIgnoreRecording<PlatformRecorder.updateSettings<PlatformRecorder.start
+ 1.11 ReferencePipeline$Head StreamSupport.stream<Collection.stream<EnvironmentAttributeSystem.lambda$addBiomeLayer$0<0x000000000a15dd10.apply<ReferencePipeline$7$1FlatMap.accept<ObjectArrayList$Spliterator.forEachRemaining
+ 0.94 [B ItemHolder.lambda$new$0<0x000000000a177280.get<Object2ReferenceLinkedOpenHashMap.computeIfAbsent<ItemHolder.addDependencyTicket<StatusAdvancingScheduler.lambda$getDependencyFuture0$0<0x000000000a1cd650.subscribe
+ 0.90 0x000000000a293090 DirectMethodHandle.allocateInstance<DirectMethodHandle$Holder.newInvokeSpecial<Invokers$Holder.linkToTargetMethod<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck<ChunkGenerator.applyBiomeDecoration
+ 0.87 [B FastBufferedInputStream.<init><FastBufferedInputStream.<init><RegionFileVersion.lambda$static$2<0x0000000009de2ba0.wrap<RegionFileVersion.wrap<RegionFile.createChunkInputStream
+ 0.84 Object; Object.clone<Long2ObjectOpenHashMap.clone<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<SkyLightSectionStorage$SkyDataLayerStorageMap.copy<LayerLightSectionStorage.swapSectionMap<LightEngine.runLightUpdates
+ 0.81 Long2ObjectOpenHashMap$1 Long2ObjectOpenHashMap.values<BulkSectionAccess.close<OreFeature.doPlace<OreFeature.place<FeaturePlacer.place<FeaturePlacer.placeWithBiomeCheck
+ 0.78 ArrayList EnvironmentAttributeSystem.bakeLayerSampler<EnvironmentAttributeSystem.lambda$new$0<0x000000000a15b418.accept<HashMap.forEach<EnvironmentAttributeSystem.<init><EnvironmentAttributeSystem$Builder.build
+ 0.78 RuleEvaluator; SequenceRule.compile<MaterialRule$HolderHolder.compile<ConditionRule.compile<SequenceRule.compile<SequenceRule.compile<MaterialRule$HolderHolder.compile
+ 0.71 BlockPos BlockPos.relative<MultifaceSpreader$SpreadType$2.getSpreadPos<MultifaceSpreader.getSpreadFromFaceTowardDirection<MultifaceSpreader.spreadFromFaceTowardDirection<MultifaceSpreader.lambda$spreadFromFaceTowardAllDirections$0<0x000000000a384940.apply
+ 0.63 BlockPos$MutableBlockPos StructurePiece.getWorldPos<StructurePiece.placeBlock<MineshaftPieces$MineShaftCorridor.maybePlaceCobWeb<MineshaftPieces$MineShaftCorridor.postProcess<StructureStart.placeInChunk<ChunkGenerator.lambda$applyBiomeDecoration$3
+monitors / 0

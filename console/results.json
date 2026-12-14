@@ -1,0 +1,38 @@
+{
+  "vanilla": {
+    "open": 1,
+    "pos": "[8712.5d, 80.94d, 24.5d]",
+    "survivors": 0,
+    "teleported": true
+  },
+  "release": {
+    "open": 12,
+    "pos": "[1.5d, -63.0d, 17.5d]",
+    "survivors": 12,
+    "teleported": false
+  },
+  "off": {
+    "open": 12,
+    "pos": "[1.5d, -63.0d, 17.5d]",
+    "survivors": 12,
+    "teleported": false
+  },
+  "on": {
+    "open": 1,
+    "pos": "[11016.5d, 80.94d, 24.5d]",
+    "survivors": 0,
+    "teleported": true
+  },
+  "release-world-release": {
+    "open": 12,
+    "pos": "[2.5d, -63.0d, 18.5d]",
+    "survivors": 12,
+    "teleported": false
+  },
+  "release-world-on": {
+    "open": 1,
+    "pos": "[11016.5d, 80.94d, 24.5d]",
+    "survivors": 0,
+    "teleported": true
+  }
+}
