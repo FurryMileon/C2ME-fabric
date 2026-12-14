@@ -31,6 +31,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
@@ -51,6 +54,30 @@ public abstract class MixinStructureWeightSampler {
     @Shadow
     private static float getMagnitudeWeight(float dx, float dy, float dz) {
         throw new UnsupportedOperationException("Implemented via mixin");
+    }
+
+    @Unique private static float[] c2me$thinWeights;
+
+    // Thin pieces and junctions use the same Y for the kernel and the vertical offset.
+    // Build the table after vanilla has initialized its kernel, with the original rounding.
+    @Inject(method = "<clinit>", at = @At("TAIL"))
+    private static void cacheThinWeights(CallbackInfo ci) {
+        float[] weights = new float[24 * 24 * 24];
+        int index = 0;
+        for (int z = -12; z < 12; z++) {
+            for (int x = -12; x < 12; x++) {
+                for (int y = -12; y < 12; y++) {
+                    weights[index++] = getStructureWeight(x, y, z, y);
+                }
+            }
+        }
+        c2me$thinWeights = weights;
+    }
+
+    @Unique
+    private static float c2me$thinWeight(int x, int y, int z) {
+        if (x < -12 || x >= 12 || y < -12 || y >= 12 || z < -12 || z >= 12) return 0.0F;
+        return c2me$thinWeights[((z + 12) * 24 + x + 12) * 24 + y + 12];
     }
 
     @Unique
@@ -81,13 +108,15 @@ public abstract class MixinStructureWeightSampler {
             BlockBox blockBox = piece.box();
             int m = Math.max(0, Math.max(blockBox.getMinX() - blockX, blockX - blockBox.getMaxX()));
             int n = Math.max(0, Math.max(blockBox.getMinZ() - blockZ, blockZ - blockBox.getMaxZ()));
+            // The kernel ends at 11. Even the widest magnitude rule halves distance and stops at six.
+            if (m >= 12 || n >= 12) continue;
             int o = blockBox.getMinY() + piece.groundLevelDelta();
             int p = blockY - o;
 
             d += switch (piece.terrainAdjustment()) { // 2 switch statement merged
                 case NONE -> 0.0F;
                 case BURY -> getMagnitudeWeight(m, p / 2.0F, n);
-                case BEARD_THIN -> getStructureWeight(m, p, n, p) * 0.8F;
+                case BEARD_THIN -> c2me$thinWeight(m, p, n) * 0.8F;
                 case BEARD_BOX -> getStructureWeight(m, Math.max(0, Math.max(o - blockY, blockY - blockBox.getMaxY())), n, p) * 0.8F;
                 case ENCAPSULATE -> getMagnitudeWeight(m / 2.0F, Math.max(0, Math.max(blockBox.getMinY() - blockY, blockY - blockBox.getMaxY())) / 2.0F, n / 2.0F) * 0.8F;
             };
@@ -97,7 +126,7 @@ public abstract class MixinStructureWeightSampler {
             int r = blockX - jigsawJunction.getSourceX();
             int l = blockY - jigsawJunction.getSourceGroundY();
             int m = blockZ - jigsawJunction.getSourceZ();
-            d += getStructureWeight(r, l, m, l) * 0.4F;
+            d += c2me$thinWeight(r, l, m) * 0.4F;
         }
 
         return d;
