@@ -53,8 +53,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
 
     @Override
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
-        final Single<ProtoChunk> single = invokeAsyncLoad(context)
-                .retryWhen(RxJavaUtils.retryWithExponentialBackoff(3, 200))
+        final Single<ProtoChunk> single = RxJavaUtils.retryWithExponentialBackoff(invokeAsyncLoad(context), 3, 200)
                 .onErrorResumeNext(throwable -> {
                     LOGGER.error("Failed to load chunk {} fully asynchronously, falling back to normal loading", context.holder().getKey(), throwable);
                     return invokeVanillaLoad(context)
