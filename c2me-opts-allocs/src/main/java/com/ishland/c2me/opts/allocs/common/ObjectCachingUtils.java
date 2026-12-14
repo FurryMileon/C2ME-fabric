@@ -28,6 +28,7 @@ import net.minecraft.world.gen.sampler.SampleBufferPool;
 import java.lang.ref.WeakReference;
 import java.util.BitSet;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 public class ObjectCachingUtils {
 
@@ -37,6 +38,41 @@ public class ObjectCachingUtils {
     public static final ThreadLocal<WeakReference<SampleBufferPool>> SAMPLE_POOL = ThreadLocal.withInitial(() -> null);
 
     public static final ScopedValue<IntFunction<SampleBuffer>> POOLED_SAMPLE_BUFFER_ALLOCATOR = ScopedValue.newInstance();
+    private static final ThreadLocal<MaterialBuffers> MATERIAL_BUFFERS = ThreadLocal.withInitial(MaterialBuffers::new);
+
+    // A surface rule keeps its prefilled volumes until the last block of the chunk.
+    // Bound retention to four Overworld-sized volumes (1.5 MiB per terrain worker).
+    private static final class MaterialBuffers implements IntFunction<SampleBuffer> {
+        private final Thread owner = Thread.currentThread();
+        private final SampleBuffer[] slots = new SampleBuffer[4];
+        private int used;
+
+        @Override
+        public SampleBuffer apply(int count) {
+            if (Thread.currentThread() != owner || used == slots.length || count > 16 * 384 * 16) {
+                return SampleBuffer.withCount(count);
+            }
+            int i = used++;
+            SampleBuffer buffer = slots[i];
+            // Terrain is truncated at the highest occupied column; neighbouring chunks
+            // rarely have the same height. Retain the high-water mark, not the slice.
+            if (buffer == null || buffer.count() < count) return slots[i] = SampleBuffer.withCount(count);
+            if (buffer.count() != count) buffer = buffer.limit(count);
+            buffer.fill(0.0F);
+            return buffer;
+        }
+    }
+
+    public static <T> T withMaterialBuffers(Supplier<T> terrain) {
+        // Nested terrain builds share the outer high-water mark, never its live slots.
+        if (POOLED_SAMPLE_BUFFER_ALLOCATOR.isBound()) return terrain.get();
+        MaterialBuffers buffers = MATERIAL_BUFFERS.get();
+        try {
+            return ScopedValue.where(POOLED_SAMPLE_BUFFER_ALLOCATOR, buffers).call(terrain::get);
+        } finally {
+            buffers.used = 0;
+        }
+    }
 
     private ObjectCachingUtils() {
     }
@@ -54,7 +90,7 @@ public class ObjectCachingUtils {
     public static SampleBufferPool borrowCachedOrNewSampleBufferPool() {
         WeakReference<SampleBufferPool> weakReference = SAMPLE_POOL.get();
         SampleBufferPool pool = weakReference != null ? weakReference.get() : null;
-        SAMPLE_POOL.remove();
+        SAMPLE_POOL.set(null);
         if (pool != null) {
             return pool;
         }

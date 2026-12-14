@@ -23,14 +23,26 @@ package com.ishland.c2me.opts.allocs.mixin.object_pooling_caching;
 
 import com.ishland.c2me.opts.allocs.common.ObjectCachingUtils;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
+import net.minecraft.world.gen.chunk.VerticalBlockSample;
 import net.minecraft.world.gen.noise.NoiseConfig;
 import net.minecraft.world.gen.sampler.SampleBufferPool;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+import java.util.Arrays;
+
 @Mixin(ChunkNoiseSampler.class)
 public class MixinChunkNoiseSampler {
+    @Shadow @Final private VerticalBlockSample verticalBlockSample;
+
+    @Redirect(method = "getColumnSample", at = @At(value = "INVOKE", target = "Ljava/util/Arrays;fill([Ljava/lang/Object;Ljava/lang/Object;)V"))
+    private void clearPreviousColumn(Object[] blocks, Object air) {
+        // Extension blocks also raise the old maximum. Everything above it is already air.
+        Arrays.fill(blocks, 0, verticalBlockSample.getMaxSetIndex() + 1, air);
+    }
 
     @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/noise/NoiseConfig;allocatePool()Lnet/minecraft/world/gen/sampler/SampleBufferPool;"))
     private SampleBufferPool redirectPoolAlloc(NoiseConfig instance) {

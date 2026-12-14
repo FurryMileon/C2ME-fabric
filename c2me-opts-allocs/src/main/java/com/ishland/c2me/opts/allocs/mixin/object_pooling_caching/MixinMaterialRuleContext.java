@@ -21,30 +21,17 @@
 
 package com.ishland.c2me.opts.allocs.mixin.object_pooling_caching;
 
-import com.ishland.c2me.opts.allocs.common.ObjectCachingUtils;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.sampler.SampleBuffer;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 import net.minecraft.world.gen.surfacebuilder.MaterialRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(MaterialRuleContext.class)
 public class MixinMaterialRuleContext {
-
-//    @Redirect(method = "getDensityProvider", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/sampler/SampleBuffer;withCount(I)Lnet/minecraft/world/gen/sampler/SampleBuffer;"))
-//    private SampleBuffer redirectPooledBuffer(int count) {
-//        if (ObjectCachingUtils.POOLED_SAMPLE_BUFFER_ALLOCATOR.isBound()) {
-//            return ObjectCachingUtils.POOLED_SAMPLE_BUFFER_ALLOCATOR.get().apply(count);
-//        } else {
-//            return SampleBuffer.withCount(count);
-//        }
-//    }
 
     @Unique
     private Object2ReferenceOpenHashMap<DensityFunction, MaterialRules.DensityProvider> c2me$densityProviderCache;
