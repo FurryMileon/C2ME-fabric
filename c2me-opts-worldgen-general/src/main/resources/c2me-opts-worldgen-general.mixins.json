@@ -32,6 +32,7 @@
     "border.MixinUnshiftedSampler",
     "blend.MixinBlendFactory",
     "blend.MixinBlendedVolume",
+    "quart.MixinQuartClimateBuffers",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
