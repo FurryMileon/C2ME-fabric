@@ -21,11 +21,11 @@ public abstract class MixinLinearPalette<T> {
     @Shadow private int size;
     @Unique private int c2me$hint;
 
-    // Only a first match or a fresh append can set the hint. A packet may
-    // reorder (or even duplicate) entries, so retire it before any decoding.
+    // Decoding may reorder or duplicate entries. A lookup can reenter idFor
+    // before read finishes: do not learn from a partially decoded palette.
     @Inject(method = "read", at = @At("HEAD"))
     private void c2me$retireHint(FriendlyByteBuf input, IdMap<T> ids, CallbackInfo ci) {
-        c2me$hint = 0;
+        c2me$hint = -1;
     }
 
     /**
@@ -34,16 +34,21 @@ public abstract class MixinLinearPalette<T> {
      */
     @Overwrite
     public int idFor(T value, PaletteResize<T> resize) {
-        final int count = size;
-        final T[] entries = values;
         int hint = c2me$hint;
-        if (hint < count && entries[hint] == value) return hint;
-        for (int i = 0; i < count; i++) {
-            if (entries[i] == value) return c2me$hint = i;
+        if (Integer.compareUnsigned(hint, size) < 0 && values[hint] == value) return hint;
+        return c2me$resolve(value, resize);
+    }
+
+    @Unique
+    private int c2me$resolve(T value, PaletteResize<T> resize) {
+        int id = 0;
+        while (id < size && values[id] != value) ++id;
+        if (id == size) {
+            if (id == values.length) return resize.onResize(bits + 1, value);
+            values[id] = value;
+            size = id + 1;
         }
-        if (count == entries.length) return resize.onResize(bits + 1, value);
-        entries[count] = value;
-        size = count + 1;
-        return c2me$hint = count;
+        if (c2me$hint != -1) c2me$hint = id;
+        return id;
     }
 }
