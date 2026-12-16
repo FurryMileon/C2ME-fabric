@@ -15,6 +15,11 @@
     "density.MixinUpscaleSampler",
     "columns.MixinClampedSampler",
     "columns.MixinColumnRange",
-    "planes.MixinTerrainScale"
+    "cave.MixinCappedMaximum",
+    "cave.MixinPerlinStack",
+    "planes.MixinTerrainScale",
+    "shift.MixinShiftedXyzSampler",
+    "shift.MixinShiftedXzSampler",
+    "shift.NoiseOffsets"
   ]
 }
