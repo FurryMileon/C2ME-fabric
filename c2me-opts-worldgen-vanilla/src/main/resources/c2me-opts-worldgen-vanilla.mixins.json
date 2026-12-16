@@ -34,6 +34,9 @@
     "lichen.MixinMultifaceGrowthFeature",
     "dungeon.MixinMonsterRoomFeature",
     "ceiling.HeightmapAccess",
-    "ceiling.MixinWorldGenRegionHeightSearch"
+    "ceiling.MixinWorldGenRegionHeightSearch",
+    "crown.BitSetShapeAccess",
+    "crown.MixinStructureTemplate",
+    "crown.MixinTreeFeature"
   ]
 }
