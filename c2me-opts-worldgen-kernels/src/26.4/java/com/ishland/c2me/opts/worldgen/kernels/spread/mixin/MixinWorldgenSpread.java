@@ -28,22 +28,13 @@ public abstract class MixinWorldgenSpread {
         var spreader = (MultifaceSpreader) (Object) this;
         long placed = 0;
         WorldGenRegion region = (WorldGenRegion) level;
-        boolean prune = VeinOcclusion.supported(spreader, region, pos);
-        int blocked = 0;
+        if (state.getClass() == BlockState.class && VeinOcclusion.supported(spreader, region, pos)) {
+            cir.setReturnValue(VeinOcclusion.spread(spreader, region, pos, state, postProcess));
+            return;
+        }
         for (Direction face : c2me$spreadOrder) {
             if (!config.canSpreadFrom(state, face)) continue;
             for (Direction toward : c2me$spreadOrder) {
-                if (prune) {
-                    if (face.getAxis() == toward.getAxis()) continue;
-                    int bit = 1 << toward.ordinal();
-                    if ((blocked & bit) != 0) continue;
-                    if (VeinOcclusion.blocked(region, pos, toward)) {
-                        blocked |= bit;
-                        continue;
-                    }
-                    // Even an unsuccessful placement may have called back into the world.
-                    blocked = 0;
-                }
                 if (spreader.spreadFromFaceTowardDirection(state, level, pos, face, toward, postProcess).isPresent()) ++placed;
             }
         }
