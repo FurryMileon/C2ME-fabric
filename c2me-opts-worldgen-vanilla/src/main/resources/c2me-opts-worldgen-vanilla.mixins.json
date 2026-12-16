@@ -17,6 +17,8 @@
     "surface.MixinSequenceRule",
     "surface.MixinStoneDepthCondition",
     "surface.MixinVerticalGradientCondition",
-    "surface.MixinWaterCondition"
+    "surface.MixinWaterCondition",
+    "veins.MixinVeinCache",
+    "veins.MixinVeinPrefill"
   ]
 }
