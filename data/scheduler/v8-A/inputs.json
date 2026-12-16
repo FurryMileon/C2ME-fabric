@@ -1,0 +1,30 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 9,
+  "width": 4,
+  "count": 18,
+  "warmup": 7,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "flowprobe.jar": "1d17c95a01bbd0bf83d16b75142d6a4f8d52167affd83371ee2c3c49b6bd5b0f",
+    "v8.jar": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  },
+  "dimension": "overworld"
+}

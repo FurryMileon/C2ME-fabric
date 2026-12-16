@@ -1,0 +1,29 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 9,
+  "width": 4,
+  "count": 34,
+  "warmup": 10,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "v7.jar": "66c8200fde6512c66d5e11b07dc9bc0e51c0215249770a3076f35259fd4c17da"
+  },
+  "dimension": "overworld"
+}

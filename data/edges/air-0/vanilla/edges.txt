@@ -1,0 +1,4 @@
+EDGE_SNOW cases=27 hits=17 misses=10 digest=265078476de980730ba38063b218a8f0ebd8229185530168687b4f800a29889d
+EDGE_ROOMS cases=11 accepted=4 rejected=7 chests=6 sha256=b18ec6c250999c29a7703dbdbcaf97d2d360bc30a21b49267fe963943f33a9e2
+EDGE_LICHEN cases=16 success=9 failure=7 post=13 digest=a908ea6644bb4a89ab42ba6b793b88586b0d794729157548decd99dcd6b60391
+EDGE_OK custom_air=false

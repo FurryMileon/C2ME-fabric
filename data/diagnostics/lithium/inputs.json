@@ -1,0 +1,37 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 6,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "heap": 2048,
+  "probe": true,
+  "profile": false,
+  "mods": {
+    "extras-26.4.jar": "0d3f47bc7df8a594d1934498ce5e3a769010f301c99b87a2856ea8b9da5baf71",
+    "bandtests.jar": "51f73765cae8957b9466b538a5303e22b55736d054c30100f99fef82646088f0",
+    "sections.jar": "508214226f8e520319bcd721a9b4fa53f5b8fee2d24795e8121cb7948fdfce36",
+    "nativeproof.jar": "12653f1429d3f1410514b2867101013287f3c48add9ddab55401077743912c89",
+    "precision.jar": "87bdf81f67c87bf17a617c31f27c94633e0e38c12345abbd3ccc84000b90f8ef",
+    "supportprobe.jar": "108a50df759f956cfbbb69bd70c1ee2ef8b6e6214342c4bfead46ba102808593",
+    "fabric-api-0.169.3+26.4.jar": "53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926",
+    "lithium-fabric-0.27.0+mc26.4.jar": "22a9a63d9df653e8c9efcb197f7c816e925109dcb5a84d695ee7f4400f449e1f",
+    "v8.jar": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  },
+  "dimension": "overworld"
+}

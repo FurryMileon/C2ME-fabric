@@ -1,0 +1,29 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 6,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "decorprobe.jar": "8fb016c8910f9f75cb4b0d06c171e264affe8d6bb947fe8d17c3d01a3819886e",
+    "complete-26.4.jar": "36da72eb5a542a3b69d9d80d704040fd89c7ae26276000ae2c847863aaa23e49"
+  }
+}

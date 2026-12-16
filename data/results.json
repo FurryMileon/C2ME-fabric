@@ -1,0 +1,784 @@
+{
+  "performance": {
+    "short": {
+      "A": {
+        "release": {
+          "full_s": 396.81159,
+          "cpu_ms": 18.58586,
+          "kib": 4012.46216,
+          "rss_mib": 1286.0,
+          "with_warmup": 309.4398,
+          "gc_ms": 67.0,
+          "rate_median": 397.34923,
+          "peak_median_mib": 1288.4375,
+          "rate_min": 391.25688,
+          "rate_max": 401.82866,
+          "measured_chunks": 2673,
+          "weighted_full_s": 396.76419
+        },
+        "v7": {
+          "full_s": 518.03272,
+          "cpu_ms": 13.97681,
+          "kib": 2997.01254,
+          "rss_mib": 1169.97135,
+          "with_warmup": 368.17303,
+          "gc_ms": 56.0,
+          "rate_median": 511.40194,
+          "peak_median_mib": 1117.97656,
+          "rate_min": 509.91583,
+          "rate_max": 532.78038,
+          "measured_chunks": 2673,
+          "weighted_full_s": 517.825
+        },
+        "v8": {
+          "full_s": 519.52044,
+          "cpu_ms": 14.02544,
+          "kib": 2709.12058,
+          "rss_mib": 1136.42318,
+          "with_warmup": 383.10858,
+          "gc_ms": 53.33333,
+          "rate_median": 517.34282,
+          "peak_median_mib": 1126.28125,
+          "rate_min": 508.47189,
+          "rate_max": 532.74662,
+          "measured_chunks": 2673,
+          "weighted_full_s": 519.32798
+        },
+        "delta_vs_release": {
+          "full_s": 30.92371,
+          "cpu_ms": -24.53704,
+          "kib": -32.48234,
+          "rss_mib": -11.63117,
+          "with_warmup": 23.80714,
+          "gc_ms": -20.39801
+        },
+        "delta_vs_v7": {
+          "full_s": 0.28719,
+          "cpu_ms": 0.34797,
+          "kib": -9.60596,
+          "rss_mib": -2.86744,
+          "with_warmup": 4.05667,
+          "gc_ms": -4.7619
+        }
+      },
+      "B": {
+        "release": {
+          "full_s": 445.00465,
+          "cpu_ms": 15.98204,
+          "kib": 4470.69107,
+          "rss_mib": 1268.38542,
+          "with_warmup": 260.25395,
+          "gc_ms": 65.66667,
+          "rate_median": 440.97366,
+          "peak_median_mib": 1277.67578,
+          "rate_min": 434.14277,
+          "rate_max": 459.89751,
+          "measured_chunks": 2673,
+          "weighted_full_s": 444.74118
+        },
+        "v7": {
+          "full_s": 592.56627,
+          "cpu_ms": 12.01272,
+          "kib": 2930.16402,
+          "rss_mib": 1147.39714,
+          "with_warmup": 307.13135,
+          "gc_ms": 54.0,
+          "rate_median": 589.19044,
+          "peak_median_mib": 1149.69922,
+          "rate_min": 583.40463,
+          "rate_max": 605.10373,
+          "measured_chunks": 2673,
+          "weighted_full_s": 592.42531
+        },
+        "v8": {
+          "full_s": 608.74201,
+          "cpu_ms": 11.77703,
+          "kib": 2513.94554,
+          "rss_mib": 1155.73177,
+          "with_warmup": 316.4091,
+          "gc_ms": 54.0,
+          "rate_median": 603.10963,
+          "peak_median_mib": 1167.77344,
+          "rate_min": 601.11146,
+          "rate_max": 622.00495,
+          "measured_chunks": 2673,
+          "weighted_full_s": 608.59796
+        },
+        "delta_vs_release": {
+          "full_s": 36.79453,
+          "cpu_ms": -26.31086,
+          "kib": -43.7683,
+          "rss_mib": -8.88166,
+          "with_warmup": 21.57706,
+          "gc_ms": -17.7665
+        },
+        "delta_vs_v7": {
+          "full_s": 2.72978,
+          "cpu_ms": -1.96201,
+          "kib": -14.20461,
+          "rss_mib": 0.72639,
+          "with_warmup": 3.02078,
+          "gc_ms": 0.0
+        }
+      },
+      "overall": {
+        "release": {
+          "full_s": 420.90812,
+          "cpu_ms": 17.28395,
+          "kib": 4241.57661,
+          "rss_mib": 1277.19271,
+          "with_warmup": 284.84688,
+          "gc_ms": 66.33333,
+          "rate_median": 417.98571,
+          "peak_median_mib": 1283.05664,
+          "rate_min": 391.25688,
+          "rate_max": 459.89751,
+          "measured_chunks": 5346,
+          "weighted_full_s": 419.38502
+        },
+        "v7": {
+          "full_s": 555.29949,
+          "cpu_ms": 12.99476,
+          "kib": 2963.58828,
+          "rss_mib": 1158.68424,
+          "with_warmup": 337.65219,
+          "gc_ms": 55.0,
+          "rate_median": 558.09251,
+          "peak_median_mib": 1141.21094,
+          "rate_min": 509.91583,
+          "rate_max": 605.10373,
+          "measured_chunks": 5346,
+          "weighted_full_s": 552.61887
+        },
+        "v8": {
+          "full_s": 564.13123,
+          "cpu_ms": 12.90123,
+          "kib": 2611.53306,
+          "rss_mib": 1146.07747,
+          "with_warmup": 349.75884,
+          "gc_ms": 53.66667,
+          "rate_median": 566.92904,
+          "peak_median_mib": 1147.97266,
+          "rate_min": 508.47189,
+          "rate_max": 622.00495,
+          "measured_chunks": 5346,
+          "weighted_full_s": 560.43032
+        },
+        "delta_vs_release": {
+          "full_s": 34.02717,
+          "cpu_ms": -25.35714,
+          "kib": -38.43013,
+          "rss_mib": -10.26589,
+          "with_warmup": 22.78837,
+          "gc_ms": -19.09548
+        },
+        "delta_vs_v7": {
+          "full_s": 1.59045,
+          "cpu_ms": -0.71974,
+          "kib": -11.87936,
+          "rss_mib": -1.08802,
+          "with_warmup": 3.58554,
+          "gc_ms": -2.42424
+        }
+      }
+    },
+    "long": {
+      "A": {
+        "v7": {
+          "full_s": 503.65647,
+          "cpu_ms": 13.98148,
+          "kib": 3857.29616,
+          "rss_mib": 1708.90234,
+          "with_warmup": 430.62711,
+          "gc_ms": 153.5,
+          "rate_median": 503.65647,
+          "peak_median_mib": 1708.90234,
+          "rate_min": 503.02823,
+          "rate_max": 504.28471,
+          "measured_chunks": 3888,
+          "weighted_full_s": 503.65568
+        },
+        "v8": {
+          "full_s": 525.80731,
+          "cpu_ms": 13.54938,
+          "kib": 3204.97524,
+          "rss_mib": 1603.76172,
+          "with_warmup": 432.23504,
+          "gc_ms": 149.0,
+          "rate_median": 525.80731,
+          "peak_median_mib": 1603.76172,
+          "rate_min": 523.3175,
+          "rate_max": 528.29711,
+          "measured_chunks": 3888,
+          "weighted_full_s": 525.79552
+        },
+        "delta_vs_v7": {
+          "full_s": 4.39801,
+          "cpu_ms": -3.09051,
+          "kib": -16.91135,
+          "rss_mib": -6.15252,
+          "with_warmup": 0.37339,
+          "gc_ms": -2.9316
+        }
+      },
+      "B": {
+        "v7": {
+          "full_s": 637.4832,
+          "cpu_ms": 10.48868,
+          "kib": 3062.47064,
+          "rss_mib": 1708.04102,
+          "with_warmup": 428.38474,
+          "gc_ms": 141.5,
+          "rate_median": 637.4832,
+          "peak_median_mib": 1708.04102,
+          "rate_min": 631.25641,
+          "rate_max": 643.70999,
+          "measured_chunks": 3888,
+          "weighted_full_s": 637.42238
+        },
+        "v8": {
+          "full_s": 661.91888,
+          "cpu_ms": 10.23148,
+          "kib": 2631.28876,
+          "rss_mib": 1591.51562,
+          "with_warmup": 418.8816,
+          "gc_ms": 127.5,
+          "rate_median": 661.91888,
+          "peak_median_mib": 1591.51562,
+          "rate_min": 656.88652,
+          "rate_max": 666.95124,
+          "measured_chunks": 3888,
+          "weighted_full_s": 661.88062
+        },
+        "delta_vs_v7": {
+          "full_s": 3.83315,
+          "cpu_ms": -2.45218,
+          "kib": -14.07954,
+          "rss_mib": -6.82217,
+          "with_warmup": -2.21837,
+          "gc_ms": -9.89399
+        }
+      },
+      "overall": {
+        "v7": {
+          "full_s": 570.56983,
+          "cpu_ms": 12.23508,
+          "kib": 3459.8834,
+          "rss_mib": 1708.47168,
+          "with_warmup": 429.50593,
+          "gc_ms": 147.5,
+          "rate_median": 567.77056,
+          "peak_median_mib": 1708.04102,
+          "rate_min": 503.02823,
+          "rate_max": 643.70999,
+          "measured_chunks": 7776,
+          "weighted_full_s": 562.69841
+        },
+        "v8": {
+          "full_s": 593.86309,
+          "cpu_ms": 11.89043,
+          "kib": 2918.132,
+          "rss_mib": 1597.63867,
+          "with_warmup": 425.55832,
+          "gc_ms": 138.25,
+          "rate_median": 592.59182,
+          "peak_median_mib": 1603.76172,
+          "rate_min": 523.3175,
+          "rate_max": 666.95124,
+          "measured_chunks": 7776,
+          "weighted_full_s": 586.04169
+        },
+        "delta_vs_v7": {
+          "full_s": 4.08246,
+          "cpu_ms": -2.8169,
+          "kib": -15.65808,
+          "rss_mib": -6.48726,
+          "with_warmup": -0.9191,
+          "gc_ms": -6.27119
+        }
+      }
+    }
+  },
+  "method": [
+    "CPU only, MC 26.4; stock C2ME Panama libraries retained; exactly one build plus the same request driver; the isolated probes and coverage build are never loaded during timed runs.",
+    "Each JVM creates a fresh world. One group = 81 requested FULL chunks. Primary: discard groups 1–7 of 18, 3 JVMs per version per route. Secondary: discard groups 1–10 of 34, 2 JVMs per version per route. JVM launch and shutdown excluded. No cross-route tuning.",
+    "full_s is FULL target chunks divided by summed measured group wall time; cpu_ms and kib are process CPU and Java allocated bytes divided by measured chunks. RSS is the highest process resident set sampled during the measured interval, not JVM lifetime peak. Averages weight each JVM equally; weighted_full_s is also included. There is no guarantee of identical concurrent schedule. Neither mean is a player TPS prediction.",
+    "The coverage counts and scheduler rows are from separate instrumented launches. Absolute transition counts vary with interleaving. The identity guard only skips unloaded sentinels. Do not equate saved calls with a measured throughput contribution.",
+    "The candidate is identified by its SHA-256. No JARs are distributed here. The source_sha256 field identifies the original local source archive, not a GitHub-generated ZIP."
+  ],
+  "scope": [
+    "The comparison checks the recorded terrain, biomemap, feature ordering, RNG and selected metadata/status snapshots. This is not a byte-for-byte world save comparison. No assertion about all modpacks or old saves.",
+    "Live section addressing, not memoization of BlockState: writes and replaced sections remain visible. Exact vanilla block class required for the face mask. Other configurations use the normal predicate.",
+    "Discarded the cursor that bypassed vanilla section writes and the movement-mask experiment. The shipped code does not bypass setBlockState via either prototype."
+  ],
+  "free_order_differences": {
+    "A": {
+      "release": {
+        "same_build_distances": [
+          1183,
+          1193,
+          1160
+        ],
+        "changing_positions": 1322
+      },
+      "v7": {
+        "same_build_distances": [
+          1206,
+          1204,
+          1205
+        ],
+        "changing_positions": 1347
+      },
+      "v8": {
+        "same_build_distances": [
+          1206,
+          1196,
+          1238
+        ],
+        "changing_positions": 1342
+      },
+      "release-v7": {
+        "cross_distances": [
+          1209,
+          1194,
+          1177,
+          1220,
+          1157,
+          1220,
+          1225,
+          1204,
+          1220
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            2583,
+            -2238
+          ],
+          [
+            2584,
+            -2239
+          ],
+          [
+            2570,
+            -2224
+          ],
+          [
+            2576,
+            -2209
+          ]
+        ]
+      },
+      "release-v8": {
+        "cross_distances": [
+          1201,
+          1185,
+          1220,
+          1199,
+          1204,
+          1195,
+          1210,
+          1229,
+          1191
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            2570,
+            -2227
+          ],
+          [
+            2562,
+            -2207
+          ],
+          [
+            2579,
+            -2205
+          ]
+        ]
+      },
+      "v7-v8": {
+        "cross_distances": [
+          1150,
+          1203,
+          1232,
+          1211,
+          1181,
+          1200,
+          1213,
+          1245,
+          1220
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            2570,
+            -2227
+          ]
+        ]
+      }
+    },
+    "B": {
+      "release": {
+        "same_build_distances": [
+          1278,
+          1291,
+          1265
+        ],
+        "changing_positions": 1371
+      },
+      "v7": {
+        "same_build_distances": [
+          1322,
+          1305,
+          1307
+        ],
+        "changing_positions": 1390
+      },
+      "v8": {
+        "same_build_distances": [
+          1296,
+          1313,
+          1288
+        ],
+        "changing_positions": 1394
+      },
+      "release-v7": {
+        "cross_distances": [
+          1305,
+          1321,
+          1317,
+          1283,
+          1296,
+          1278,
+          1297,
+          1289,
+          1307
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            -170,
+            871
+          ]
+        ]
+      },
+      "release-v8": {
+        "cross_distances": [
+          1280,
+          1301,
+          1285,
+          1283,
+          1307,
+          1278,
+          1285,
+          1318,
+          1270
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            -150,
+            854
+          ],
+          [
+            -170,
+            869
+          ]
+        ]
+      },
+      "v7-v8": {
+        "cross_distances": [
+          1300,
+          1298,
+          1283,
+          1303,
+          1297,
+          1285,
+          1282,
+          1299,
+          1296
+        ],
+        "repeatable_differences_by_coordinate": [
+          [
+            -183,
+            858
+          ],
+          [
+            -133,
+            853
+          ]
+        ]
+      }
+    }
+  },
+  "ordered_replay_boxes": [
+    [
+      "A0",
+      20261212,
+      2562,
+      -2210,
+      3,
+      1,
+      6
+    ],
+    [
+      "A1",
+      20261212,
+      2570,
+      -2231,
+      2,
+      1,
+      5
+    ],
+    [
+      "B0",
+      -635145482793551,
+      -183,
+      856,
+      2,
+      2,
+      7
+    ],
+    [
+      "B1",
+      -635145482793551,
+      -150,
+      849,
+      3,
+      1,
+      6
+    ]
+  ],
+  "counts": {
+    "flow": {
+      "v7": {
+        "routes": {
+          "A": {
+            "before_interval": {
+              "flush_calls": 524247,
+              "flush_lists": 524247,
+              "flush_sentinel_slots": 5478874,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 114790,
+              "downgrade_real_slots": 9775,
+              "status_upgrades": 20707,
+              "status_downgrades": 9775,
+              "holder_releases": 529
+            },
+            "interval": {
+              "flush_calls": 565664,
+              "flush_lists": 565664,
+              "flush_sentinel_slots": 5397373,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 107431,
+              "downgrade_real_slots": 9317,
+              "status_upgrades": 21575,
+              "status_downgrades": 9317,
+              "holder_releases": 0
+            },
+            "after_interval": {
+              "flush_calls": 8289,
+              "flush_lists": 8289,
+              "flush_sentinel_slots": 83277,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 220356,
+              "downgrade_real_slots": 23190,
+              "status_upgrades": 0,
+              "status_downgrades": 23190,
+              "holder_releases": 3724
+            },
+            "server_stop": {
+              "flush_calls": 0,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 0,
+              "status_upgrades": 0,
+              "status_downgrades": 0,
+              "holder_releases": 0
+            }
+          },
+          "B": {
+            "before_interval": {
+              "flush_calls": 610972,
+              "flush_lists": 610972,
+              "flush_sentinel_slots": 6446174,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 130754,
+              "downgrade_real_slots": 11139,
+              "status_upgrades": 23115,
+              "status_downgrades": 11139,
+              "holder_releases": 529
+            },
+            "interval": {
+              "flush_calls": 512953,
+              "flush_lists": 512953,
+              "flush_sentinel_slots": 4777262,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 100700,
+              "downgrade_real_slots": 8723,
+              "status_upgrades": 19937,
+              "status_downgrades": 8723,
+              "holder_releases": 0
+            },
+            "after_interval": {
+              "flush_calls": 8466,
+              "flush_lists": 8466,
+              "flush_sentinel_slots": 84330,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 220356,
+              "downgrade_real_slots": 23190,
+              "status_upgrades": 0,
+              "status_downgrades": 23190,
+              "holder_releases": 3724
+            },
+            "server_stop": {
+              "flush_calls": 0,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 0,
+              "status_upgrades": 0,
+              "status_downgrades": 0,
+              "holder_releases": 0
+            }
+          }
+        },
+        "intervalTotals": {
+          "flush_calls": 1078617,
+          "flush_lists": 1078617,
+          "flush_sentinel_slots": 10174635,
+          "downgrade_sentinel_slots": 208131,
+          "downgrade_real_slots": 18040,
+          "status_upgrades": 41512,
+          "status_downgrades": 18040
+        }
+      },
+      "v8": {
+        "routes": {
+          "A": {
+            "before_interval": {
+              "flush_calls": 531467,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 10037,
+              "status_upgrades": 20969,
+              "status_downgrades": 10037,
+              "holder_releases": 529
+            },
+            "interval": {
+              "flush_calls": 580443,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 9321,
+              "status_upgrades": 21579,
+              "status_downgrades": 9321,
+              "holder_releases": 0
+            },
+            "after_interval": {
+              "flush_calls": 8504,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 23190,
+              "status_upgrades": 0,
+              "status_downgrades": 23190,
+              "holder_releases": 3724
+            },
+            "server_stop": {
+              "flush_calls": 0,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 0,
+              "status_upgrades": 0,
+              "status_downgrades": 0,
+              "holder_releases": 0
+            }
+          },
+          "B": {
+            "before_interval": {
+              "flush_calls": 615156,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 11209,
+              "status_upgrades": 23188,
+              "status_downgrades": 11212,
+              "holder_releases": 529
+            },
+            "interval": {
+              "flush_calls": 519143,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 9184,
+              "status_upgrades": 20398,
+              "status_downgrades": 9184,
+              "holder_releases": 0
+            },
+            "after_interval": {
+              "flush_calls": 8290,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 23190,
+              "status_upgrades": 0,
+              "status_downgrades": 23190,
+              "holder_releases": 3724
+            },
+            "server_stop": {
+              "flush_calls": 0,
+              "flush_lists": 0,
+              "flush_sentinel_slots": 0,
+              "flush_real_slots": 0,
+              "downgrade_sentinel_slots": 0,
+              "downgrade_real_slots": 0,
+              "status_upgrades": 0,
+              "status_downgrades": 0,
+              "holder_releases": 0
+            }
+          }
+        },
+        "intervalTotals": {
+          "flush_calls": 1099586,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 18505,
+          "status_upgrades": 41977,
+          "status_downgrades": 18505,
+          "holder_releases": 0
+        }
+      },
+      "annotation": "Untimed diagnostic runs; v7 CPUs 0-7, v8 CPUs 8-15, equal requests with different scheduling. flush_sentinel_slots counts sentinels placed in a completion list, not all slots examined. Controls for generation and speed are separate."
+    },
+    "decorations": {
+      "top_calls": 110628,
+      "top_accepted": 47029,
+      "terminal_attempts": 1064366,
+      "terminal_accepted": 278723,
+      "rng_draws": 21391235,
+      "rng_events": 21391235,
+      "block_reads": 11383577,
+      "ore_geometry": 173903
+    }
+  },
+  "series": {
+    "orders": [
+      "final: 18 JVMs (release, v7, v8); see inputs.json for order",
+      "steady-A: v7 v8 v8 v7. steady-B: v8 v7 v7 v8."
+    ],
+    "jar": "c2me-fabric-26.4-cpu-v8-d46e2042.jar",
+    "sha256": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc",
+    "source_sha256": "0caf4a6cae6b31b2671fea7af781d359a2a3c83e98322ab6df5a380456a67a63"
+  }
+}

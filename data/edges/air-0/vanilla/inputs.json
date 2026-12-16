@@ -1,0 +1,29 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 5,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "edgeprobe.jar": "0c1e82ede5d174d1acb56e9bfa333b6898dc49dd5520e5f60e5851e41adfa630"
+  },
+  "dimension": "overworld"
+}

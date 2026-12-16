@@ -1,0 +1,32 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 9,
+  "width": 4,
+  "count": 18,
+  "warmup": 7,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "heap": 2048,
+  "probe": true,
+  "profile": false,
+  "mods": {
+    "proofs-26.4.jar": "0d47afce47634102ef505ef0e3dc1dd04fd1bd3c0125a3942fe360797c17da61",
+    "extras-26.4.jar": "0d3f47bc7df8a594d1934498ce5e3a769010f301c99b87a2856ea8b9da5baf71",
+    "bandtests.jar": "51f73765cae8957b9466b538a5303e22b55736d054c30100f99fef82646088f0",
+    "complete-26.4.jar": "49a08e82d9d9412adecc46ee6b298c5f6d81b4e98c7d98d7fdb9bb19347470d7",
+    "v8.jar": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  }
+}

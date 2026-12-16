@@ -1,0 +1,215 @@
+{
+  "v7": {
+    "routes": {
+      "A": {
+        "before_interval": {
+          "flush_calls": 524247,
+          "flush_lists": 524247,
+          "flush_sentinel_slots": 5478874,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 114790,
+          "downgrade_real_slots": 9775,
+          "status_upgrades": 20707,
+          "status_downgrades": 9775,
+          "holder_releases": 529
+        },
+        "interval": {
+          "flush_calls": 565664,
+          "flush_lists": 565664,
+          "flush_sentinel_slots": 5397373,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 107431,
+          "downgrade_real_slots": 9317,
+          "status_upgrades": 21575,
+          "status_downgrades": 9317,
+          "holder_releases": 0
+        },
+        "after_interval": {
+          "flush_calls": 8289,
+          "flush_lists": 8289,
+          "flush_sentinel_slots": 83277,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 220356,
+          "downgrade_real_slots": 23190,
+          "status_upgrades": 0,
+          "status_downgrades": 23190,
+          "holder_releases": 3724
+        },
+        "server_stop": {
+          "flush_calls": 0,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 0,
+          "status_upgrades": 0,
+          "status_downgrades": 0,
+          "holder_releases": 0
+        }
+      },
+      "B": {
+        "before_interval": {
+          "flush_calls": 610972,
+          "flush_lists": 610972,
+          "flush_sentinel_slots": 6446174,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 130754,
+          "downgrade_real_slots": 11139,
+          "status_upgrades": 23115,
+          "status_downgrades": 11139,
+          "holder_releases": 529
+        },
+        "interval": {
+          "flush_calls": 512953,
+          "flush_lists": 512953,
+          "flush_sentinel_slots": 4777262,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 100700,
+          "downgrade_real_slots": 8723,
+          "status_upgrades": 19937,
+          "status_downgrades": 8723,
+          "holder_releases": 0
+        },
+        "after_interval": {
+          "flush_calls": 8466,
+          "flush_lists": 8466,
+          "flush_sentinel_slots": 84330,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 220356,
+          "downgrade_real_slots": 23190,
+          "status_upgrades": 0,
+          "status_downgrades": 23190,
+          "holder_releases": 3724
+        },
+        "server_stop": {
+          "flush_calls": 0,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 0,
+          "status_upgrades": 0,
+          "status_downgrades": 0,
+          "holder_releases": 0
+        }
+      }
+    },
+    "intervalTotals": {
+      "flush_calls": 1078617,
+      "flush_lists": 1078617,
+      "flush_sentinel_slots": 10174635,
+      "downgrade_sentinel_slots": 208131,
+      "downgrade_real_slots": 18040,
+      "status_upgrades": 41512,
+      "status_downgrades": 18040
+    }
+  },
+  "v8": {
+    "routes": {
+      "A": {
+        "before_interval": {
+          "flush_calls": 531467,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 10037,
+          "status_upgrades": 20969,
+          "status_downgrades": 10037,
+          "holder_releases": 529
+        },
+        "interval": {
+          "flush_calls": 580443,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 9321,
+          "status_upgrades": 21579,
+          "status_downgrades": 9321,
+          "holder_releases": 0
+        },
+        "after_interval": {
+          "flush_calls": 8504,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 23190,
+          "status_upgrades": 0,
+          "status_downgrades": 23190,
+          "holder_releases": 3724
+        },
+        "server_stop": {
+          "flush_calls": 0,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 0,
+          "status_upgrades": 0,
+          "status_downgrades": 0,
+          "holder_releases": 0
+        }
+      },
+      "B": {
+        "before_interval": {
+          "flush_calls": 615156,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 11209,
+          "status_upgrades": 23188,
+          "status_downgrades": 11212,
+          "holder_releases": 529
+        },
+        "interval": {
+          "flush_calls": 519143,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 9184,
+          "status_upgrades": 20398,
+          "status_downgrades": 9184,
+          "holder_releases": 0
+        },
+        "after_interval": {
+          "flush_calls": 8290,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 23190,
+          "status_upgrades": 0,
+          "status_downgrades": 23190,
+          "holder_releases": 3724
+        },
+        "server_stop": {
+          "flush_calls": 0,
+          "flush_lists": 0,
+          "flush_sentinel_slots": 0,
+          "flush_real_slots": 0,
+          "downgrade_sentinel_slots": 0,
+          "downgrade_real_slots": 0,
+          "status_upgrades": 0,
+          "status_downgrades": 0,
+          "holder_releases": 0
+        }
+      }
+    },
+    "intervalTotals": {
+      "flush_calls": 1099586,
+      "flush_lists": 0,
+      "flush_sentinel_slots": 0,
+      "flush_real_slots": 0,
+      "downgrade_sentinel_slots": 0,
+      "downgrade_real_slots": 18505,
+      "status_upgrades": 41977,
+      "status_downgrades": 18505,
+      "holder_releases": 0
+    }
+  },
+  "annotation": "Untimed diagnostic runs; v7 CPUs 0-7, v8 CPUs 8-15, equal requests with different scheduling. flush_sentinel_slots counts sentinels placed in a completion list, not all slots examined. Controls for generation and speed are separate."
+}

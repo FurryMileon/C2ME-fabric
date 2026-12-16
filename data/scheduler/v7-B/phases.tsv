@@ -1,0 +1,6 @@
+FLOWPROBE_META	interval_started=true	interval_ended=true	stop_server_returned=true
+FLOWPROBE	phase	flush_calls	flush_lists	flush_sentinel_slots	flush_real_slots	downgrade_sentinel_slots	downgrade_real_slots	status_upgrades	status_downgrades	holder_releases
+FLOWPROBE	before_interval	610972	610972	6446174	0	130754	11139	23115	11139	529
+FLOWPROBE	interval	512953	512953	4777262	0	100700	8723	19937	8723	0
+FLOWPROBE	after_interval	8466	8466	84330	0	220356	23190	0	23190	3724
+FLOWPROBE	server_stop	0	0	0	0	0	0	0	0	0

@@ -1,0 +1,5 @@
+Packed height search matches vanilla 26.4 heightmaps, including live writes and refresh.
+surface compile-effect and height comparisons passed
+byte-identical rebuild
+Vanilla 26.4 getBiome parity: 24,576 block winners
+diagnostic jars compiled

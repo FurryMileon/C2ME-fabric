@@ -1,0 +1,7 @@
+Sequential controls: v7, then v8.
+1000 cold cancellations, 2000 explicitly rejected waiters, 1000 completed reissues, no holders left
+Reentrant waiter order and fresh future generation OK
+128 dependency cycles and immediate re-add passed; no holders or waiters left
+1000 cold cancellations, 2000 explicitly rejected waiters, 1000 completed reissues, no holders left
+Reentrant waiter order and fresh future generation OK
+128 dependency cycles and immediate re-add passed; no holders or waiters left

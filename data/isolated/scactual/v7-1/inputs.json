@@ -1,0 +1,30 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 5,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "sculkprobe.jar": "c7550f0085db0a631124e994b2680975c112592b7a5ec345944ffa3ea24eb8f4",
+    "v7.jar": "66c8200fde6512c66d5e11b07dc9bc0e51c0215249770a3076f35259fd4c17da"
+  },
+  "dimension": "overworld"
+}

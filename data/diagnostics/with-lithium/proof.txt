@@ -1,0 +1,23 @@
+PATH_REJECT net.fabricmc.fabric.mixin.attachment.AttachmentTargetsMixin
+PATH_REJECT net.caffeinemc.mods.lithium.mixin.world.combined_heightmap_update.HeightmapAccessor
+PATH_REJECT net.caffeinemc.mods.lithium.mixin.world.chunk_ticking.random_block_ticking.ServerLevelMixin
+PATH_REJECT net.caffeinemc.mods.lithium.mixin.math.fast_blockpos.BlockPosMixin
+DECOR_PROBE sha256=b691f6fcf0f42698258523cf28e2df8cc554a283f4bfb47ba7306f1d8d300c11 chunks=646/646 duplicates=0 top_calls=37948 top_accepted=16044 terminal_attempts=346571 terminal_accepted=99453 rng_draws=7100431 rng_events=7100431 rng_unknown=0 block_reads=10837398
+PATH_PROOF lichen calls=9466 hits=0
+PATH_PROOF verticalScan calls=0 hits=0
+PATH_PROOF occlusion calls=0 hits=0
+PATH_PROOF dungeon calls=9170 hits=0
+PATH_PROOF strata calls=971 hits=971
+PATH_PROOF depth calls=2542852 hits=2542852
+PATH_PROOF oneSection calls=60142 hits=30112
+PATH_PROOF deadRule calls=43053 hits=43053
+PATH_PROOF pairedMiss calls=28126517 hits=28031625
+PATH_PROOF windowRead calls=0 hits=0
+PATH_PROOF heightMiss calls=0 hits=0
+PATH_PROOF oreLease calls=60142 hits=60142
+PATH_GUARD lichen.LichenSearch.PLAIN=false
+PATH_GUARD snow.SnowScan.PLAIN_READS=false
+PATH_GUARD sculk.WorldgenHooks.PLAIN_REGION=false
+PATH_GUARD sculk.WorldgenHooks.PLAIN_EVENTS=false
+PATH_GUARD sculk.WorldgenHooks.PLAIN_READS=false
+PATH_GUARD spread.VeinOcclusion.PLAIN=false

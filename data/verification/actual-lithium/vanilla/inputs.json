@@ -1,0 +1,32 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 5,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "sculkprobe.jar": "c80eb2f5acaa2595dd4be708b77e714fdbe2dc2dd29e5a6960291e8816811e81",
+    "heightprobe.jar": "122833811c6322d132d85172334a08e73c1147210460fee08a1e67ead5f1e974",
+    "oreprobe.jar": "e58defdb98f511ecf480a08282f7cc74088ae0453ba9cc9591153bd644b8a608",
+    "paletteprobe.jar": "1b8acc955d2b78eff84251ae025013744cf5d3e03ff4e8b1446fc6d06c1f3f93"
+  },
+  "dimension": "overworld"
+}

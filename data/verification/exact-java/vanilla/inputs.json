@@ -1,0 +1,28 @@
+{
+  "mc": "26.4",
+  "seed": -635145482793551,
+  "x": -184,
+  "z": 852,
+  "edge": 6,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "complete-26.4.jar": "39dde68c39f54454b1552cf8aa89b4b662e2526ec8900aa66135d3caf2cf7498"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 5,
+  "width": 4,
+  "count": 3,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "sculkprobe.jar": "c7550f0085db0a631124e994b2680975c112592b7a5ec345944ffa3ea24eb8f4",
+    "heightprobe.jar": "c94a923ee784b2178a14feb148eb445a2debc361adc7b6cd68d5b9317d369d57",
+    "oreprobe.jar": "14a46a071b886071cacdec0852d0c3d5a3d4e484e77ea2a57262729a025dc813",
+    "paletteprobe.jar": "5123345366a8932f32f9b0dba526be558fba089517e521660ca7b6568742efa1",
+    "fabric-api-0.169.3+26.4.jar": "53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926",
+    "lithium-fabric-0.27.0+mc26.4.jar": "22a9a63d9df653e8c9efcb197f7c816e925109dcb5a84d695ee7f4400f449e1f",
+    "v8.jar": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  },
+  "dimension": "overworld"
+}

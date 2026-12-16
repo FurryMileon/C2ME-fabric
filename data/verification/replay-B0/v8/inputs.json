@@ -1,0 +1,29 @@
+{
+  "mc": "26.4",
+  "seed": -635145482793551,
+  "x": -183,
+  "z": 856,
+  "edge": 7,
+  "width": 2,
+  "count": 4,
+  "warmup": 1,
+  "cpus": 8,
+  "workers": 7,
+  "affinity": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "heap": 2048,
+  "probe": false,
+  "profile": false,
+  "mods": {
+    "complete-26.4.jar": "49a08e82d9d9412adecc46ee6b298c5f6d81b4e98c7d98d7fdb9bb19347470d7",
+    "v8.jar": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  }
+}
