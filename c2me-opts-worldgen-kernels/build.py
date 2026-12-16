@@ -1,9 +1,11 @@
 """Add official-name worldgen kernels to the matching C2ME remapJar."""
 import argparse
+import hashlib
 import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -16,7 +18,8 @@ TOPICS = {
     '26.1.2': ('noise', 'climate', 'fiddle', 'dfc', 'beard', 'surfacecpu', 'posdraw', 'demand'),
     '26.4': ('surface', 'density', 'climate', 'fiddle', 'columns', 'palette', 'hint', 'lattice', 'ridges',
              'cave', 'lowdim', 'shiftbatch', 'spread', 'blend', 'veins', 'support', 'readzone',
-             'waterline', 'orecolumns', 'singles', 'sculk', 'singleore', 'snow', 'lichen', 'dungeon'),
+             'waterline', 'orecolumns', 'singles', 'sculk', 'singleore', 'snow', 'lichen', 'dungeon',
+             'ceiling', 'window', 'flow'),
 }
 
 
@@ -45,7 +48,7 @@ def resolve_topics(topics):
     # the same effective set, including dependencies of a standalone topic.
     if 'spread' in topics and 'sculk' not in topics:
         topics = ['sculk', *topics]
-    if {'sculk', 'dungeon', 'snow', 'lichen', 'singleore'}.intersection(topics) and 'readzone' not in topics:
+    if {'sculk', 'dungeon', 'snow', 'lichen', 'singleore', 'window', 'ceiling'}.intersection(topics) and 'readzone' not in topics:
         topics = ['readzone', *topics]
     if 'veins' in topics:
         topics = [*(t for t in ('surface', 'cave', 'ridges') if t not in topics), *topics]
@@ -100,6 +103,35 @@ def package(version, classpath, topics, module_version):
         return binary.getvalue()
 
 
+def with_flow_holder(base, cp, work):
+    # The remapped archive shades FlowSched 6be06c4 inside c2me-base. Rebuild the
+    # source with the submodule's Java release, without rewriting Java bytecode.
+    path = 'com/ishland/flowsched/scheduler/ItemHolder'
+    # Patch a temporary copy, never the submodule used by Gradle to build the base.
+    relative = Path('src/main/java') / (path + '.java')
+    source = work / relative
+    source.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT.parent / 'FlowSched' / relative, source)
+    subprocess.run(['git', 'apply', str(ROOT / 'FlowSched/holder.patch')], cwd=work, check=True)
+    out = work / 'holder'
+    out.mkdir()
+    result = io.BytesIO()
+    with ZipFile(io.BytesIO(base)) as original:
+        template = original.read(path + '.class')
+        if hashlib.sha256(template).hexdigest() != '82c9ff6381d2a411af8602d0bd49fe73e7b14fe9b30caf72f6e1da5b6739541f':
+            raise ValueError('FlowSched does not match the pinned MC 26.4 base; rebase the holder changes first')
+        subprocess.run(['javac', '-proc:none', '-g', '--release', '17', '-cp', os.pathsep.join(cp),
+                        '-d', str(out), str(source)], check=True)
+        with ZipFile(result, 'w') as archive:
+            for filename in original.namelist():
+                if filename.endswith('/'):
+                    continue
+                replacement = out / filename
+                put(archive, filename, replacement.read_bytes() if replacement.is_file() else original.read(filename))
+            put(archive, 'META-INF/licenses/FlowSched.txt', (ROOT.parent / 'FlowSched/LICENSE').read_bytes())
+    return result.getvalue()
+
+
 def assemble(source, output, version, classpath, topics):
     if source.resolve()==output.resolve():
         raise ValueError('The output must not replace the input')
@@ -119,6 +151,14 @@ def assemble(source, output, version, classpath, topics):
             meta['name'] += ' (Java worldgen)'
             meta.setdefault('breaks', {})['c2me-opts-accel-opencl'] = '*'
         meta['depends']['minecraft'] = '=' + version
+        replacements = {}
+        if hybrid and 'flow' in topics:
+            topics = [t for t in topics if t != 'flow']
+            with tempfile.TemporaryDirectory() as work:
+                name, = [j['file'] for j in meta['jars'] if '-base-' in j['file']]
+                deps = [original.extract(j['file'], work) for j in meta['jars']
+                        if j['file'] == name or j['file'].startswith(('META-INF/jars/rxjava-', 'META-INF/jars/reactive-streams-'))]
+                replacements[name] = with_flow_holder(original.read(name), [classpath, *deps], Path(work))
         if topics:
             meta['depends'][MOD] = '=' + meta['version']
             with tempfile.TemporaryDirectory() as jars:
@@ -138,7 +178,7 @@ def assemble(source, output, version, classpath, topics):
         with ZipFile(output,'w') as z:
             for name in original.namelist():
                 if name != 'fabric.mod.json' and (hybrid or name != native['file']) and not name.endswith('/'):
-                    data = original.read(name)
+                    data = replacements[name] if name in replacements else original.read(name)
                     if hybrid and name == native['file'] and 'lattice' in topics:
                         # A single dispatcher owns each fill. Retain upstream's loader, ISA
                         # selection, bindings and shared tables. Never flatten another mod's stacks.
@@ -166,7 +206,7 @@ def assemble(source, output, version, classpath, topics):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('version', choices=('26.1.2','26.4'))
+    parser.add_argument('version', choices=('26.4',))
     parser.add_argument('source',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--classpath', required=True, help='Official game jar, its libraries, Fabric Loader, Mixin and ASM')
