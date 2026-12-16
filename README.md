@@ -1,3 +1,7 @@
+> **Minecraft 26.4 · CPU world generation v8** — [Release comparison and review notes](https://github.com/FurryMileon/C2ME-fabric/tree/review/26.4-results-v8) · [Build and reproduce](https://github.com/FurryMileon/C2ME-fabric/blob/review/26.4-results-v8/REPRODUCE.md) · [Changes since v7](https://github.com/FurryMileon/C2ME-fabric/compare/1d8f256191a0dd43a10cce00c97fdafe25a4c900...review/26.4-cpu-v8)
+>
+> This is an experimental fork for review. The [CPU kernels](c2me-opts-worldgen-kernels/) are packaged **after** `remapJar` with `build.py`. The Gradle artifact alone does not include them. The [FlowSched patch](c2me-opts-worldgen-kernels/FlowSched/holder.patch) applies to a temporary copy of the pinned submodule. No GPU module is used.
+
 <img width="200" src="https://github.com/RelativityMC/C2ME-fabric/raw/ver/1.17/src/main/resources/assets/c2me/icon.png" alt="C2ME icon" align="right">
 <div align="left">
 <h1>C^2M-Engine</h1>
