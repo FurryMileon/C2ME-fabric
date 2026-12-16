@@ -27,6 +27,12 @@
     "sculk.ChargeCursorAccess",
     "sculk.MixinSculkCursors",
     "sculk.MixinSculkPlacement",
+    "snow.MatchingBlockTagPredicateAccess",
+    "snow.MixinEnvironmentScanPlacement",
+    "snow.StateTestingPredicateAccess",
+    "snow.SturdyAccess",
+    "lichen.MixinMultifaceGrowthFeature",
+    "dungeon.MixinMonsterRoomFeature",
     "ceiling.HeightmapAccess",
     "ceiling.MixinWorldGenRegionHeightSearch"
   ]
