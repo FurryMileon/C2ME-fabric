@@ -33,6 +33,8 @@
     "blend.MixinBlendFactory",
     "blend.MixinBlendedVolume",
     "quart.MixinQuartClimateBuffers",
+    "fluid.MixinDryColumn",
+    "fluid.MixinDryWrite",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
