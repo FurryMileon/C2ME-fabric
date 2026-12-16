@@ -13,6 +13,10 @@ dependencies {
 shadowJar {
     archiveClassifier = "all-dev"
     configurations = [ project.configurations.shadowInclude ]
+    from(rootProject.file("FlowSched/LICENSE")) {
+        into "META-INF/licenses"
+        rename { "FlowSched.txt" }
+    }
 }
 
 remapJar {
