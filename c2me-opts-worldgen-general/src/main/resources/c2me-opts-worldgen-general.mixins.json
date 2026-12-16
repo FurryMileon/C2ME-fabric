@@ -16,6 +16,8 @@
     "fiddle.MixinCachedChunkBiomeResolver",
     "columns.MixinClampedSampler",
     "columns.MixinColumnRange",
+    "palette.MixinPalettedContainer",
+    "palette.MixinLinearPalette",
     "ridges.MixinRangeChoice",
     "cave.MixinCappedMaximum",
     "cave.MixinPerlinStack",
