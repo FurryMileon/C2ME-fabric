@@ -23,6 +23,9 @@
     "shift.MixinShiftedXyzSampler",
     "shift.MixinShiftedXzSampler",
     "shift.NoiseOffsets",
+    "region.BlockPaletteAccess",
+    "region.HeightOwner",
+    "region.MixinWorldGenRegion",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
