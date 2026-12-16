@@ -13,6 +13,7 @@
     "density.MixinDensityVolume",
     "density.MixinRangeChoiceSampler",
     "density.MixinUpscaleSampler",
+    "fiddle.MixinCachedChunkBiomeResolver",
     "columns.MixinClampedSampler",
     "columns.MixinColumnRange",
     "ridges.MixinRangeChoice",
