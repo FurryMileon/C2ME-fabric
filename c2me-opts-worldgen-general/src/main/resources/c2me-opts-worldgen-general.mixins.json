@@ -21,6 +21,8 @@
     "planes.MixinTerrainScale",
     "shift.MixinShiftedXyzSampler",
     "shift.MixinShiftedXzSampler",
-    "shift.NoiseOffsets"
+    "shift.NoiseOffsets",
+    "climate.MixinMultiNoiseUtilEntries",
+    "climate.MixinMultiNoiseUtilSearchTree"
   ]
 }
