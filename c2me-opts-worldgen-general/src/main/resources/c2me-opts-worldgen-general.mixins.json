@@ -35,6 +35,7 @@
     "quart.MixinQuartClimateBuffers",
     "fluid.MixinDryColumn",
     "fluid.MixinDryWrite",
+    "region.MixinNearbyRegion",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
