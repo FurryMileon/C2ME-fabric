@@ -21,8 +21,11 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.density;
 
+import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.ModuleEntryPoint;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.Upscaler;
+import net.minecraft.world.gen.densityfunction.UpscaleDensityFunction;
 import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import net.minecraft.world.gen.sampler.SampleBuffer;
 
@@ -30,13 +33,19 @@ import static net.minecraft.world.gen.densityfunction.UpscaleDensityFunction.Mod
 import static net.minecraft.world.gen.densityfunction.UpscaleDensityFunction.Mode.NEAREST_NEIGHBOR;
 
 public final class DensityKernels {
+    // Ridge and vein evaluation also bypass the vanilla upscaler. All three
+    // callers must opt out together when another mod changes the interpolation.
+    public static final boolean PLAIN_INTERPOLATION = ModuleEntryPoint.optimizeInterpolation
+            && WorldgenMixins.unmodified(UpscaleDensityFunction.GeneralSampler.class,
+            UpscaleDensityFunction.Axis.class, Upscaler.class, Upscaler.AxisPlan.class, Upscaler.Cache.class);
+
     private DensityKernels() {
     }
 
     public static boolean upscaleLinearY(Upscaler.AxisPlan x, Upscaler.AxisPlan y, Upscaler.AxisPlan z,
                                          SampleBuffer output, SamplingRegion outVolume,
                                          SampleBuffer input, SamplingRegion inVolume) {
-        if (y.mode() != INTERPOLATE_LINEAR
+        if (!PLAIN_INTERPOLATION || y.mode() != INTERPOLATE_LINEAR
                 || !matchesAxis(x, inVolume.sizeX(), outVolume.sizeX())
                 || !matchesAxis(y, inVolume.sizeY(), outVolume.sizeY())
                 || !matchesAxis(z, inVolume.sizeZ(), outVolume.sizeZ())) {

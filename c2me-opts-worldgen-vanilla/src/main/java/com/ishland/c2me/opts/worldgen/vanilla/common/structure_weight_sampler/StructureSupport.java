@@ -42,14 +42,18 @@ public final class StructureSupport {
     private static final boolean ALLOWED = vanilla(StructureWeightSampler.class) && vanilla(BlockBox.class) && vanilla(JigsawJunction.class);
 
     private static boolean vanilla(Class<?> type) {
-        for (var method : type.getDeclaredMethods()) {
-            MixinMerged origin = method.getDeclaredAnnotation(MixinMerged.class);
-            if (origin == null) continue;
-            String name = origin.mixin();
-            if (!name.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.")
-                    && !name.equals("com.ishland.c2me.base.mixin.access.IStructureWeightSampler")) return false;
+        try {
+            for (var method : type.getDeclaredMethods()) {
+                MixinMerged origin = method.getDeclaredAnnotation(MixinMerged.class);
+                if (origin == null) continue;
+                String name = origin.mixin();
+                if (!name.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.")
+                        && !name.equals("com.ishland.c2me.base.mixin.access.IStructureWeightSampler")) return false;
+            }
+            return true;
+        } catch (LinkageError | TypeNotPresentException unavailable) {
+            return false;
         }
-        return true;
     }
 
     private static boolean snapshot(List<?> list) {

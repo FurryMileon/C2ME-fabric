@@ -22,7 +22,6 @@
 package com.ishland.c2me.opts.worldgen.vanilla.common.geode;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
-import com.ishland.c2me.opts.worldgen.general.common.border.PerlinRim;
 import com.ishland.c2me.opts.worldgen.general.common.cave.PerlinLayers;
 import net.minecraft.SharedConstants;
 import net.minecraft.util.math.BlockPos;
@@ -48,7 +47,7 @@ public final class GeodeNoiseGrid implements NoiseSampler {
     private GeodeNoiseGrid() {}
 
     public static GeodeNoiseGrid prepare(NoiseSampler source, BlockPos min, BlockPos max) {
-        if (!PLAIN || !(source instanceof PerlinLayers.Stack stack) || !PerlinRim.stock(source)
+        if (!PLAIN || !(source instanceof PerlinLayers.Stack stack) || !PerlinLayers.stock(source)
                 || SharedConstants.DEBUG_ENABLE_FARLANDS || Thread.currentThread().isVirtual()) return null;
         int x = min.getX(), y = min.getY(), z = min.getZ();
         if (max.getX() - (long) x != WIDTH - 1 || max.getY() - (long) y != WIDTH - 1

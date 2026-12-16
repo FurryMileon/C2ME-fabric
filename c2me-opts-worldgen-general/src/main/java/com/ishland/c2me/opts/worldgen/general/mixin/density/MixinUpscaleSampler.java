@@ -21,6 +21,8 @@
 
 package com.ishland.c2me.opts.worldgen.general.mixin.density;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.ishland.c2me.opts.worldgen.general.common.density.DensityKernels;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.Upscaler;
@@ -28,17 +30,16 @@ import net.minecraft.world.gen.densityfunction.UpscaleDensityFunction;
 import net.minecraft.world.gen.sampler.SampleBuffer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(value = UpscaleDensityFunction.GeneralSampler.class, priority = 1000)
 public abstract class MixinUpscaleSampler {
-    @Redirect(method = "upscale", at = @At(value = "INVOKE", target =
+    @WrapOperation(method = "upscale", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/world/gen/Upscaler;upscale(Lnet/minecraft/world/gen/Upscaler$Cache;Lnet/minecraft/world/gen/Upscaler$AxisPlan;Lnet/minecraft/world/gen/Upscaler$AxisPlan;Lnet/minecraft/world/gen/Upscaler$AxisPlan;Lnet/minecraft/world/gen/sampler/SampleBuffer;Lnet/minecraft/util/math/noise/SamplingRegion;Lnet/minecraft/world/gen/sampler/SampleBuffer;Lnet/minecraft/util/math/noise/SamplingRegion;)V"), require = 1)
     private void c2me$upscaleDensityColumns(Upscaler.Cache cache, Upscaler.AxisPlan x, Upscaler.AxisPlan y, Upscaler.AxisPlan z,
                                             SampleBuffer output, SamplingRegion outputVolume,
-                                            SampleBuffer input, SamplingRegion inputVolume) {
+                                            SampleBuffer input, SamplingRegion inputVolume, Operation<Void> original) {
         if (!DensityKernels.upscaleLinearY(x, y, z, output, outputVolume, input, inputVolume)) {
-            Upscaler.upscale(cache, x, y, z, output, outputVolume, input, inputVolume);
+            original.call(cache, x, y, z, output, outputVolume, input, inputVolume);
         }
     }
 }

@@ -43,18 +43,22 @@ public final class SurfaceProgram {
     // vanilla lambda. In that case the compiled callback must stay opaque.
     private static final ClassValue<Boolean> UNMODIFIED = new ClassValue<>() {
         @Override protected Boolean computeValue(Class<?> owner) {
-            for (var method : owner.getDeclaredMethods()) {
-                var merged = method.getDeclaredAnnotation(MixinMerged.class);
-                if (merged == null) continue;
-                String name = merged.mixin();
-                if (name.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.surface.")) continue;
-                // C2ME's own wrapper changes only the source of the random
-                // draw in the middle band. We still run that exact code.
-                if (!name.equals("com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinVerticalGradientCondition")) {
-                    return false;
+            try {
+                for (var method : owner.getDeclaredMethods()) {
+                    var merged = method.getDeclaredAnnotation(MixinMerged.class);
+                    if (merged == null) continue;
+                    String name = merged.mixin();
+                    if (name.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.surface.")) continue;
+                    // C2ME's own wrapper changes only the source of the random
+                    // draw in the middle band. We still run that exact code.
+                    if (!name.equals("com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinVerticalGradientCondition")) {
+                        return false;
+                    }
                 }
+                return true;
+            } catch (LinkageError | TypeNotPresentException unavailable) {
+                return false;
             }
-            return true;
         }
     };
 

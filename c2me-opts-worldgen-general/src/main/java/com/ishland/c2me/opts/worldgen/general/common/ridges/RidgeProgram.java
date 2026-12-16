@@ -22,7 +22,7 @@
 package com.ishland.c2me.opts.worldgen.general.common.ridges;
 
 import com.ishland.c2me.base.common.density.VolumeBuffers;
-import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.common.density.DensityKernels;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.Upscaler;
 import net.minecraft.world.gen.densityfunction.BinaryOperationDensityFunction;
@@ -39,15 +39,9 @@ import static net.minecraft.world.gen.densityfunction.UpscaleDensityFunction.Mod
 public final class RidgeProgram {
     private RidgeProgram() {}
 
-    private static final ClassValue<Boolean> LINEAR = new ClassValue<>() {
-        @Override protected Boolean computeValue(Class<?> sampler) {
-            return sampler.getNestHost() == UpscaleDensityFunction.class
-                    && WorldgenMixins.unmodified(sampler, UpscaleDensityFunction.Axis.class, Upscaler.class, Upscaler.AxisPlan.class);
-        }
-    };
-
     public static boolean linearCells(UpscaleDensityFunction.GeneralSampler grid) {
-        return grid.x().mode() == INTERPOLATE_LINEAR && grid.x().cellSize() == 4
+        return DensityKernels.PLAIN_INTERPOLATION
+                && grid.x().mode() == INTERPOLATE_LINEAR && grid.x().cellSize() == 4
                 && grid.y().mode() == INTERPOLATE_LINEAR && grid.y().cellSize() == 8
                 && grid.z().mode() == INTERPOLATE_LINEAR && grid.z().cellSize() == 4;
     }
@@ -79,7 +73,7 @@ public final class RidgeProgram {
         SamplingRegion grid = new SamplingRegion(v.sizeX() / 4 + 1, v.sizeY() / 8 + 1, v.sizeZ() / 4 + 1,
                 v.minBlockX(), v.minBlockY(), v.minBlockZ(), 4, 8, 4);
         float[] dst = output.getElems();
-        if (predicate == selector && bias != null && LINEAR.get(selector.getClass())) {
+        if (predicate == selector && bias != null) {
             // No cache owns the expanded predicate. Keep only the knots until we know
             // which intervals need the expensive branch. No child is sampled twice.
             try (var gate = context.allocateBufferFor(grid)) {
