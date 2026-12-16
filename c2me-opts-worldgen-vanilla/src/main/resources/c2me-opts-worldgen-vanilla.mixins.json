@@ -20,6 +20,8 @@
     "veins.MixinVeinCache",
     "veins.MixinVeinPrefill",
     "structure_weight_sampler.BeardContributions",
-    "structure_weight_sampler.MixinBeardifier"
+    "structure_weight_sampler.MixinBeardifier",
+    "aquifer.column.MixinAquifer",
+    "aquifer.column.MixinNoiseChunk"
   ]
 }
