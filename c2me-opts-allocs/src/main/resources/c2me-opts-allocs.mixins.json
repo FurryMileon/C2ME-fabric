@@ -3,6 +3,7 @@
   "required": true,
   "package": "com.ishland.c2me.opts.allocs.mixin",
   "plugin": "com.ishland.c2me.opts.allocs.MixinPlugin",
+  "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "MixinIdentifier",
     "MixinNbtCompound",
@@ -18,6 +19,8 @@
     "predicates.MixinAllOfBlockPredicate",
     "predicates.MixinAnyOfBlockPredicate",
     "predicates.MixinCombinedBlockPredicate",
-    "predicates.MixinOffsetPredicate"
+    "predicates.MixinOffsetPredicate",
+    "ore.MixinOreFeature",
+    "ore.MixinBulkSectionAccess"
   ]
 }
