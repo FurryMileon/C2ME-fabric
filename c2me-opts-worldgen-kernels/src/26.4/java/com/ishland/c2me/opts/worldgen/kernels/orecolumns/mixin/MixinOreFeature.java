@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 package com.ishland.c2me.opts.worldgen.kernels.orecolumns.mixin;
 
+import com.ishland.c2me.opts.worldgen.kernels.orecolumns.OreScratch;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -13,30 +18,81 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(value = OreFeature.class, remap = false)
 public abstract class MixinOreFeature {
-    // size <= 64 gives 2 * (ceil(64 / 8) + ceil(64 / 16 + 0.5)) = 26.
-    @Unique private static final int C2ME_MAX_ORE_GRID = 26;
+    @Unique private static final boolean c2me$ownsGeometryLocals = OreScratch.ownsGeometryLocals(OreFeature.class,
+            "com.ishland.c2me.opts.worldgen.kernels.orecolumns.mixin.MixinOreFeature")
+            && OreScratch.ownsGeometryLocals(AbstractOreFeature.class, "");
+
+    // MixinExtras can replace a newarray result but not the instruction itself.
+    // Reduce the discarded allocation to length zero before substituting the leased array.
+    @Expression("new double[@(? * ?)]")
+    @ModifyExpressionValue(method = "doPlace", at = @At("MIXINEXTRAS:EXPRESSION"), require = 1, allow = 1)
+    private int c2me$leaseOreScratch(int words, @Local(argsOnly = true, index = 15) int xStart,
+                                     @Local(argsOnly = true, index = 16) int zStart,
+                                     @Local(argsOnly = true, index = 17) int width,
+                                     @Share("oreScratch") LocalRef<OreScratch> lease) {
+        if (!c2me$sparseOre(xStart, zStart, width) || Thread.currentThread().isVirtual()) return words;
+        lease.set(OreScratch.borrow(words));
+        return 0;
+    }
+
+    @Expression("new double[?]")
+    @ModifyExpressionValue(method = "doPlace", at = @At("MIXINEXTRAS:EXPRESSION"), require = 1, allow = 1)
+    private static double[] c2me$useLeasedSpheres(double[] array, @Share("oreScratch") LocalRef<OreScratch> lease) {
+        OreScratch scratch = lease.get();
+        return scratch == null ? array : scratch.spheres();
+    }
 
     @Expression("new int[@(? * ?)]")
-    @ModifyExpressionValue(method = "doPlace", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 0), require = 1)
-    private int c2me$addColumnMasks(int cells, @Local(argsOnly = true, index = 15) int xStart,
-                                   @Local(argsOnly = true, index = 16) int zStart,
-                                   @Local(argsOnly = true, index = 17) int width) {
+    @ModifyExpressionValue(method = "doPlace", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 0), require = 1, allow = 1)
+    private int c2me$sizeOreMins(int cells, @Local(argsOnly = true, index = 15) int xStart,
+                                 @Local(argsOnly = true, index = 16) int zStart,
+                                 @Local(argsOnly = true, index = 17) int width,
+                                 @Share("oreScratch") LocalRef<OreScratch> lease) {
+        if (lease.get() != null) return 0;
+        return c2me$sparseOre(xStart, zStart, width) ? cells + width + 1 : cells;
+    }
+
+    @Expression("new int[@(? * ?)]")
+    @ModifyExpressionValue(method = "doPlace", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 1), require = 1, allow = 1)
+    private static int c2me$sizeOreMaxs(int cells, @Share("oreScratch") LocalRef<OreScratch> lease) {
+        return lease.get() == null ? cells : 0;
+    }
+
+    @Expression("new int[?]")
+    @ModifyExpressionValue(method = "doPlace", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 0), require = 1, allow = 1)
+    private static int[] c2me$useLeasedMins(int[] array, @Local(argsOnly = true, index = 17) int width,
+                                          @Share("oreScratch") LocalRef<OreScratch> lease) {
+        OreScratch scratch = lease.get();
+        return scratch == null ? array : scratch.minY(width);
+    }
+
+    @Expression("new int[?]")
+    @ModifyExpressionValue(method = "doPlace", at = @At(value = "MIXINEXTRAS:EXPRESSION", ordinal = 1), require = 1, allow = 1)
+    private static int[] c2me$useLeasedMaxs(int[] array, @Share("oreScratch") LocalRef<OreScratch> lease) {
+        OreScratch scratch = lease.get();
+        return scratch == null ? array : scratch.maxY();
+    }
+
+    @ModifyReturnValue(method = "doPlace", at = @At("RETURN"), require = 1, allow = 1)
+    private static boolean c2me$recycleOreScratch(boolean placed, @Share("oreScratch") LocalRef<OreScratch> lease) {
+        OreScratch scratch = lease.get();
+        if (scratch != null) scratch.release();
+        return placed;
+    }
+
+    @Unique
+    private boolean c2me$sparseOre(int xStart, int zStart, int width) {
         OreFeature feature = (OreFeature) (Object) this;
-        if (feature.getClass() != OreFeature.class || feature.size() <= 0 || feature.size() > 64
-                || width <= 0 || width > C2ME_MAX_ORE_GRID
-                || xStart > Integer.MAX_VALUE - width || zStart > Integer.MAX_VALUE - width) {
-            return cells;
-        }
-        // In the min array, append a Z mask per X row, then the X mask. The
-        // max array still has exactly `cells` elements. The masks start at zero
-        // in this invocation's array, including on reentry or after a failure.
-        return cells + width + 1;
+        return c2me$ownsGeometryLocals && feature.getClass() == OreFeature.class
+                && feature.size() > 0 && feature.size() <= OreScratch.MAX_SIZE
+                && width > 0 && width <= OreScratch.MAX_GRID
+                && xStart <= Integer.MAX_VALUE - width && zStart <= Integer.MAX_VALUE - width;
     }
 
     @WrapWithCondition(method = "doPlace", at = @At(value = "INVOKE", target = "Ljava/util/Arrays;fill([II)V"), require = 2, allow = 2)
     private boolean c2me$fillDenseColumns(int[] array, int value, @Local(name = "columnMinY") int[] low,
                                          @Local(name = "columnMaxY") int[] high) {
-        return low.length == high.length;
+        return !c2me$ownsGeometryLocals || low.length == high.length;
     }
 
     // Initialize just the spans that make it past the radius and height tests.
@@ -48,7 +104,7 @@ public abstract class MixinOreFeature {
                                 @Local(argsOnly = true, index = 15) int xStart,
                                 @Local(argsOnly = true, index = 16) int zStart) {
         int cells = high.length;
-        if (low.length != cells && c2me$touchOreColumn(low, cells, x - xStart, z - zStart)) {
+        if (c2me$ownsGeometryLocals && low.length != cells && c2me$touchOreColumn(low, cells, x - xStart, z - zStart)) {
             low[index] = Integer.MAX_VALUE;
             high[index] = Integer.MIN_VALUE;
         }
@@ -72,7 +128,7 @@ public abstract class MixinOreFeature {
     @ModifyVariable(method = "doPlace", at = @At(value = "LOAD", ordinal = 0), name = "gridX", require = 1)
     private int c2me$nextOreRow(int gridX, @Local(name = "columnMinY") int[] low,
                               @Local(name = "columnMaxY") int[] high) {
-        return low.length == high.length ? gridX
+        return !c2me$ownsGeometryLocals || low.length == high.length ? gridX
                 : Integer.numberOfTrailingZeros(low[low.length - 1] & (-1 << gridX));
     }
 
@@ -81,7 +137,7 @@ public abstract class MixinOreFeature {
                                  @Local(name = "columnMinY") int[] low,
                                  @Local(name = "columnMaxY") int[] high) {
         int cells = high.length;
-        return low.length == cells ? gridZ
+        return !c2me$ownsGeometryLocals || low.length == cells ? gridZ
                 : Integer.numberOfTrailingZeros(low[cells + gridX] & (-1 << gridZ));
     }
 }
