@@ -3,11 +3,18 @@
   "required": true,
   "package": "com.ishland.c2me.opts.worldgen.general.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
+  "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "df.MixinSamplerCache",
     "random_instances.MixinAtomicSimpleRandomFactory",
     "random_instances.MixinRedirectAtomicSimpleRandom",
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
-    "random_instances.MixinVerticalGradientCondition"
+    "random_instances.MixinVerticalGradientCondition",
+    "density.MixinDensityVolume",
+    "density.MixinRangeChoiceSampler",
+    "density.MixinUpscaleSampler",
+    "columns.MixinClampedSampler",
+    "columns.MixinColumnRange",
+    "planes.MixinTerrainScale"
   ]
 }
