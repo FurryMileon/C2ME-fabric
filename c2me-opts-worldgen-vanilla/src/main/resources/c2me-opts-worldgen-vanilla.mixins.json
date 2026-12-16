@@ -3,9 +3,20 @@
   "required": true,
   "package": "com.ishland.c2me.opts.worldgen.vanilla.mixin",
   "plugin": "com.ishland.c2me.opts.worldgen.vanilla.MixinPlugin",
+  "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "aquifer.MixinAquiferSamplerImpl",
     "structure_weight_sampler.MixinStructureWeightSampler",
-    "tlcache.MixinBlock"
+    "tlcache.MixinBlock",
+    "surface.MixinBiomeCondition",
+    "surface.MixinChunkTerrainBuilder",
+    "surface.MixinConditionRule",
+    "surface.MixinNotCondition",
+    "surface.MixinOreVeinRule",
+    "surface.MixinPrefilledGrid",
+    "surface.MixinSequenceRule",
+    "surface.MixinStoneDepthCondition",
+    "surface.MixinVerticalGradientCondition",
+    "surface.MixinWaterCondition"
   ]
 }
