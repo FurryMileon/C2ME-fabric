@@ -6,7 +6,6 @@
   "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "aquifer.MixinAquiferSamplerImpl",
-    "structure_weight_sampler.MixinStructureWeightSampler",
     "tlcache.MixinBlock",
     "surface.MixinBiomeCondition",
     "surface.MixinChunkTerrainBuilder",
@@ -19,6 +18,8 @@
     "surface.MixinVerticalGradientCondition",
     "surface.MixinWaterCondition",
     "veins.MixinVeinCache",
-    "veins.MixinVeinPrefill"
+    "veins.MixinVeinPrefill",
+    "structure_weight_sampler.BeardContributions",
+    "structure_weight_sampler.MixinBeardifier"
   ]
 }
