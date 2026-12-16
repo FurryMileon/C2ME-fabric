@@ -28,6 +28,7 @@
     "region.BlockPaletteAccess",
     "region.HeightOwner",
     "region.MixinWorldGenRegion",
+    "placement.MixinFeatureChain",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
