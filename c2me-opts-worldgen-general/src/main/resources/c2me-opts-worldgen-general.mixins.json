@@ -29,6 +29,9 @@
     "region.HeightOwner",
     "region.MixinWorldGenRegion",
     "placement.MixinFeatureChain",
+    "border.MixinUnshiftedSampler",
+    "blend.MixinBlendFactory",
+    "blend.MixinBlendedVolume",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
