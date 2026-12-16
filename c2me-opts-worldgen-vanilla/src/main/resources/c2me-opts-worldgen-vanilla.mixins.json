@@ -37,6 +37,9 @@
     "ceiling.MixinWorldGenRegionHeightSearch",
     "crown.BitSetShapeAccess",
     "crown.MixinStructureTemplate",
-    "crown.MixinTreeFeature"
+    "crown.MixinTreeFeature",
+    "disk.DiskTargetAccess",
+    "disk.MixinDiskFeature",
+    "spring.MixinSpringFeature"
   ]
 }
