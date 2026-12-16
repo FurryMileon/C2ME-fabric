@@ -1,0 +1,52 @@
+{
+  "cpu": "AMD Ryzen 9 7950X3D 16-Core Processor",
+  "os": "Linux-7.3.7-2-cachyos-eac-x86_64-with-glibc2.44",
+  "java": "Eclipse Temurin 25.0.5.1+2",
+  "minecraft": "26.4",
+  "loader": "0.20.1",
+  "cpuAffinity": "0-7",
+  "parallelism": 7,
+  "heapMiB": 2048,
+  "dimension": "minecraft:overworld",
+  "fullPerJVM": 891,
+  "freshWorldPerJVM": true,
+  "nativeCPU": true,
+  "gpu": false,
+  "release": {
+    "url": "https://modrinth.com/mod/c2me-fabric/version/2OBXCS1e",
+    "sha256": "09b629dcb0d1de177adb4a2a056439ba4123fad5b7dcce9ab9554cb92f0bc4fd"
+  },
+  "v8": {
+    "commit": "e4f031dc40a4020d00be2b519140664b10ad5033",
+    "sha256": "d46e2042d9eccb1ac5a6749abf3021b4bdf74f985a2bdd063444c0e890b13fdc"
+  },
+  "v9": {
+    "commit": "402268c8d87180f78555f68725962b9dab86dde6",
+    "sha256": "a9ab7e478ec8d3ba99f6f2bebb0e90f77b1f3f0f9657a5dfbea5262d479b4909",
+    "flowsched": "b3394715238b037f4581d44b14ef9872806fe7ba"
+  },
+  "order": {
+    "A": [
+      "release:1",
+      "v8:1",
+      "clean:1",
+      "clean:2",
+      "release:2",
+      "v8:2",
+      "v8:3",
+      "clean:3",
+      "release:3"
+    ],
+    "B": [
+      "clean:1",
+      "v8:1",
+      "release:1",
+      "v8:2",
+      "release:2",
+      "clean:2",
+      "release:3",
+      "clean:3",
+      "v8:3"
+    ]
+  }
+}

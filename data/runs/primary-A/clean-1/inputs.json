@@ -1,0 +1,33 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 9,
+  "width": 4,
+  "count": 18,
+  "warmup": 7,
+  "cpus": 8,
+  "workers": 7,
+  "heap": 2048,
+  "native": "on",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "mods": {
+    "clean.jar": "a9ab7e478ec8d3ba99f6f2bebb0e90f77b1f3f0f9657a5dfbea5262d479b4909"
+  },
+  "dimension": "overworld",
+  "verify": false,
+  "profile": false,
+  "coverage": false,
+  "ordered": false,
+  "terrain": "normal"
+}

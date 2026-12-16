@@ -1,0 +1,117 @@
+[normal]
+DECOR_PROBE sha256=b691f6fcf0f42698258523cf28e2df8cc554a283f4bfb47ba7306f1d8d300c11 chunks=646/646 duplicates=0 top_calls=37948 top_accepted=16044 terminal_attempts=346571 terminal_accepted=99453 rng_draws=7100431 rng_events=7100431 rng_unknown=0 block_reads=4479966
+PATH_PROOF masks0 [1352, 3992, 545, 141, 1253, 8888, 159, 36, 325, 649, 71, 0, 3, 187, 0, 0]
+PATH_PROOF masks1 [1252, 3734, 522, 137, 1178, 8423, 151, 34, 311, 635, 70, 0, 3, 180, 0, 0]
+PATH_PROOF lichen calls=9466 hits=7331
+PATH_PROOF verticalScan calls=178047 hits=178047
+PATH_PROOF occlusion calls=90583 hits=50109
+PATH_PROOF dungeon calls=9170 hits=9084
+PATH_PROOF strata calls=971 hits=971
+PATH_PROOF depth calls=2543036 hits=2543036
+PATH_PROOF oneSection calls=60142 hits=30112
+PATH_PROOF deadRule calls=43053 hits=43053
+PATH_PROOF pairedMiss calls=28126517 hits=28031625
+PATH_PROOF heightMiss calls=293591 hits=233449
+PATH_PROOF oreLease calls=60142 hits=60142
+PATH_PROOF allRims calls=440025 hits=122817
+PATH_PROOF plainRims calls=415750 hits=116418
+PATH_PROOF crown calls=1086 hits=1077
+PATH_PROOF disk calls=1514 hits=1444
+PATH_PROOF springRejected calls=13498 hits=9816
+PATH_PROOF nearby calls=4872668 hits=4872605
+PATH_PROOF nibble calls=3196407 hits=3196407
+PATH_PROOF quart calls=9522 hits=7935
+PATH_PROOF dry calls=66967113 hits=64382129
+PATH_PROOF geode calls=17 hits=17
+PATH_PROOF activeRidge calls=971 hits=842
+PATH_PROOF pairMatch calls=2511952 hits=2215992
+
+[nointerp]
+DECOR_PROBE sha256=b691f6fcf0f42698258523cf28e2df8cc554a283f4bfb47ba7306f1d8d300c11 chunks=646/646 duplicates=0 top_calls=37948 top_accepted=16044 terminal_attempts=346571 terminal_accepted=99453 rng_draws=7100431 rng_events=7100431 rng_unknown=0 block_reads=4479966
+PATH_PROOF masks0 [1274, 4033, 680, 148, 1323, 8786, 133, 18, 236, 661, 76, 18, 0, 183, 32, 0]
+PATH_PROOF masks1 [1176, 3768, 656, 144, 1245, 8328, 128, 17, 226, 644, 72, 17, 0, 179, 30, 0]
+PATH_PROOF lichen calls=9466 hits=7331
+PATH_PROOF verticalScan calls=178047 hits=178047
+PATH_PROOF occlusion calls=90583 hits=50109
+PATH_PROOF dungeon calls=9170 hits=9084
+PATH_PROOF strata calls=971 hits=971
+PATH_PROOF depth calls=2543079 hits=2543079
+PATH_PROOF oneSection calls=60143 hits=30115
+PATH_PROOF deadRule calls=43053 hits=43053
+PATH_PROOF pairedMiss calls=28126517 hits=20163051
+PATH_PROOF heightMiss calls=293593 hits=233450
+PATH_PROOF oreLease calls=60143 hits=60143
+PATH_PROOF allRims calls=440025 hits=123007
+PATH_PROOF plainRims calls=415750 hits=116622
+PATH_PROOF crown calls=1088 hits=1079
+PATH_PROOF disk calls=1514 hits=1444
+PATH_PROOF springRejected calls=13498 hits=9815
+PATH_PROOF nearby calls=4874581 hits=4874518
+PATH_PROOF nibble calls=3197585 hits=3197585
+PATH_PROOF quart calls=9522 hits=7935
+PATH_PROOF dry calls=66967496 hits=64382512
+PATH_PROOF geode calls=17 hits=17
+PATH_PROOF activeRidge calls=0 hits=0
+PATH_PROOF pairMatch calls=2511952 hits=2213197
+
+[foreign]
+PATH_REJECT gen.compat.ReadObserver
+PATH_REJECT gen.compat.StackObserver
+FOREIGN_OBSERVER StackObserver
+PATH_REJECT gen.compat.ReadObserver
+PATH_REJECT gen.compat.ReadObserver
+PATH_REJECT gen.compat.StackObserver
+FOREIGN_OBSERVER UpscaleObserver
+PATH_REJECT gen.compat.UpscaleObserver
+FOREIGN_OBSERVER center=true
+FOREIGN_OBSERVER lookup=true
+FOREIGN_OBSERVER center=false
+PATH_REJECT gen.compat.ReadObserver
+FOREIGN_OBSERVER particle=3006
+DECOR_PROBE sha256=b691f6fcf0f42698258523cf28e2df8cc554a283f4bfb47ba7306f1d8d300c11 chunks=646/646 duplicates=0 top_calls=37948 top_accepted=16044 terminal_attempts=346571 terminal_accepted=99453 rng_draws=7100431 rng_events=7100431 rng_unknown=0 block_reads=10837398
+PATH_PROOF masks0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+PATH_PROOF masks1 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+PATH_PROOF lichen calls=9466 hits=0
+PATH_PROOF verticalScan calls=0 hits=0
+PATH_PROOF occlusion calls=0 hits=0
+PATH_PROOF dungeon calls=9170 hits=0
+PATH_PROOF strata calls=971 hits=971
+PATH_PROOF depth calls=2542956 hits=2542956
+PATH_PROOF oneSection calls=60142 hits=30112
+PATH_PROOF deadRule calls=43053 hits=43053
+PATH_PROOF pairedMiss calls=28126517 hits=20163051
+PATH_PROOF heightMiss calls=0 hits=0
+PATH_PROOF oreLease calls=60142 hits=60142
+PATH_PROOF allRims calls=0 hits=0
+PATH_PROOF plainRims calls=0 hits=0
+PATH_PROOF crown calls=1086 hits=0
+PATH_PROOF disk calls=1514 hits=0
+PATH_PROOF springRejected calls=13498 hits=0
+PATH_PROOF nearby calls=0 hits=0
+PATH_PROOF nibble calls=0 hits=0
+PATH_PROOF quart calls=9522 hits=7935
+PATH_PROOF dry calls=66967152 hits=64382168
+PATH_PROOF geode calls=17 hits=0
+PATH_PROOF activeRidge calls=0 hits=0
+PATH_PROOF pairMatch calls=2511952 hits=2213831
+
+[native/on]
+NATIVE_PROOF scope=server-run end=interval.end native=enabled base_area=35704 legacy_area=22800 shifted=35712 shifted_base_area=35712 shifted_legacy_area=0
+
+[native/off]
+NATIVE_PROOF scope=server-run end=interval.end native=disabled base_area=0 legacy_area=0 shifted=0 shifted_base_area=0 shifted_legacy_area=0
+
+[f-20261212]
+DECOR_PROBE sha256=7d59b133e98fe0bce4fd628c8c0bda5c2e72fe39129a71975e4ebf0e556dbbb9 chunks=646/646 duplicates=0 top_calls=35958 top_accepted=15361 terminal_attempts=345955 terminal_accepted=93278 rng_draws=6661165 rng_events=6661165 rng_unknown=0 block_reads=2750175
+
+[f-0]
+DECOR_PROBE sha256=b691f6fcf0f42698258523cf28e2df8cc554a283f4bfb47ba7306f1d8d300c11 chunks=646/646 duplicates=0 top_calls=37948 top_accepted=16044 terminal_attempts=346571 terminal_accepted=99453 rng_draws=7100431 rng_events=7100431 rng_unknown=0 block_reads=4479966
+
+[f-123456789]
+DECOR_PROBE sha256=bc3b724bf341e32ef497d57d894499bba90c8505953036611c1dd72b2a73d88f chunks=646/646 duplicates=0 top_calls=36722 top_accepted=15624 terminal_attempts=371840 terminal_accepted=85992 rng_draws=7629639 rng_events=7629639 rng_unknown=0 block_reads=3458062
+
+[pairs]
+PAIR_PROBE OK statuses=16 pressureKeysPerCaller=4225 workers=4
+
+[geode]
+RIM_DONE checks=92 measurements=0

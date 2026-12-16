@@ -1,0 +1,33 @@
+{
+  "mc": "26.4",
+  "seed": 20261212,
+  "x": 2560,
+  "z": -2240,
+  "edge": 9,
+  "width": 4,
+  "count": 18,
+  "warmup": 7,
+  "cpus": 8,
+  "workers": 7,
+  "heap": 2048,
+  "native": "on",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "mods": {
+    "c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar": "09b629dcb0d1de177adb4a2a056439ba4123fad5b7dcce9ab9554cb92f0bc4fd"
+  },
+  "dimension": "overworld",
+  "verify": false,
+  "profile": false,
+  "coverage": false,
+  "ordered": false,
+  "terrain": "normal"
+}
