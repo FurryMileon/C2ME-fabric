@@ -19,13 +19,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package com.ishland.c2me.opts.math.common.ducks;
+package com.ishland.c2me.opts.math.common.lattice;
 
-import org.spongepowered.asm.mixin.Unique;
+import net.minecraft.util.math.noise.SamplingRegion;
+import net.minecraft.world.gen.sampler.SampleBuffer;
 
-public interface PerlinNoiseSamplerExtension {
-
-    @Unique
-    short[] c2me$initPackedPermutationsForJava();
-
+public interface SmearedVolumeAccess {
+    void c2me$addSmearedLatticeVolume(SampleBuffer output, SamplingRegion volume, double scaleXz, double scaleY,
+                                    float amplitude, double fudgeYScale);
 }

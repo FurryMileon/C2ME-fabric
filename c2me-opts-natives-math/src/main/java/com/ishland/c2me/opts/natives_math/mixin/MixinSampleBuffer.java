@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.natives_math.mixin;
 
+import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import com.ishland.c2me.opts.natives_math.common.ducks.SampleBufferExtension;
 import net.minecraft.world.gen.sampler.SampleBuffer;
 import org.spongepowered.asm.mixin.Final;
@@ -32,10 +33,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.lang.foreign.MemorySegment;
-import java.util.Objects;
 
 @Mixin(SampleBuffer.class)
-public class MixinSampleBuffer implements SampleBufferExtension {
+public class MixinSampleBuffer implements SampleBufferExtension, INativeSampleBuffer {
 
     @Shadow
     @Final

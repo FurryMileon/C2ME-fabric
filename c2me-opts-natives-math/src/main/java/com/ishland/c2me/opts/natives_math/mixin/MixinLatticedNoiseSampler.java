@@ -21,7 +21,9 @@
 
 package com.ishland.c2me.opts.natives_math.mixin;
 
+import com.ishland.c2me.base.common.theinterface.INativePerlinSampler;
 import com.ishland.c2me.base.common.util.NoisePacking;
+import com.ishland.c2me.opts.natives_math.common.Bindings;
 import com.ishland.c2me.opts.natives_math.common.ducks.LatticedNoiseSamplerExtension;
 import net.minecraft.util.math.noise.LatticedNoiseSampler;
 import org.spongepowered.asm.mixin.Final;
@@ -32,7 +34,7 @@ import org.spongepowered.asm.mixin.Unique;
 import java.lang.foreign.MemorySegment;
 
 @Mixin(LatticedNoiseSampler.class)
-public class MixinLatticedNoiseSampler implements LatticedNoiseSamplerExtension {
+public class MixinLatticedNoiseSampler implements LatticedNoiseSamplerExtension, INativePerlinSampler {
 
     @Shadow
     @Final
@@ -48,5 +50,37 @@ public class MixinLatticedNoiseSampler implements LatticedNoiseSamplerExtension 
             table = this.c2me$fusedPermutationTable = MemorySegment.ofArray(NoisePacking.buildFusedPermutationTable(this.permutation));
         }
         return table;
+    }
+
+    @Override
+    public void c2me$addNativePerlinArea(double originX, double originY, double originZ, MemorySegment output,
+                                        int sizeX, int sizeY, int sizeZ,
+                                        int minBlockX, int minBlockY, int minBlockZ,
+                                        int stepBlockX, int stepBlockY, int stepBlockZ,
+                                        double scaleXz, double scaleY, float outputScale, boolean legacy, double smear) {
+        MemorySegment table = this.c2me$getFusedPermutationTableForNative();
+        if (legacy) {
+            Bindings.c2me_natives_noise_perlin_sample_legacy_area(table, originX, originY, originZ, smear, output,
+                    sizeX, sizeY, sizeZ, minBlockX, minBlockY, minBlockZ, stepBlockX, stepBlockY, stepBlockZ,
+                    scaleXz, scaleY, outputScale);
+        } else {
+            Bindings.c2me_natives_noise_perlin_sample_base_area(table, originX, originY, originZ, output,
+                    sizeX, sizeY, sizeZ, minBlockX, minBlockY, minBlockZ, stepBlockX, stepBlockY, stepBlockZ,
+                    scaleXz, scaleY, outputScale);
+        }
+    }
+
+    @Override
+    public void c2me$addNativeShiftedPerlinArea(double originX, double originY, double originZ, MemorySegment output,
+                                               int sizeX, int sizeY, int sizeZ,
+                                               int minBlockX, int minBlockY, int minBlockZ,
+                                               int stepBlockX, int stepBlockY, int stepBlockZ,
+                                               double preScaleXz, double preScaleY,
+                                               MemorySegment shiftX, MemorySegment shiftY, MemorySegment shiftZ,
+                                               double scaleXz, double scaleY, float outputScale) {
+        Bindings.c2me_natives_noise_perlin_sample_shifted_base_area(this.c2me$getFusedPermutationTableForNative(),
+                originX, originY, originZ, output, sizeX, sizeY, sizeZ,
+                minBlockX, minBlockY, minBlockZ, stepBlockX, stepBlockY, stepBlockZ,
+                preScaleXz, preScaleY, shiftX, shiftY, shiftZ, scaleXz, scaleY, outputScale);
     }
 }

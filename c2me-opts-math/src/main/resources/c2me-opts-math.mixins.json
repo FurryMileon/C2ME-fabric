@@ -3,8 +3,10 @@
   "required": true,
   "package": "com.ishland.c2me.opts.math.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
+  "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
-    "MixinLegacyPerlinNoiseSampler",
-    "MixinPerlinNoiseSampler"
+    "lattice.MixinPerlinNoise",
+    "lattice.MixinSmearedPerlinNoise",
+    "blend.MixinBlendLimits"
   ]
 }

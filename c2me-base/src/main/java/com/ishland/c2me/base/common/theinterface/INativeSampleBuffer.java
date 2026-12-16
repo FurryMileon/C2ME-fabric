@@ -19,16 +19,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package com.ishland.c2me.opts.natives_math.common.ducks;
+package com.ishland.c2me.base.common.theinterface;
 
-import net.minecraft.util.math.noise.SamplingRegion;
-import net.minecraft.world.gen.sampler.SampleBuffer;
+import java.lang.foreign.MemorySegment;
 
-public interface ShiftedBatchingCapableNoise {
+/** Optional access to a sample buffer's existing heap-backed float storage for native kernels. */
+public interface INativeSampleBuffer {
 
-    void c2me$fillShifted(final SampleBuffer buf, final SamplingRegion region,
-                          final double preScaleXz, final double preScaleY,
-                          final SampleBuffer shiftX, final SampleBuffer shiftY, final SampleBuffer shiftZ,
-                          final double scaleXz, final double scaleY, final float outputScale);
+    MemorySegment c2me$getHeapBackedMemorySegment();
 
 }
