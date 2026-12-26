@@ -21,7 +21,11 @@
 
 package com.ishland.c2me.opts.natives_math.common;
 
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 
 public class Bindings {
@@ -189,4 +193,47 @@ public class Bindings {
 //            throw new RuntimeException(e);
 //        }
     }
+
+    private static final MethodHandle UPSCALE_5X49X5 = NativeLoader.lookup
+            .find("c2me_natives_upscale_5x49x5" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address,
+                    FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS), Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean upscale5x49x5(float[] input, float[] output) {
+        if (UPSCALE_5X49X5 == null || input == output || input.length < 5 * 49 * 5 || output.length < 16 * 384 * 16) {
+            return false;
+        }
+        try {
+            UPSCALE_5X49X5.invokeExact(MemorySegment.ofArray(input), MemorySegment.ofArray(output));
+            return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    private static final MethodHandle RIDGE_5X49X5 = NativeLoader.lookup
+            .find("c2me_natives_ridge_5x49x5" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT,
+                    ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT), Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean ridge5x49x5(float[] p, float[] w, float[] a, float[] b, float[] output,
+                                     float lo, float hi, float flat, float factor) {
+        if (RIDGE_5X49X5 == null || p == output || w == output || a == output || b == output
+                || p.length < 1225 || w.length < 1225 || a.length < 1225 || b.length < 1225 || output.length < 98304) {
+            return false;
+        }
+        try {
+            RIDGE_5X49X5.invokeExact(MemorySegment.ofArray(p), MemorySegment.ofArray(w),
+                    MemorySegment.ofArray(a), MemorySegment.ofArray(b), MemorySegment.ofArray(output),
+                    lo, hi, flat, factor);
+            return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
 }

@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.density;
 
+import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.ModuleEntryPoint;
 import net.minecraft.util.math.noise.SamplingRegion;
@@ -75,6 +76,13 @@ public final class DensityKernels {
         int lastY = inVolume.sizeY() - 1;
         int lastZ = inVolume.sizeZ() - 1;
         int height = outVolume.sizeY();
+        if (linearX && linearZ && cellX == 4 && cellY == 8 && cellZ == 4
+                && x.minCellOutput() == 0 && firstY == 0 && firstZ == 0
+                && lastX == 4 && lastY == 48 && lastZ == 4 && strideX == 245 && strideZ == 49
+                && outVolume.sizeX() == 16 && height == 384 && outVolume.sizeZ() == 16
+                && input instanceof INativeSampleBuffer nativeInput && nativeInput.c2me$upscale5x49x5(src, dst)) {
+            return true;
+        }
         float invY = 1.0F / cellY;
         int write = 0;
 

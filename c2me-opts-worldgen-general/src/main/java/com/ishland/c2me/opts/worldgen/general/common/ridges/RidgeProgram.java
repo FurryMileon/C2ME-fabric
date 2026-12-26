@@ -22,6 +22,7 @@
 package com.ishland.c2me.opts.worldgen.general.common.ridges;
 
 import com.ishland.c2me.base.common.density.VolumeBuffers;
+import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import com.ishland.c2me.opts.worldgen.general.common.density.DensityKernels;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.Upscaler;
@@ -85,6 +86,11 @@ public final class RidgeProgram {
                         a.input().fill(context, left, grid);
                         b.input().fill(context, right, grid);
                         if (bounded(left) && bounded(right) && bounded(widths)) {
+                            if (v.sizeX() == 16 && v.sizeY() == 384 && v.sizeZ() == 16
+                                    && Math.abs(factor) <= 16f && Float.isFinite(flat)
+                                    && output instanceof INativeSampleBuffer nativeOutput
+                                    && nativeOutput.c2me$ridge5x49x5(gate.getElems(), widths.getElems(), left.getElems(),
+                                    right.getElems(), dst, lo, hi, flat, factor)) return true;
                             intervals(v, grid, dst, gate.getElems(), widths.getElems(),
                                     left.getElems(), right.getElems(), lo, hi, flat, factor);
                         } else {

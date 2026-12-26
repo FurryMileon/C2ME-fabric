@@ -22,6 +22,7 @@
 package com.ishland.c2me.opts.natives_math.mixin;
 
 import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
+import com.ishland.c2me.opts.natives_math.common.Bindings;
 import com.ishland.c2me.opts.natives_math.common.ducks.SampleBufferExtension;
 import net.minecraft.world.gen.sampler.SampleBuffer;
 import org.spongepowered.asm.mixin.Final;
@@ -57,5 +58,15 @@ public class MixinSampleBuffer implements SampleBufferExtension, INativeSampleBu
         return segment;
     }
 
+    @Override
+    public boolean c2me$upscale5x49x5(float[] input, float[] output) {
+        return Bindings.upscale5x49x5(input, output);
+    }
+
+    @Override
+    public boolean c2me$ridge5x49x5(float[] predicate, float[] width, float[] a, float[] b, float[] output,
+                                     float lo, float hi, float flat, float factor) {
+        return Bindings.ridge5x49x5(predicate, width, a, b, output, lo, hi, flat, factor);
+    }
 
 }

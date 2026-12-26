@@ -2,6 +2,7 @@
 #include <FastNoiseLite.h>
 #include <target_macros.h>
 
+
 TARGET_IMPL(c2me_natives_noise_perlin_sample_legacy_area, void, (const uint32_t *restrict const table,
                 const double originX, const double originY, const double originZ,
                 const double yScale, float *restrict const output,
@@ -93,3 +94,86 @@ TARGET_IMPL(c2me_natives_biome_search_tree_calc_args, uint32_t, (const biome_sea
 // TARGET_IMPL(c2me_natives_fnlGetNoise3D, float, (const fnl_state *const state, double x, double y, double z) {
 //     return fnlGetNoise3D(state, x, y, z);
 // })
+
+// Full 4x8x4 linear cells, X/Z/Y order. The caller validates both arrays and
+// rejects aliasing, partial cells, non-finite values and potential overflow.
+// Keep all multiply/add pairs separate (-ffp-contract=off), including lane 0.
+typedef float density_cell_t __attribute__((vector_size(32)));
+static const density_cell_t density_offsets = {0.f, 1.f, 2.f, 3.f, 4.f, 5.f, 6.f, 7.f};
+
+TARGET_IMPL(c2me_natives_upscale_5x49x5, void, (const float *restrict input, float *restrict output) {
+    for (int x = 0; x < 16; ++x) {
+        const float wx = (float) (x & 3) * .25f;
+        const float *a = input + (x >> 2) * (5 * 49);
+        const float *b = a + 5 * 49;
+        float plane[5 * 49];
+        for (int i = 0; i < 5 * 49; ++i) plane[i] = (1.f - wx) * a[i] + wx * b[i];
+
+        for (int z = 0; z < 16; ++z) {
+            const float wz = (float) (z & 3) * .25f;
+            const float *left = plane + (z >> 2) * 49;
+            const float *right = left + 49;
+            float knots[49];
+            for (int y = 0; y < 49; ++y) knots[y] = (1.f - wz) * left[y] + wz * right[y];
+            for (int y = 0; y < 48; ++y) {
+                const float slope = (knots[y + 1] - knots[y]) * .125f;
+                const density_cell_t block = knots[y] + slope * density_offsets;
+                // Heap arrays are not necessarily aligned at vector width.
+                __builtin_memcpy(output, &block, sizeof(block));
+                output += 8;
+            }
+        }
+    }
+})
+
+// Sparse columns favor the branchy Java loop on narrower SIMD targets.
+#if defined(__clang__) && defined(__AVX2__)
+// Linear X and Z interpolation in the same order as RidgeProgram.xz.
+static inline void ridge_knots(const float *src, float *dst, float fx, float fz) {
+    for (int y = 0; y < 49; ++y) {
+        const float left = (1.f - fx) * src[y] + fx * src[y + 245];
+        const float right = (1.f - fx) * src[y + 49] + fx * src[y + 294];
+        dst[y] = (1.f - fz) * left + fz * right;
+    }
+}
+
+typedef float ridge_cell_t __attribute__((ext_vector_type(8)));
+static inline ridge_cell_t ridge_cell(const float *src) {
+    const float slope = (src[1] - src[0]) * .125f;
+    return src[0] + slope * (ridge_cell_t)density_offsets;
+}
+
+// All four grids are already sampled, finite and bounded. Expand one column
+// at a time, keeping the branch decision per lane, including exact ties.
+TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, const float *a, const float *b,
+           float *restrict out, float lo, float hi, float flat, float factor) {
+    for (int x = 0; x < 16; ++x) {
+        const float fx = (float)(x & 3) * .25f;
+        for (int z = 0; z < 16; ++z) {
+            const float fz = (float)(z & 3) * .25f;
+            const int k = (x >> 2) * 245 + (z >> 2) * 49;
+            float gate[49];
+            float width[49];
+            float first[49];
+            float second[49];
+            ridge_knots(p + k, gate, fx, fz);
+            ridge_knots(w + k, width, fx, fz);
+            ridge_knots(a + k, first, fx, fz);
+            ridge_knots(b + k, second, fx, fz);
+            for (int y = 0; y < 48; ++y) {
+                const ridge_cell_t value = ridge_cell(gate + y);
+                const ridge_cell_t left = __builtin_elementwise_abs(ridge_cell(first + y));
+                const ridge_cell_t right = __builtin_elementwise_abs(ridge_cell(second + y));
+                const ridge_cell_t peak = left >= right ? left : right;
+                const ridge_cell_t result = ((value >= lo) & (value < hi)) ? (ridge_cell_t)flat
+                        : ridge_cell(width + y) + peak * factor;
+                __builtin_memcpy(out, &result, sizeof(result));
+                out += 8;
+            }
+        }
+    }
+})
+#endif
+
+
+

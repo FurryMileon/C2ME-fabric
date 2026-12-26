@@ -27,4 +27,15 @@ import java.lang.foreign.MemorySegment;
 public interface INativeSampleBuffer {
 
     MemorySegment c2me$getHeapBackedMemorySegment();
+
+    /** Returns false without touching the output if the native kernel isn't available. */
+    default boolean c2me$upscale5x49x5(float[] input, float[] output) {
+        return false;
+    }
+
+    default boolean c2me$ridge5x49x5(float[] predicate, float[] width, float[] a, float[] b, float[] output,
+                                      float lo, float hi, float flat, float factor) {
+        return false;
+    }
+
 }
