@@ -21,7 +21,6 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.statuses;
 
-import com.google.common.base.Suppliers;
 import com.ishland.c2me.base.common.config.ModStatuses;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
@@ -58,7 +57,6 @@ import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 
 public class ServerBlockTicking extends NewChunkStatus {
 
@@ -113,33 +111,29 @@ public class ServerBlockTicking extends NewChunkStatus {
         final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
         ChunkPos pos = context.holder().getKey();
 
-        BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x(), pos.z(), 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-        Supplier<ChunkRegion> chunkRegionSupplier = Suppliers.memoize(() -> new ChunkRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FEATURES), chunk));
-
-        int total = 0;
-        int eliminated = 0;
+        ChunkRegion region = null;
         ShortList[] postProcessingLists = chunk.getPostProcessingLists();
         for (int i = 0; i < postProcessingLists.length; i++) {
             if (postProcessingLists[i] != null) {
                 for (ShortListIterator iterator = postProcessingLists[i].iterator(); iterator.hasNext(); ) {
-                    Short short_ = iterator.next();
+                    short short_ = iterator.nextShort();
                     BlockPos blockPos = ProtoChunk.joinBlockPos(short_, chunk.sectionIndexToCoord(i), chunk.getPos());
                     BlockState blockState = chunk.getBlockState(blockPos);
                     FluidState fluidState = blockState.getFluidState();
                     if (!fluidState.isEmpty() && fluidState.getFluid() instanceof FlowableFluid) {
-                        total ++;
-                        if (!FlowableFluidUtils.needsPostProcessing(chunkRegionSupplier.get(), blockPos, blockState, fluidState)) {
+                        if (region == null) {
+                            BoundedRegionArray<AbstractChunkHolder> holders = BoundedRegionArray.create(pos.x(), pos.z(), 1,
+                                    (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+                            region = new ChunkRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), holders,
+                                    ChunkGenerationSteps.GENERATION.get(ChunkStatus.FEATURES), chunk);
+                        }
+                        if (!FlowableFluidUtils.needsPostProcessing(region, blockPos, blockState, fluidState)) {
                             iterator.remove();
-                            eliminated ++;
                         }
                     }
                 }
             }
         }
-
-//        if (total > 0) {
-//            System.out.println(String.format("Eliminated %d/%d (%.2f%%) post processing fluids in chunk %s", eliminated, total, eliminated / (double) total * 100.0, context.holder().getKey()));
-//        }
     }
 
     private static void sendChunkToPlayer(ChunkLoadingContext context) {
