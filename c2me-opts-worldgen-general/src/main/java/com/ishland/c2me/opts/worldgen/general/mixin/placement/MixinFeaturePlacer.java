@@ -22,11 +22,14 @@
 package com.ishland.c2me.opts.worldgen.general.mixin.placement;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.common.placement.SectionBiomeAgreement;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.gen.feature.FeaturePlacementContext;
 import net.minecraft.world.gen.feature.FeaturePlacer;
+import net.minecraft.world.gen.placementmodifier.AbstractConditionalPlacementModifier;
+import net.minecraft.world.gen.placementmodifier.BiomePlacementModifier;
 import net.minecraft.world.gen.placementmodifier.PlacementModifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,12 +45,16 @@ import java.util.function.Consumer;
 @Mixin(value = FeaturePlacer.class, priority = 1000)
 public abstract class MixinFeaturePlacer {
     @Unique private static final boolean c2me$plainPlacer = WorldgenMixins.unmodified(FeaturePlacer.class, "place");
+    @Unique private static final boolean c2me$plainBiomeFilter = WorldgenMixins.unmodified(
+            BiomePlacementModifier.class, AbstractConditionalPlacementModifier.class, PlacementModifier.class)
+            & WorldgenMixins.unmodified(BlockPos.class, "getX", "getY", "getZ");
 
     @Shadow
     @Final
     private List<BlockPos> tempPositions;
 
     @Unique private Consumer<BlockPos> c2me$output;
+    @Unique private SectionBiomeAgreement c2me$biomeAgreement;
 
     @ModifyVariable(method = "place(Lnet/minecraft/world/gen/feature/PlacedFeature;Lnet/minecraft/util/math/random/Random;Lnet/minecraft/util/math/BlockPos;Z)Z",
             at = @At("STORE"), index = 13, require = 0, expect = 0, allow = 1)
@@ -58,6 +65,15 @@ public abstract class MixinFeaturePlacer {
             while (tempPositions.size() == 1 && next < chain.size()) {
                 PlacementModifier modifier = chain.get(next++);
                 BlockPos pos = tempPositions.removeLast();
+                if (c2me$plainBiomeFilter && modifier.getClass() == BiomePlacementModifier.class
+                        && ((Object) this).getClass() == FeaturePlacer.class) {
+                    if (c2me$biomeAgreement == null) c2me$biomeAgreement = new SectionBiomeAgreement();
+                    int verdict = c2me$biomeAgreement.test(context, pos.getX(), pos.getY(), pos.getZ());
+                    if (verdict != SectionBiomeAgreement.MIXED) {
+                        if (verdict == SectionBiomeAgreement.ALL) tempPositions.add(pos);
+                        continue;
+                    }
+                }
                 if (c2me$output == null) c2me$output = tempPositions::add;
                 modifier.modify(context, random, pos, c2me$output);
             }
