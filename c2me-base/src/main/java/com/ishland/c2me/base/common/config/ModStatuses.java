@@ -27,5 +27,8 @@ public class ModStatuses {
 
     public static final boolean fabric_networking_api_v1 = FabricLoader.getInstance().isModLoaded("fabric-networking-api-v1");
     public static final boolean fabric_lifecycle_events_v1 = FabricLoader.getInstance().isModLoaded("fabric-lifecycle-events-v1");
+    // both replace the light engine
+    public static final boolean vanilla_light_engine = !FabricLoader.getInstance().isModLoaded("scalablelux")
+            && !FabricLoader.getInstance().isModLoaded("starlight");
 
 }
