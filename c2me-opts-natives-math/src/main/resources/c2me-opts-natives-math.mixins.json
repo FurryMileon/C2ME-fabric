@@ -5,13 +5,8 @@
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [
     "MixinBiomeAccess",
-    "MixinCompositeNoiseSamplerBuilder",
-    "MixinCompositeNoiseSamplerMultiLegacyPerlin",
-    "MixinCompositeNoiseSamplerMultiPerlin",
     "MixinEndOuterIslandsDensityFunctionSampler",
     "MixinLatticedNoiseSampler",
-    "MixinNoiseDensityFunctionXyzShiftedSampler",
-    "MixinNoiseDensityFunctionXzShiftedSampler",
     "MixinSampleBuffer",
     "MixinSampleBuffer"
   ]

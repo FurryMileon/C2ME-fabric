@@ -19,16 +19,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package com.ishland.c2me.opts.natives_math.common.ducks;
+package com.ishland.c2me.opts.worldgen.general.mixin.shift;
 
-import net.minecraft.util.math.noise.SamplingRegion;
-import net.minecraft.world.gen.sampler.SampleBuffer;
+import net.minecraft.util.math.noise.LatticedNoiseSampler;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 
-public interface ShiftedBatchingCapableNoise {
-
-    void c2me$fillShifted(final SampleBuffer buf, final SamplingRegion region,
-                          final double preScaleXz, final double preScaleY,
-                          final SampleBuffer shiftX, final SampleBuffer shiftY, final SampleBuffer shiftZ,
-                          final double scaleXz, final double scaleY, final float outputScale);
-
+@Mixin(value = LatticedNoiseSampler.class, priority = 1000)
+public interface NoiseOffsets {
+    @Accessor("originX") double c2me$offsetX();
+    @Accessor("originY") double c2me$offsetY();
+    @Accessor("originZ") double c2me$offsetZ();
 }

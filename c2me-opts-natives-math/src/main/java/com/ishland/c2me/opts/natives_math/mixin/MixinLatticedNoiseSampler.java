@@ -70,4 +70,17 @@ public class MixinLatticedNoiseSampler implements LatticedNoiseSamplerExtension,
         }
     }
 
+    @Override
+    public void c2me$addNativeShiftedPerlinArea(double originX, double originY, double originZ, MemorySegment output,
+                                               int sizeX, int sizeY, int sizeZ,
+                                               int minBlockX, int minBlockY, int minBlockZ,
+                                               int stepBlockX, int stepBlockY, int stepBlockZ,
+                                               double preScaleXz, double preScaleY,
+                                               MemorySegment shiftX, MemorySegment shiftY, MemorySegment shiftZ,
+                                               double scaleXz, double scaleY, float outputScale) {
+        Bindings.c2me_natives_noise_perlin_sample_shifted_base_area(this.c2me$getFusedPermutationTableForNative(),
+                originX, originY, originZ, output, sizeX, sizeY, sizeZ,
+                minBlockX, minBlockY, minBlockZ, stepBlockX, stepBlockY, stepBlockZ,
+                preScaleXz, preScaleY, shiftX, shiftY, shiftZ, scaleXz, scaleY, outputScale);
+    }
 }

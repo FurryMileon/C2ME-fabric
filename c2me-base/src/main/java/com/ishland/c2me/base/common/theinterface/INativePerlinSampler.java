@@ -35,4 +35,14 @@ public interface INativePerlinSampler {
                                  int minBlockX, int minBlockY, int minBlockZ,
                                  int stepBlockX, int stepBlockY, int stepBlockZ,
                                  double scaleXz, double scaleY, float outputScale, boolean legacy, double smear);
+
+    /** Shift buffers use the same layout and must not overlap output. Absent Y uses {@link MemorySegment#NULL}. */
+    void c2me$addNativeShiftedPerlinArea(double originX, double originY, double originZ, MemorySegment output,
+                                        int sizeX, int sizeY, int sizeZ,
+                                        int minBlockX, int minBlockY, int minBlockZ,
+                                        int stepBlockX, int stepBlockY, int stepBlockZ,
+                                        double preScaleXz, double preScaleY,
+                                        MemorySegment shiftX, MemorySegment shiftY, MemorySegment shiftZ,
+                                        double scaleXz, double scaleY, float outputScale);
+
 }
