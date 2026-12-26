@@ -9,6 +9,7 @@
     "random_instances.MixinAtomicSimpleRandomFactory",
     "random_instances.MixinRedirectAtomicSimpleRandom",
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
+    "random_instances.MixinVerticalGradientCondition",
     "placement.MixinPlacedFeature"
   ]
 }
