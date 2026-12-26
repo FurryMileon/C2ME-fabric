@@ -2,10 +2,11 @@
   "parent": "c2me.mixins.json",
   "required": true,
   "package": "com.ishland.c2me.threading.lighting.mixin",
-  "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
+  "plugin": "com.ishland.c2me.threading.lighting.MixinPlugin",
   "mixins": [
     "MixinServerLightingProvider",
     "MixinThreadedAnvilChunkStorage",
-    "scalablelux.MixinSchedulingUtil"
+    "scalablelux.MixinSchedulingUtil",
+    "vanilla_engine.MixinChunkLightSources"
   ]
 }
