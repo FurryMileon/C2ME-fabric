@@ -1,0 +1,14 @@
+# libdeflate 1.27
+
+Selected x86-64 compressor sources from [Eric Biggers’ libdeflate](https://github.com/ebiggers/libdeflate/tree/d168ceba9e89e6db03f463dfb0b05e1cf5dd2cf3), tag v1.27, commit `d168ceba9e89e6db03f463dfb0b05e1cf5dd2cf3`.
+
+Copyright 2016 Eric Biggers and 2024 Google LLC. Distributed under the MIT license in [COPYING](COPYING). Individual files carry additional notices. The native module packages the same license under `META-INF/licenses/libdeflate.txt`.
+
+## Local changes
+
+- `region_zlib.c` includes the compressor, Adler-32 implementation, x86 feature detection and zlib wrapper in one freestanding translation unit. Upstream functions and CPU state have internal linkage. The x86 manufacturer check compares three little-endian words so the DLL needs no external memcmp.
+- The level-5 compressor uses the upstream lazy parser with search depth 16, nice match length 30 and a passthrough threshold of 35. The default initializer uses the caller's storage. Allocation and free entry points are removed. The level-10 to level-12 parser is disabled.
+- `hc_matchfinder_skip_bytes` stores the links of a run of one byte value without hashing each position. The hash tables and chains end up as before, so the output is unchanged.
+- All workspace and buffer lengths are bytes. Supply a 64-byte aligned address with the capacity reported by `c2me_zlib_size()`. Initialize it once with `c2me_zlib_init()`, which returns 1 on success. Reuse it sequentially. Java owns its lifetime. The native side retains no references to Java data between calls.
+- Input, output and workspace must occupy disjoint ranges. `c2me_zlib_compress()` returns the compressed length on success and zero on failure. Never write the output after failure. An upper bound for input length n is `n + 5 * max(1, ceil(n / 5000)) + 6` bytes. Compute this with wide arithmetic and fall back when it exceeds the available buffer or INT_MAX.
+- Updating libdeflate requires reviewing workspace alignment, size, parser parameters and compression bound. Recheck output against the unmodified upstream compressor and an independent zlib decoder.
