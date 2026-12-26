@@ -43,6 +43,13 @@ public final class ScalarSurfaceTests {
         }
     }
 
+    /** Below the preliminary surface of a column this is false at every height. */
+    public record AboveSurface(MaterialRuleContext context) implements BooleanSupplier {
+        @Override public boolean get() {
+            return context.getBlockY() >= context.estimateSurfaceHeight();
+        }
+    }
+
     // Outside the transition band no positional RNG is used and there is no
     // reason to update a LazyYCondition's stamp or its boxed cached result.
     public record VerticalBand(MaterialRuleContext context, int floor, int ceiling, BooleanSupplier transition)

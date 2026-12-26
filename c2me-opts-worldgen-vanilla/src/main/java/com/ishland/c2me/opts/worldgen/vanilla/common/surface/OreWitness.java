@@ -121,6 +121,26 @@ public final class OreWitness implements BlockStateRule {
         return state != null ? state : next.tryApply(x,y,z);
     }
 
+    // The lowest height in [bottom, top] from which up to top neither witness can match in the context's
+    // column; above top if there is no such height. Both must share the grid.
+    int missBottom(OreWitness other, int bottom, int top) {
+        int minY = volume.minBlockY();
+        int dy = top - minY;
+        int dx = context.getBlockX() - volume.minBlockX();
+        int dz = context.getBlockZ() - volume.minBlockZ();
+        if (Integer.compareUnsigned(dy, volume.sizeY()) >= 0 || Integer.compareUnsigned(dx, volume.sizeX()) >= 0
+                || Integer.compareUnsigned(dz, volume.sizeZ()) >= 0) return top + 1;
+        bottom = Math.max(bottom, minY);
+        if (live == null && other.live == null) return bottom;
+        int column = (dx * volume.sizeZ() + dz) * words;
+        for (int word = Math.min(dy >>> 6, words - 1), last = (bottom - minY) >>> 6; word >= last; word--) {
+            long bits = (live == null ? 0L : live[column + word]) | (other.live == null ? 0L : other.live[column + word]);
+            if (word == dy >>> 6) bits &= -1L >>> (63 - (dy & 63));
+            if (bits != 0L) return Math.max(bottom, minY + (word << 6) + 64 - Long.numberOfLeadingZeros(bits));
+        }
+        return bottom;
+    }
+
     @Override public BlockState tryApply(int x, int y, int z) {
         int dy = context.getBlockY() - volume.minBlockY();
         int dx = context.getBlockX() - volume.minBlockX();

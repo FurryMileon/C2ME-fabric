@@ -30,8 +30,10 @@ import net.minecraft.world.gen.surfacebuilder.ConditionMaterialRule;
 import net.minecraft.world.gen.surfacebuilder.MaterialRule;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 import net.minecraft.world.gen.surfacebuilder.SequenceMaterialRule;
+import net.minecraft.world.gen.surfacebuilder.StoneDepthMaterialCondition;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public final class SurfaceRuleProgram {
@@ -72,6 +74,31 @@ public final class SurfaceRuleProgram {
     }
 
     private SurfaceRuleProgram() {
+    }
+
+    /** A rule that can tell where, in the context's column, its result depends on nothing but the height. */
+    public interface UniformRule extends BlockStateRule {
+        /**
+         * For ground at y with stone above it up to depthAbove blocks and down to groundBottom: every height from
+         * the returned one up to y gets {@link #uniformState}(y); above y if there is none.
+         */
+        int uniformBottom(int y, int depthAbove, int groundBottom);
+
+        BlockState uniformState(int y);
+    }
+
+    private record Constant(BlockState state) implements UniformRule {
+        @Override public BlockState tryApply(int x, int y, int z) {
+            return state;
+        }
+
+        @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
+            return Integer.MIN_VALUE;
+        }
+
+        @Override public BlockState uniformState(int y) {
+            return state;
+        }
     }
 
     public enum ConstantTest implements BooleanSupplier {
@@ -166,7 +193,8 @@ public final class SurfaceRuleProgram {
                         : new Layers(foundation, a, b, upper.test, surface, linear(nodes[4]), nodes[5]);
             }
         }
-        return linear(root);
+        BlockState constant = constantState(root);
+        return constant != null ? new Constant(constant) : linear(root);
     }
 
     private static BlockStateRule heightLayers(Guard foundation, OreWitness first, OreWitness second,
@@ -195,15 +223,84 @@ public final class SurfaceRuleProgram {
             sequence.emit(steps, 0, tail);
             strataPrefix = new Linked(steps);
         }
-        return new HeightLayers(foundationBand, foundationState, first, second, upper, surface,
+        return new HeightLayers(foundationBand, foundationState, first, second, upper, surface, DepthGates.of(surface),
                 strataPrefix, gradientBand, gradientState, fallbackState);
+    }
+
+    /** Stone depth tests of which one has to pass before a program can produce anything. */
+    private record DepthGates(ScalarSurfaceTests.StoneDepth[] tests) {
+        // Null when some result does not sit behind such a test, or a test in front of them is not vanilla.
+        static DepthGates of(BlockStateRule rule) {
+            if (!(rule instanceof Linked linked)) return null;
+            var gates = new LinkedHashSet<ScalarSurfaceTests.StoneDepth>();
+            int gatedEnd = 0;
+            for (int pc = 0; pc < linked.steps.length; pc++) {
+                if (pc < gatedEnd) continue;
+                Step step = linked.steps[pc];
+                if (step.test instanceof ScalarSurfaceTests.StoneDepth gate) {
+                    gates.add(gate);
+                    gatedEnd = step.onFalse;
+                } else if (step.callback != null || step.test != null && !vanillaTest(step.test)) {
+                    return null;
+                }
+            }
+            return new DepthGates(gates.toArray(ScalarSurfaceTests.StoneDepth[]::new));
+        }
+
+        private static boolean vanillaTest(BooleanSupplier test) {
+            if (test == ConstantTest.ALWAYS) return true;
+            Class<?> type = test.getClass();
+            Class<?> host = type.getNestHost();
+            return host == ScalarSurfaceTests.class || (host == MaterialRuleContext.class
+                    || host.getPackageName().equals(StoneDepthMaterialCondition.class.getPackageName()))
+                    && unmodified(host) && unmodified(type);
+        }
+
+        // The lowest height in [bottom, y] down to which every gate stays shut; above y if one is open at y.
+        int shutBottom(int bottom, int y, int depthAbove, int groundBottom) {
+            for (ScalarSurfaceTests.StoneDepth gate : tests) {
+                if (!gate.ceiling()) {
+                    if (depthAbove <= gate.limit()) return y + 1;
+                } else {
+                    // A datapack offset can put the limit at Integer.MAX_VALUE.
+                    long open = (long) groundBottom + gate.limit();
+                    if (open > y) return y + 1;
+                    bottom = (int) Math.max(bottom, open);
+                }
+            }
+            return bottom;
+        }
     }
 
     private record HeightLayers(ScalarSurfaceTests.VerticalBand foundation, BlockState foundationState,
                                 OreWitness first, OreWitness second, BooleanSupplier upper,
-                                BlockStateRule surface, BlockStateRule strataPrefix,
+                                BlockStateRule surface, DepthGates surfaceGates, BlockStateRule strataPrefix,
                                 ScalarSurfaceTests.VerticalBand gradient, BlockState gradientState,
-                                BlockState fallbackState) implements BlockStateRule {
+                                BlockState fallbackState) implements UniformRule {
+        // Where the surface rules cannot apply (below the preliminary surface, or too deep in the stone),
+        // outside both gradients and away from veins only the deepslate split is left.
+        @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
+            int bottom = Math.max(foundation.floor() + 1, foundation.ceiling());
+            if (y < bottom || strataPrefix != null || !(upper instanceof ScalarSurfaceTests.AboveSurface above)) {
+                return y + 1;
+            }
+            if (y >= above.context().estimateSurfaceHeight()) {
+                if (surfaceGates == null) return y + 1;
+                bottom = surfaceGates.shutBottom(bottom, y, depthAbove, groundBottom);
+                if (bottom > y) return bottom;
+            }
+            int plain = Math.max(gradient.floor() + 1, gradient.ceiling());
+            if (y >= plain) {
+                bottom = Math.max(bottom, plain);
+            } else if (y > gradient.floor()) {
+                return y + 1;
+            }
+            return first.missBottom(second, bottom, y);
+        }
+
+        @Override public BlockState uniformState(int y) {
+            return y > gradient.floor() ? fallbackState : gradientState;
+        }
 
         @Override public BlockState tryApply(int x, int y, int z) {
             if (foundation.get()) return foundationState;

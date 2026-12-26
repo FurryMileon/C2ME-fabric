@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.common.terrain;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
+import com.ishland.c2me.opts.worldgen.vanilla.common.surface.SurfaceRuleProgram;
 import com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain.CarvingMaskAccess;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -110,6 +111,7 @@ public final class ColumnFill {
         int minY = this.minY;
         int maxY = this.maxY;
         context.initHorizontalContext(x, z, sample.getDydx(), sample.getDydz());
+        SurfaceRuleProgram.UniformRule uniform = rule instanceof SurfaceRuleProgram.UniformRule u ? u : null;
         int stoneDepthAbove = 0;
         int fluidHeight = Integer.MIN_VALUE;
         int groundBottom = Integer.MAX_VALUE;
@@ -151,6 +153,21 @@ public final class ColumnFill {
             if (i <= groundBottom) groundBottom = sample.getUppermostExplicitBlock(i);
             stoneDepthAbove++;
             if (!inside) continue;
+            if (uniform != null && !carved && !uncovered) {
+                int bandBottom = uniform.uniformBottom(y, stoneDepthAbove, y - i + Math.max(groundBottom, 0));
+                if (bandBottom <= y) {
+                    BlockState state = uniform.uniformState(y);
+                    if (dry(state)) {
+                        int startY = y - i;
+                        int lowest = Math.max(Math.max(groundBottom, 0), Math.max(bandBottom, minY) - startY);
+                        if (nextCarved >= startY) lowest = Math.max(lowest, nextCarved + 1 - startY);
+                        this.place(localX, localZ, startY + lowest, y, state);
+                        stoneDepthAbove += i - lowest;
+                        i = lowest;
+                        continue;
+                    }
+                }
+            }
             int stoneDepthBelow = i - groundBottom + 1;
             context.initVerticalContext(stoneDepthAbove, stoneDepthBelow, fluidHeight, y);
             BlockState state = rule.tryApply(x, y, z);
