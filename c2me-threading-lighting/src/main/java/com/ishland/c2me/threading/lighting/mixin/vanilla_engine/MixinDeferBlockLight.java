@@ -23,6 +23,12 @@ package com.ishland.c2me.threading.lighting.mixin.vanilla_engine;
 
 import com.ishland.c2me.threading.lighting.DeferringLighting;
 import com.ishland.c2me.threading.lighting.EngineSplit;
+import com.ishland.c2me.threading.lighting.own.OwnLight;
+import com.ishland.c2me.threading.lighting.own.OwnLightSource;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -41,6 +47,18 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(LightingProvider.class)
 public class MixinDeferBlockLight implements DeferringLighting {
     @Unique private EngineSplit c2me$deferTo;
+
+    @Unique private OwnLight c2me$passing;
+
+    @Inject(method = "propagateLight", at = @At("HEAD"))
+    private void c2me$takeOwnLight(ChunkPos pos, CallbackInfo ci) {
+        this.c2me$passing = (Object) this instanceof OwnLightSource source ? source.c2me$takeOwnLight(pos) : null;
+    }
+
+    @Inject(method = "propagateLight", at = @At("RETURN"))
+    private void c2me$dropOwnLight(ChunkPos pos, CallbackInfo ci) {
+        this.c2me$passing = null;
+    }
 
     @Override
     public void c2me$deferBlockLight(EngineSplit split) {
@@ -79,9 +97,40 @@ public class MixinDeferBlockLight implements DeferringLighting {
             "Lnet/minecraft/world/chunk/light/ChunkLightProvider;propagateLight(Lnet/minecraft/util/math/ChunkPos;)V"))
     private boolean c2me$lightSources(ChunkLightProvider<?, ?> block, ChunkPos pos) {
         final EngineSplit split = this.c2me$deferTo;
-        if (split == null) return true;
-        split.handOver(() -> block.propagateLight(pos));
+        final OwnLight own = this.c2me$passing;
+        if (split != null) {
+            split.handOver(() -> c2me$propagate(block, pos, own));
+            return false;
+        }
+        c2me$propagate(block, pos, own);
         return false;
+    }
+
+    @WrapOperation(method = "propagateLight", at = @At(value = "INVOKE", ordinal = 1, target =
+            "Lnet/minecraft/world/chunk/light/ChunkLightProvider;propagateLight(Lnet/minecraft/util/math/ChunkPos;)V"))
+    private void c2me$skySources(ChunkLightProvider<?, ?> sky, ChunkPos pos, Operation<Void> original) {
+        final OwnLight own = this.c2me$passing;
+        if (own == null) {
+            original.call(sky, pos);
+            return;
+        }
+        this.c2me$passing = null;
+        ((EngineSplit.Engine) sky).c2me$adopt(own);
+        try {
+            original.call(sky, pos);
+        } finally {
+            ((EngineSplit.Engine) sky).c2me$release();
+        }
+    }
+
+    @Unique
+    private static void c2me$propagate(ChunkLightProvider<?, ?> block, ChunkPos pos, OwnLight own) {
+        if (own != null) ((EngineSplit.Engine) block).c2me$adopt(own);
+        try {
+            block.propagateLight(pos);
+        } finally {
+            ((EngineSplit.Engine) block).c2me$release();
+        }
     }
 
     @WrapWithCondition(method = "setRetainData", at = @At(value = "INVOKE", ordinal = 0, target =

@@ -53,6 +53,7 @@ public final class LightPaths {
                     "isTrivialForLighting")
             & WorldgenMixins.unmodified(VoxelShapes.class, "unionCoversFullCube", "empty");
 
+
     public static final boolean SKY_COLUMNS =
             WorldgenMixins.unmodified(ChunkSkyLightProvider.class, "propagateLight", "getSkyLight")
             & WorldgenMixins.unmodified(ChunkSkyLight.class, "get")
@@ -84,6 +85,9 @@ public final class LightPaths {
 
     /** Whether the block engine's calls from light tasks may run beside the sky engine's. */
     public static final boolean HANDOVER;
+
+    /** Whether {@link com.ishland.c2me.threading.lighting.own.OwnLight} may stand in for initial increases. */
+    public static final boolean OWN_LIGHT;
 
     /**
      * Whether the two engines may run at once: nothing a mod changed may run inside either, or order them.
@@ -128,5 +132,24 @@ public final class LightPaths {
                 & WorldgenMixins.unmodified(BlockLightStorage.class, "setSectionStatus", "setColumnEnabled",
                         "setRetainColumn", "enqueueSectionData", "setSectionPropagation", "createSection",
                         "onLoadSection", "onUnloadSection", "queueForRemoval", "queueForUpdate");
+        OWN_LIGHT = SPLIT & SKY_COLUMNS & SOURCE_SCAN & SHAPES
+                & WorldgenMixins.unmodified(ServerLightingProvider.class, "light", "propagateLight", "enqueue")
+                & WorldgenMixins.unmodified(ChunkSkyLightProvider.class, "propagateLight", "queueLightIncrease",
+                        "processLightIncreases", "needsLightUpdate")
+                & WorldgenMixins.unmodified(ChunkBlockLightProvider.class, "propagateLight", "queueLightIncrease",
+                        "processLightIncreases", "needsLightUpdate")
+                & WorldgenMixins.unmodified(SkyLightStorage.class, "hasSection", "isSectionInEnabledColumn", "set",
+                        "enqueueSectionData", "queueForRemoval", "updateLight", "createSection", "setColumnEnabled")
+                & WorldgenMixins.unmodified(BlockLightStorage.class, "hasSection", "set", "enqueueSectionData",
+                        "queueForRemoval", "updateLight", "createSection")
+                & WorldgenMixins.unmodified(ChunkSkyLight.class, "get", "set", "fill")
+                & WorldgenMixins.unmodified(ChunkSection.class, "getBlockStateContainer", "hasAny")
+                // Every write has to be counted.
+                & WorldgenMixins.unmodified(PalettedContainer.class, "get", "swap", "setInternal", "fillUnsafe",
+                        "readPacket", "onResize")
+                & WorldgenMixins.unmodified(BlockState.class, "getOpacity", "isOpaque", "hasSidedTransparency",
+                        "getCullingFace", "getLuminance")
+                & WorldgenMixins.unmodified(ProtoChunk.class, "setBlockState", "getSection", "getChunkSkyLight")
+                & WorldgenMixins.unmodified(WorldChunk.class, "setBlockState", "getSection", "getChunkSkyLight");
     }
 }

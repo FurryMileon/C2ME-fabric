@@ -125,3 +125,5 @@ accessible    class    net/minecraft/world/chunk/light/BlockLightStorage$Data
 accessible class net/minecraft/world/chunk/light/ChunkLightProvider$PackedInfo
 accessible    field    net/minecraft/world/chunk/light/LightingProvider    blockLightProvider    Lnet/minecraft/world/chunk/light/ChunkLightProvider;
 accessible    field    net/minecraft/world/chunk/light/LightingProvider    skyLightProvider    Lnet/minecraft/world/chunk/light/ChunkLightProvider;
+accessible    method    net/minecraft/world/chunk/light/LightStorage    getLightSection    (JZ)Lnet/minecraft/world/chunk/ChunkNibbleArray;
+accessible    method    net/minecraft/world/chunk/light/LightStorage    set    (JI)V

@@ -22,6 +22,8 @@
 package com.ishland.c2me.threading.lighting;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.ishland.c2me.threading.lighting.own.OwnLight;
+import net.minecraft.world.chunk.ChunkProvider;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
 
 import java.util.ArrayList;
@@ -59,6 +61,17 @@ public final class EngineSplit {
 
         /** The rest of doLightUpdates. */
         void c2me$publish();
+
+        /** The chunks the engine reads. */
+        ChunkProvider c2me$chunks();
+
+        /** Merges a chunk's own light with this batch and leaves out the seeds queued until the release. */
+        void c2me$adopt(OwnLight own);
+
+        void c2me$release();
+
+        /** Whether a neighbor of a lit block can wrap around the 12 bits of height in a packed position. */
+        boolean c2me$wrapsVertically();
     }
 
     private final ExecutorService thread;

@@ -13,6 +13,8 @@
     "vanilla_engine.MixinChunkLightSources",
     "vanilla_engine.MixinChunkSkyLight",
     "vanilla_engine.MixinChunkSkyLightProvider",
-    "vanilla_engine.MixinDeferBlockLight"
+    "vanilla_engine.MixinDeferBlockLight",
+    "vanilla_engine.MixinLightStorage",
+    "vanilla_engine.MixinSubmitOwnLight"
   ]
 }

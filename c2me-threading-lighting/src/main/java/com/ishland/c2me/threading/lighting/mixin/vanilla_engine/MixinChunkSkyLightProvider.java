@@ -22,6 +22,7 @@
 package com.ishland.c2me.threading.lighting.mixin.vanilla_engine;
 
 import com.ishland.c2me.threading.lighting.LightPaths;
+import com.ishland.c2me.threading.lighting.own.OwnLight;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.util.math.BlockPos;
@@ -54,6 +55,8 @@ public abstract class MixinChunkSkyLightProvider extends ChunkLightProvider<SkyL
     // Reads each column's sources once instead of once per section, and fills open sky sections whole.
     @WrapMethod(method = "propagateLight")
     private void c2me$propagateLight(ChunkPos chunkPos, Operation<Void> original) {
+        // Also for a mod's version of this: the sources are propagated either way.
+        ((OwnLight.Engine) this.lightStorage).c2me$noteSources(ChunkSectionPos.withZeroY(chunkPos.x(), chunkPos.z()));
         if (!LightPaths.SKY_COLUMNS) {
             original.call(chunkPos);
             return;
