@@ -323,6 +323,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound",
                  "com.ishland.c2me.opts.allocs.mixin.MixinNbtList",
                  "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinPlacedFeature",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.temperature.MixinBiomeTemperature",
                  "com.ishland.c2me.opts.allocs.mixin.predicates.MixinOffsetPredicate",
                  "com.ishland.c2me.opts.allocs.mixin.MixinUtil",
                  "com.ishland.c2me.base.mixin.access.IWorld",

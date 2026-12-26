@@ -17,6 +17,7 @@
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
     "placement.MixinPlacedFeature",
+    "temperature.MixinBiomeTemperature",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]
