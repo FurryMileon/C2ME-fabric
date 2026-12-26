@@ -366,6 +366,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.scheduling.mixin.mid_tick_chunk_tasks.MixinWorld",
                  "com.ishland.c2me.opts.scheduling.mixin.shutdown.MixinServerWorld",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.tlcache.MixinBlock",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.sculk.MixinWorldgenSpread",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinChunkRegion",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading_detections.readonly_protection.MixinChunkRegion",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.async_serialization.MixinChunkRegion",

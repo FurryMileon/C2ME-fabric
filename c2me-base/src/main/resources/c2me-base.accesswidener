@@ -51,6 +51,7 @@ accessible    class    net/minecraft/world/gen/densityfunction/RangeChoiceDensit
 accessible    class    net/minecraft/world/gen/densityfunction/RoundingDensityFunction$ScaledSampler
 accessible    class    net/minecraft/world/gen/densityfunction/RoundingDensityFunction$UnitSampler
 accessible    class    net/minecraft/world/gen/densityfunction/SplineDensityFunction$Sampler
+accessible    class    net/minecraft/block/SculkVeinBlock$SculkVeinGrowChecker
 
 accessible    method    net/minecraft/world/biome/source/util/MultiNoiseUtil$SearchTree$TreeNode    getSquaredDistance    ([J)J
 
