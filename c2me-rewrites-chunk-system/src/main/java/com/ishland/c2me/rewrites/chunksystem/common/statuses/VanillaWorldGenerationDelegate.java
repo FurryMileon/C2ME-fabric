@@ -35,7 +35,6 @@ import com.ishland.flowsched.scheduler.Cancellable;
 import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.scheduler.KeyStatusPair;
 import io.reactivex.rxjava3.core.Completable;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.util.collection.BoundedRegionArray;
 import net.minecraft.util.math.ChunkPos;
@@ -84,15 +83,16 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     }
 
     public static <T> CompletableFuture<T> runTaskWithLockArea(int baseChunkX, int baseChunkZ, int sizeX, int sizeZ, SchedulingManager schedulingManager, Supplier<CompletableFuture<T>> action) {
-        ObjectArrayList<LockToken> lockTargets = new ObjectArrayList<>(sizeX * sizeZ + 1);
+        LockToken[] lockTargets = new LockToken[sizeX * sizeZ];
+        int index = 0;
         for (int dx = 0; dx < sizeX; dx++)
             for (int dz = 0; dz < sizeZ; dz++)
-                lockTargets.add(new LockTokenImpl(schedulingManager.getId(), ChunkPos.toLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN));
+                lockTargets[index++] = new LockTokenImpl(schedulingManager.getId(), ChunkPos.toLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN);
 
         final ScheduledTask<T> task = new ScheduledTask<>(
                 ChunkPos.toLong(baseChunkX, baseChunkZ),
                 action,
-                lockTargets.toArray(LockToken[]::new));
+                lockTargets);
         schedulingManager.enqueue(task);
         return task.getFuture();
     }
