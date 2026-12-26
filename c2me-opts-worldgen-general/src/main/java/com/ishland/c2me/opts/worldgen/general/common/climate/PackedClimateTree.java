@@ -49,12 +49,14 @@ public final class PackedClimateTree<T> {
     private final TreeLeafNode<T>[] leaves;
     private final long[] depthSpans;
     private final long minOffsetCost;
+    private final ClimateSearchTree<T> depthBands;
 
     private PackedClimateTree(int[] bounds, TreeLeafNode<T>[] leaves, long[] depthSpans, long minOffsetCost) {
         this.bounds = bounds;
         this.leaves = leaves;
         this.depthSpans = depthSpans;
         this.minOffsetCost = minOffsetCost;
+        this.depthBands = ClimateSearchTree.create(leaves);
     }
 
     public static <T> PackedClimateTree<T> create(TreeNode<T> root) {
@@ -86,6 +88,10 @@ public final class PackedClimateTree<T> {
     }
 
     public TreeLeafNode<T> search(NoiseValuePoint point, TreeLeafNode<T> previous) {
+        ClimateSearchTree<T> depthBands = this.depthBands;
+        if (depthBands != null) {
+            return depthBands.search(point, previous);
+        }
         int[] rows = this.bounds;
         if (rows.length == STRIDE) {
             return this.leaves[0]; // A leaf root wins without a distance test.
