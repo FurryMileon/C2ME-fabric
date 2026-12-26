@@ -22,12 +22,20 @@
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column;
 
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.SurfaceGraph;
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.util.context.ContextParameterMap;
 import net.minecraft.util.math.noise.SamplingRegion;
+import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.gen.chunk.Blender;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
 import net.minecraft.world.gen.chunk.VerticalBlockSample;
+import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.gen.noise.NoiseConfig;
+import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
 import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -56,5 +64,24 @@ public abstract class MixinNoiseChunk {
             if (aquifer.apply(bx, v.translateY(y), bz, density.get(index)) != VerticalBlockSample.AIR) return y;
         }
         return -1;
+    }
+
+    // Blending makes the surface level depend on the chunk's own blend data.
+    @WrapOperation(method = "<init>", require = 0, expect = 0, at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/world/gen/chunk/AquiferSampler$Config;createSampler(Lnet/minecraft/world/gen/sampler/ContextualSamplerProvider;Lnet/minecraft/util/math/random/RandomSplitter;Lnet/minecraft/util/math/noise/SamplingRegion;Lnet/minecraft/world/gen/chunk/AquiferSampler$FluidLevelSampler;)Lnet/minecraft/world/gen/chunk/AquiferSampler;"))
+    private AquiferSampler c2me$pageSurface(AquiferSampler.Config aquifers, ContextualSamplerProvider samplers,
+                                            RandomSplitter random, SamplingRegion volume,
+                                            AquiferSampler.FluidLevelSampler picker, Operation<AquiferSampler> original,
+                                            NoiseConfig noiseConfig, SamplingRegion region, ContextParameterMap params,
+                                            DensityFunction density, AquiferSampler.Config config,
+                                            AquiferSampler.FluidLevelSampler fluidPicker) {
+        if (ColumnAir.SUPPORTED && SurfaceGraph.shares(aquifers) && samplers.getClass().getNestHost() == NoiseConfig.class
+                && params.getNullable(Blender.BLENDER) == null && params.getNullable(Blender.BLENDER_ALPHA) == null
+                && params.getNullable(Blender.BLENDER_OFFSET) == null
+                && (Object) noiseConfig instanceof SurfacePages.Owner owner) {
+            DensityFunction surfaceLevel = aquifers.surfaceLevel();
+            samplers = new SurfacePages.Samplers(samplers, surfaceLevel, owner.c2me$surfacePages(surfaceLevel));
+        }
+        return original.call(aquifers, samplers, random, volume, picker);
     }
 }

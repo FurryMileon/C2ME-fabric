@@ -335,6 +335,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.shift.NoiseOffsets",
                  "com.ishland.c2me.opts.worldgen.general.mixin.shift.MixinShiftedXzSampler",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column.MixinNoiseChunk",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column.MixinNoiseConfig",
                  "com.ishland.c2me.opts.natives_math.mixin.MixinLatticedNoiseSampler",
                  "com.ishland.c2me.opts.natives_math.mixin.MixinSampleBuffer",
                  "com.ishland.c2me.opts.natives_math.mixin.MixinAddSampler",

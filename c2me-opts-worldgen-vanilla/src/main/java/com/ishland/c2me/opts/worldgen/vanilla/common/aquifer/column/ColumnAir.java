@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column;
 
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
 import net.minecraft.SharedConstants;
 import net.minecraft.util.math.Interval;
 import net.minecraft.util.math.noise.SamplingRegion;
@@ -79,6 +80,7 @@ public interface ColumnAir {
 
     static int limit(int surface, ContextualSamplerProvider samplers, AquiferSampler.Config config, RandomSplitter random,
                      SamplingRegion volume, AquiferSampler.FluidLevelSampler picker) {
+        if (samplers instanceof SurfacePages.Samplers paged) samplers = paged.vanilla();
         if (!SUPPORTED || SharedConstants.DEBUG_DISABLE_FLUID_GENERATION || SharedConstants.DEBUG_DISABLE_AQUIFERS
                 || !picker.getClass().isHidden() || picker.getClass().getNestHost() != NoiseChunkGenerator.class
                 || samplers.getClass().getNestHost() != NoiseConfig.class
