@@ -278,10 +278,7 @@ public class C2MEStorageThread extends Thread {
             } else {
                 cachedFuture.whenComplete((cached, throwable) -> { // mirror vanilla behavior: get the immediate result rather than latest
                     if (throwable != null) {
-                        this.executor.execute(() -> {
-                            LOGGER.warn("Retrying read of chunk {} because previous write to chunk threw an exception", ChunkPos.fromLong(pos));
-                            this.read0(pos, future, scanner);
-                        }); // retry
+                        future.completeExceptionally(throwable);
                         return;
                     }
                     if (cached == null) {
