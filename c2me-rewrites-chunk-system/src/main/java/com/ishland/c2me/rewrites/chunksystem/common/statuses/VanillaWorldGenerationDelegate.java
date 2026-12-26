@@ -137,6 +137,26 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         }
     }
 
+    /**
+     * The holders around the chunk being upgraded. The pending dependencies, listed in the order of
+     * getDependencyFromStep, already pin them, so their positions usually give the holder without a lookup.
+     */
+    private BoundedRegionArray<AbstractChunkHolder> holdersAround(ChunkLoadingContext context, ChunkPos pos, int radius) {
+        final int size = radius * 2 + 1;
+        final int center = radius * size + radius;
+        final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] dependencies = context.dependencies();
+        final var holders = context.holder().getDependencyHolders(this);
+        return BoundedRegionArray.create(pos.x(), pos.z(), radius, (x, z) -> {
+            if (x == pos.x() && z == pos.z()) return context.holder().getUserData().get();
+            int index = (x - pos.x() + radius) * size + (z - pos.z() + radius);
+            if (index > center) index--;
+            if (holders != null && index < holders.length && holders[index] != null
+                    && dependencies[index].key().x() == x && dependencies[index].key().z() == z) {
+                return holders[index].getUserData().get();
+            }
+            return context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get();
+        });
+    }
 
     @Override
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
@@ -150,7 +170,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         final ChunkGenerationContext chunkGenerationContext = ((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext();
         Chunk chunk = state.chunk();
         if (chunk.getStatus().isAtLeast(status)) {
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x(), chunk.getPos().z(), this.loadDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = holdersAround(context, chunk.getPos(), this.loadDepsRadius);
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                 return Completable.defer(() -> Completable.fromCompletionStage(
                         ChunkGenerationSteps.LOADING.get(status)
@@ -165,7 +185,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         } else {
             final ChunkGenerationStep step = ChunkGenerationSteps.GENERATION.get(status);
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x(), chunk.getPos().z(), this.genDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = holdersAround(context, chunk.getPos(), this.genDepsRadius);
 
             int radius = Math.max(0, step.blockStateWriteRadius());
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
