@@ -83,8 +83,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
     @Override
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
-        final Single<ProtoChunk> single = invokeVanillaLoad(context)
-                .retryWhen(RxJavaUtils.retryWithExponentialBackoff(5, 100));
+        final Single<ProtoChunk> single = RxJavaUtils.retryWithExponentialBackoff(invokeVanillaLoad(context), 5, 100);
         return finalizeLoading(context, single);
     }
 

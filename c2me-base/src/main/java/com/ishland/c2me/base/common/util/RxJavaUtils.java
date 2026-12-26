@@ -23,6 +23,7 @@ package com.ishland.c2me.base.common.util;
 
 import io.reactivex.rxjava3.annotations.NonNull;
 import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.functions.Function;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import org.reactivestreams.Publisher;
@@ -32,6 +33,15 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 public class RxJavaUtils {
+
+    // Don't construct the retry publisher, queues and error history for successful reads.
+    // The first error belongs to this subscription and consumes the first backoff interval.
+    public static <T> Single<T> retryWithExponentialBackoff(Single<T> source, int maxRetries, long initialDelayMillis) {
+        if (maxRetries <= 0) return Single.defer(() -> source.retryWhen(retryWithExponentialBackoff(maxRetries, initialDelayMillis)));
+        return source.onErrorResumeNext(first -> source
+                .retryWhen(retryWithExponentialBackoff(maxRetries - 1, initialDelayMillis * 2, first))
+                .delaySubscription(initialDelayMillis, TimeUnit.MILLISECONDS));
+    }
 
     public static @NonNull Function<? super Flowable<Throwable>, @NonNull ? extends Publisher<@NonNull ?>> retryWithExponentialBackoff(int maxRetries, long initialDelayMillis, Throwable... existingErrors) {
         List<Throwable> throwableList = Collections.synchronizedList(new ReferenceArrayList<>());
