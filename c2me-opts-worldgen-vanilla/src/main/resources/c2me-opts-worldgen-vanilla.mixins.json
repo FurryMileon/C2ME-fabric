@@ -11,6 +11,8 @@
     "surface.MixinChunkTerrainBuilder",
     "surface.MixinConditionRule",
     "surface.MixinNotCondition",
+    "surface.MixinOreVeinRule",
+    "surface.MixinPrefilledGrid",
     "surface.MixinSequenceRule",
     "surface.MixinStoneDepthCondition",
     "surface.MixinVerticalGradientCondition",

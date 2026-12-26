@@ -156,7 +156,88 @@ public final class SurfaceRuleProgram {
     }
 
     public static BlockStateRule link(BlockStateRule root) {
+        if (root instanceof Sequence sequence && sequence.children.length == 6 && sequence.end == 6) {
+            BlockStateRule[] nodes = sequence.children;
+            if (nodes[0] instanceof Guard foundation && nodes[1] instanceof OreWitness a
+                    && nodes[2] instanceof OreWitness b && a.matchesGrid(b) && nodes[3] instanceof Guard upper) {
+                BlockStateRule surface = linear(upper.followup);
+                BlockStateRule height = heightLayers(foundation, a, b, upper.test, surface, nodes[4], nodes[5]);
+                return height != null ? height
+                        : new Layers(foundation, a, b, upper.test, surface, linear(nodes[4]), nodes[5]);
+            }
+        }
         return linear(root);
+    }
+
+    private static BlockStateRule heightLayers(Guard foundation, OreWitness first, OreWitness second,
+                                              BooleanSupplier upper, BlockStateRule surface,
+                                              BlockStateRule strata, BlockStateRule fallback) {
+        if (!(foundation.test instanceof ScalarSurfaceTests.VerticalBand foundationBand)) return null;
+        BlockState foundationState = constantState(foundation.followup);
+        BlockState fallbackState = constantState(fallback);
+        if (foundationState == null || fallbackState == null) return null;
+
+        Sequence sequence = strata instanceof Sequence s ? s : null;
+        int tail = 0;
+        if (sequence != null) {
+            tail = sequence.end - 1;
+            while (sequence.children[tail] == NO_MATCH) tail--;
+            strata = sequence.children[tail];
+        }
+        if (!(strata instanceof Guard gradient)
+                || !(gradient.test instanceof ScalarSurfaceTests.VerticalBand gradientBand)) return null;
+        BlockState gradientState = constantState(gradient.followup);
+        if (gradientState == null) return null;
+
+        BlockStateRule strataPrefix = null;
+        if (sequence != null) {
+            Step[] steps = new Step[sequence.count - gradient.count];
+            sequence.emit(steps, 0, tail);
+            strataPrefix = new Linked(steps);
+        }
+        return new HeightLayers(foundationBand, foundationState, first, second, upper, surface,
+                strataPrefix, gradientBand, gradientState, fallbackState);
+    }
+
+    private record HeightLayers(ScalarSurfaceTests.VerticalBand foundation, BlockState foundationState,
+                                OreWitness first, OreWitness second, BooleanSupplier upper,
+                                BlockStateRule surface, BlockStateRule strataPrefix,
+                                ScalarSurfaceTests.VerticalBand gradient, BlockState gradientState,
+                                BlockState fallbackState) implements BlockStateRule {
+
+        @Override public BlockState tryApply(int x, int y, int z) {
+            if (foundation.get()) return foundationState;
+            BlockState result = first.pairedMiss(second) ? null : first.tryPair(second, x, y, z);
+            if (result != null) return result;
+            // Keep the preliminary-surface sample (and its lazy cache) in its original place.
+            if (upper.get()) {
+                result = surface.tryApply(x, y, z);
+                if (result != null) return result;
+            }
+            if (strataPrefix != null) {
+                result = strataPrefix.tryApply(x, y, z);
+                if (result != null) return result;
+            }
+            // Read the context here, after the earlier callbacks: their return value
+            // and the evaluator's y argument do not prove the context is unchanged.
+            return gradient.get() ? gradientState : fallbackState;
+        }
+    }
+
+    private record Layers(Guard foundation, OreWitness first, OreWitness second, BooleanSupplier upper,
+                          BlockStateRule surface, BlockStateRule strata, BlockStateRule fallback) implements BlockStateRule {
+        @Override public BlockState tryApply(int x, int y, int z) {
+            BlockState result = foundation.tryApply(x,y,z);
+            if (result != null) return result;
+            result = first.tryPair(second,x,y,z);
+            if (result != null) return result;
+            if (upper.get()) {
+                result = surface.tryApply(x,y,z);
+                if (result != null) return result;
+            }
+            result = strata.tryApply(x,y,z);
+            return result != null ? result : fallback.tryApply(x,y,z);
+        }
     }
 
     private static BlockStateRule linear(BlockStateRule root) {
