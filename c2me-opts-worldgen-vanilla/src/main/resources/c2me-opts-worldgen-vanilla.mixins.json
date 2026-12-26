@@ -10,6 +10,8 @@
     "tlcache.MixinBlock",
     "column.ColumnStates",
     "column.MixinColumnReuse",
-    "sculk.MixinCursorOffsets"
+    "sculk.MixinCursorOffsets",
+    "sculk.MixinStateFaceSides",
+    "sculk.MixinMultifaceSides"
   ]
 }
