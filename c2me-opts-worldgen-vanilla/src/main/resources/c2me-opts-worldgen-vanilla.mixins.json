@@ -12,6 +12,8 @@
     "column.MixinColumnReuse",
     "sculk.MixinCursorOffsets",
     "sculk.MixinStateFaceSides",
-    "sculk.MixinMultifaceSides"
+    "sculk.MixinMultifaceSides",
+    "ore.MixinOreFeature",
+    "ore.MixinHeightmapPeak"
   ]
 }
