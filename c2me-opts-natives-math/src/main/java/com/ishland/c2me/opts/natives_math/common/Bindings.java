@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.natives_math.common;
 
+import com.ishland.c2me.base.common.theinterface.INativeOreColumns;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -293,6 +294,30 @@ public class Bindings {
             AQUIFER_COLUMN.invokeExact(MemorySegment.ofArray(positions), MemorySegment.ofArray(out),
                     base, width, stride, bx, bz);
             return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    private static final MethodHandle ORE_COLUMNS = NativeLoader.lookup
+            .find("c2me_natives_ore_columns" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.of(
+                    ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                    ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+                    ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT), Linker.Option.critical(true)))
+            .orElse(null);
+    public static final boolean ORE_COLUMNS_AVAILABLE = ORE_COLUMNS != null;
+
+    public static long oreColumns(double[] spheres, int[] low, int[] high,
+                                  int size, int lowest, int highest, int x, int z, int width) {
+        if (ORE_COLUMNS == null || size <= 0 || size > 64 || spheres.length < size * 4
+                || width <= 0 || width > 26 || low == high
+                || low.length < width * width + 3 || high.length < width * width + 3) {
+            return INativeOreColumns.UNAVAILABLE;
+        }
+        try {
+            return (long) ORE_COLUMNS.invokeExact(MemorySegment.ofArray(spheres), MemorySegment.ofArray(low),
+                    MemorySegment.ofArray(high), size, lowest, highest, x, z, width);
         } catch (Throwable t) {
             throw new RuntimeException(t);
         }

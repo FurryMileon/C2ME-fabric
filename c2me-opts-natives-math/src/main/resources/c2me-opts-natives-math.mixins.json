@@ -11,6 +11,7 @@
     "MixinGenerationBiomeView",
     "MixinLatticedNoiseSampler",
     "MixinMinSampler",
+    "MixinOreFeature",
     "MixinSampleBuffer",
     "MixinSqueezeSampler"
   ]

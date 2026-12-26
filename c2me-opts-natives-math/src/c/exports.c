@@ -1,7 +1,13 @@
 #include <ext_math.h>
 #include <FastNoiseLite.h>
+#include <ore_columns.h>
 #include <target_macros.h>
 
+TARGET_IMPL(c2me_natives_ore_columns, int64_t, (const double *restrict spheres, int32_t *restrict low,
+                int32_t *restrict high, int32_t size, int32_t lowest, int32_t highest,
+                int32_t x, int32_t z, int32_t width) {
+    return ore_columns(spheres, low, high, size, lowest, highest, x, z, width);
+})
 
 TARGET_IMPL(c2me_natives_noise_perlin_sample_legacy_area, void, (const uint32_t *restrict const table,
                 const double originX, const double originY, const double originZ,

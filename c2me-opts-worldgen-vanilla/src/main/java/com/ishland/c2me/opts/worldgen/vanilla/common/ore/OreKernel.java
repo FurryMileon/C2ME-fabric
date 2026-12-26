@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.ore;
 
+import com.ishland.c2me.base.common.theinterface.INativeOreColumns;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -41,6 +42,7 @@ import java.util.List;
 /** Vanilla's ore vein, with the same draws and writes, without its per-block iterators and section keys. */
 public final class OreKernel {
     private static final int MAX_SIZE = 64;
+    private static final int MIN_NATIVE_SIZE = 17;
     // 2 * (ceil(MAX_SIZE / 8) + ceil(MAX_SIZE / 16 + 0.5)).
     private static final int MAX_GRID = 26;
     // Replaces generateVeinPart and its section cache. The region is asked what it may write as vanilla asks it,
@@ -52,6 +54,8 @@ public final class OreKernel {
             & WorldgenMixins.unmodified(ChunkRegion.class, "getSectionIndex", "getBottomY", "getHeight",
             "getTopYInclusive", "countVerticalSections")
             & WorldgenMixins.unmodified(ChunkSectionCache.class, BlockReplacement.class);
+    private static final boolean PLAIN_GEOMETRY = WorldgenMixins.unmodified(MathHelper.class,
+            "lerp", "sin", "magnitude", "square", "floor", "ceil");
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final ThreadLocal<Slot> POOL = ThreadLocal.withInitial(Slot::new);
 
@@ -72,9 +76,25 @@ public final class OreKernel {
         if (scratch == null) scratch = new Scratch();
         try {
             int size = feature.getSize();
-            spheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
+            INativeOreColumns raster = PLAIN_GEOMETRY && size >= MIN_NATIVE_SIZE
+                    && feature instanceof INativeOreColumns candidate && candidate.c2me$hasOreColumns()
+                    && centersFit(x, z, width, startX, endX, startZ, endZ, startY, endY) ? candidate : null;
+            double maxRadius = Double.POSITIVE_INFINITY;
+            if (raster == null) {
+                spheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
+            } else {
+                maxRadius = prepareSpheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
+            }
             int lowest = world.getBottomY(), highest = world.getTopYInclusive();
-            columns(scratch, size, lowest, highest, x, z, width);
+            long bounds = raster != null && maxRadius <= size / 16.0 + 0.5
+                    ? raster.c2me$oreColumns(scratch.spheres, scratch.low, scratch.high, size, lowest, highest, x, z, width)
+                    : INativeOreColumns.UNAVAILABLE;
+            if (bounds == INativeOreColumns.UNAVAILABLE) {
+                columns(scratch, size, lowest, highest, x, z, width);
+            } else {
+                scratch.minY = (int) (bounds >> 32);
+                scratch.maxY = (int) bounds;
+            }
             return scratch.minY <= scratch.maxY && write(feature, world, random, scratch, x, z, width);
         } finally {
             scratch.unlock();
@@ -101,6 +121,60 @@ public final class OreKernel {
 
         double stepDist = MathHelper.magnitude(endX - startX, endY - startY, endZ - startZ) / size;
         removeContained(data, size, stepDist, maxRadius);
+    }
+
+    private static boolean centersFit(int x, int z, int width, double startX, double endX,
+                                      double startZ, double endZ, double startY, double endY) {
+        // Keep native integer conversions in range, including the radius and edge padding.
+        int limit = 1 << 30;
+        return x >= -limit && x <= limit && z >= -limit && z <= limit
+                && startX >= x && startX <= x + width - 1 && endX >= x && endX <= x + width - 1
+                && startZ >= z && startZ <= z + width - 1 && endZ >= z && endZ <= z + width - 1
+                && startY >= -limit && startY <= limit && endY >= -limit && endY <= limit;
+    }
+
+    private static double prepareSpheres(double[] data, int size, Random random, double startX, double endX,
+                                         double startZ, double endZ, double startY, double endY) {
+        Steps steps = NativeSteps.BY_SIZE[size];
+        double maxRadius = 0.0;
+        for (int i = 0; i < size; i++) {
+            double sample = random.nextDouble() * size / 16.0;
+            double radius = (steps.sineFactors[i] * sample + 1.0) / 2.0;
+            data[i * 4 + 3] = radius;
+            maxRadius = Math.max(maxRadius, radius);
+        }
+
+        // Vanilla computes the containment distance in X/Z/Y order. It does not read sphere centers.
+        double stepDist = MathHelper.magnitude(endX - startX, endZ - startZ, endY - startY) / size;
+        removeContained(data, size, stepDist, maxRadius);
+        for (int i = 0; i < size; i++) {
+            if (data[i * 4 + 3] < 0.0) continue;
+            float step = steps.fractions[i];
+            data[i * 4] = MathHelper.lerp(step, startX, endX);
+            data[i * 4 + 1] = MathHelper.lerp(step, startY, endY);
+            data[i * 4 + 2] = MathHelper.lerp(step, startZ, endZ);
+        }
+        return maxRadius;
+    }
+
+    private record Steps(float[] fractions, float[] sineFactors) {}
+
+    private static final class NativeSteps {
+        static final Steps[] BY_SIZE = build();
+
+        private static Steps[] build() {
+            Steps[] result = new Steps[MAX_SIZE + 1];
+            for (int size = MIN_NATIVE_SIZE; size <= MAX_SIZE; size++) {
+                float[] fractions = new float[size], sineFactors = new float[size];
+                for (int i = 0; i < size; i++) {
+                    float step = (float) i / size;
+                    fractions[i] = step;
+                    sineFactors[i] = MathHelper.sin((float) Math.PI * step) + 1.0F;
+                }
+                result[size] = new Steps(fractions, sineFactors);
+            }
+            return result;
+        }
     }
 
     private static void removeContained(double[] data, int size, double stepDist, double maxRadius) {
@@ -244,6 +318,7 @@ public final class OreKernel {
     /** Vein geometry, and the sections locked for the vein being written. */
     private static final class Scratch {
         final double[] spheres = new double[MAX_SIZE * 4];
+        // The rasterizer masks up to three lanes past the end of the last row.
         final int[] low = new int[MAX_GRID * MAX_GRID + 3];
         final int[] high = new int[MAX_GRID * MAX_GRID + 3];
         // A bound on the column spans, for sizing the section table.
