@@ -632,6 +632,30 @@ math_coord_iter_next64(coord_iter_t *restrict it,
     }
 
     uint32_t cx = it->x, cy = it->y, cz = it->z;
+    if (sizeY == 1u) {
+        /* A plane: walk runs along Z so that each run vectorizes. */
+        const int32_t baseY = it->minY + (int32_t) cy * (int32_t) it->stepY;
+        for (uint32_t j = 0; j < n;) {
+            const uint32_t run = sizeZ - cz < n - j ? sizeZ - cz : n - j;
+            const int32_t baseX = it->minX + (int32_t) cx * (int32_t) it->stepX;
+            const int32_t baseZ = it->minZ + (int32_t) cz * (int32_t) it->stepZ;
+#pragma clang loop vectorize(enable)
+            for (uint32_t k = 0; k < run; ++k) {
+                xs[j + k] = baseX;
+                ys[j + k] = baseY;
+                zs[j + k] = baseZ + (int32_t) k * (int32_t) it->stepZ;
+            }
+            j += run;
+            cz += run;
+            if (cz == sizeZ) {
+                cz = 0;
+                ++cx;
+            }
+        }
+        it->x = cx;
+        it->z = cz;
+        return n;
+    }
     for (uint32_t j = 0; j < n;) {
         while (cy < sizeY && j < n) {
             xs[j] = it->minX + (int32_t) cx * (int32_t) it->stepX;
@@ -881,6 +905,227 @@ noise_perlin_cell_corners(const float *restrict ca, const float *restrict cb,
         }                                                                                    \
     } while (0)
 
+#if defined(__AVX2__) && defined(__FMA__)
+#include <immintrin.h>
+
+/* Every gradient has two non-zero components, both +1 or -1. For one
+ * column, tabulate the horizontal contribution at each X/Z corner and
+ * select it with the low nibble of the final permutation. Multiplication
+ * by the remaining Y coefficient is exact. No lerps are contracted.
+ * Keep the original path when X or Z hits an endpoint, for signed zeros. */
+#if defined(__AVX512F__)
+typedef __m512 perlin_f32;
+typedef __m512i perlin_i32;
+#define PERLIN_OP(name) _mm512_ ## name
+
+static inline __m512 c2me_perlin_xz(float x, float z) {
+    const __m512 gx = _mm512_setr_ps(1,-1,1,-1, 1,-1,1,-1, 0,0,0,0, 1,0,-1,0);
+    const __m512 gz = _mm512_setr_ps(0,0,0,0, 1,1,-1,-1, 1,1,-1,-1, 0,1,0,-1);
+    return gx * _mm512_set1_ps(x) + gz * _mm512_set1_ps(z);
+}
+
+static inline __m512 c2me_perlin_y(__m512 xz, __m512i hashes, __m512 y) {
+    const __m512 gy = _mm512_setr_ps(1,1,-1,-1, 0,0,0,0, 1,-1,1,-1, 1,-1,1,-1);
+    return _mm512_fmadd_ps(_mm512_permutexvar_ps(hashes, gy), y,
+                           _mm512_permutexvar_ps(hashes, xz));
+}
+
+static inline __m512 c2me_perlin_lerp(__m512 t, __m512 a, __m512 b) {
+    return a + t * (b - a);
+}
+
+static inline __m512i c2me_perlin_gather(const uint32_t *table, const uint32_t *indices, uint32_t pz) {
+    __m512i i = _mm512_add_epi32(_mm512_loadu_si512(indices), _mm512_set1_epi32((int)pz));
+    return _mm512_i32gather_epi32(_mm512_and_epi32(i, _mm512_set1_epi32(255)), table, 4);
+}
+
+#else
+typedef __m256 perlin_f32;
+typedef __m256i perlin_i32;
+#define PERLIN_OP(name) _mm256_ ## name
+
+static inline __m256 c2me_perlin_xz(float x, float z) {
+    const __m256 gx = _mm256_setr_ps(1,-1,0,0, 1,-1,1,-1);
+    const __m256 gz = _mm256_setr_ps(0,0,1,-1, 1,1,-1,-1);
+    return gx * _mm256_set1_ps(x) + gz * _mm256_set1_ps(z);
+}
+
+static inline __m256 c2me_perlin_y(__m256 xz, __m256i code, __m256 y) {
+    const __m256 gy = _mm256_cvtepi32_ps(_mm256_srai_epi32(_mm256_slli_epi32(code,24),27));
+    return _mm256_fmadd_ps(gy, y, _mm256_permutevar8x32_ps(xz, code));
+}
+
+static inline __m256 c2me_perlin_lerp(__m256 t, __m256 a, __m256 b) {
+    return a + t * (b - a);
+}
+
+static inline __m256i c2me_perlin_gather(const uint32_t *table, const uint32_t *indices, uint32_t pz) {
+    __m256i i = _mm256_add_epi32(_mm256_loadu_si256((void*)indices), _mm256_set1_epi32((int)pz));
+    __m256i h = _mm256_i32gather_epi32((const int*)table, _mm256_and_si256(i,_mm256_set1_epi32(255)),4);
+    // Encode each of the two hashes as 8 * Y coefficient + horizontal
+    // projection index. The low three bits feed permutevar8x32 directly.
+    const __m256i lut = _mm256_broadcastsi128_si256(_mm_setr_epi8(8,9,-8,-7,4,5,6,7,10,-6,11,-5,8,-6,9,-5));
+    return _mm256_shuffle_epi8(lut,_mm256_and_si256(h,_mm256_set1_epi32(0x0f0f)));
+}
+
+#endif
+
+/* One SIMD block of a column. a..d hold the hashes of the four X/Y edges at z
+ * in their low nibbles, e..h the same edges at z + 1. */
+static inline __attribute__((always_inline)) perlin_f32 c2me_perlin_block(
+    perlin_f32 x0z0, perlin_f32 x1z0, perlin_f32 x0z1, perlin_f32 x1z1,
+    perlin_f32 tx, perlin_f32 tz, perlin_f32 fy, perlin_f32 ty,
+    perlin_i32 a, perlin_i32 b, perlin_i32 c, perlin_i32 d,
+    perlin_i32 e, perlin_i32 f, perlin_i32 g, perlin_i32 h, bool legacy) {
+    const perlin_f32 gy = fy - PERLIN_OP(set1_ps)(1.0f);
+    perlin_f32 x00 = c2me_perlin_lerp(tx, c2me_perlin_y(x0z0, a, fy), c2me_perlin_y(x1z0, b, fy));
+    perlin_f32 x10 = c2me_perlin_lerp(tx, c2me_perlin_y(x0z0, c, gy), c2me_perlin_y(x1z0, d, gy));
+    perlin_f32 x01 = c2me_perlin_lerp(tx, c2me_perlin_y(x0z1, e, fy), c2me_perlin_y(x1z1, f, fy));
+    perlin_f32 x11 = c2me_perlin_lerp(tx, c2me_perlin_y(x0z1, g, gy), c2me_perlin_y(x1z1, h, gy));
+    perlin_f32 value = c2me_perlin_lerp(tz, c2me_perlin_lerp(ty,x00,x10), c2me_perlin_lerp(ty,x01,x11));
+    if (legacy) value += PERLIN_OP(setzero_ps)() * fy;
+    return value;
+}
+
+#if defined(__AVX512VBMI__)
+/* The 256 permutation bytes, looked up 64 at a time without gathers. */
+typedef struct { __m512i quarter[4]; } c2me_perlin_perm;
+
+static inline __attribute__((always_inline)) c2me_perlin_perm c2me_perlin_load_perm(const uint32_t *table) {
+    c2me_perlin_perm perm;
+    for (unsigned n = 0; n < 4; ++n) {
+        const uint32_t *entries = table + 64 * n;
+        __m512i bytes = _mm512_castsi128_si512(_mm512_cvtepi32_epi8(_mm512_loadu_si512(entries)));
+        bytes = _mm512_inserti32x4(bytes, _mm512_cvtepi32_epi8(_mm512_loadu_si512(entries + 16)), 1);
+        bytes = _mm512_inserti32x4(bytes, _mm512_cvtepi32_epi8(_mm512_loadu_si512(entries + 32)), 2);
+        perm.quarter[n] = _mm512_inserti32x4(bytes, _mm512_cvtepi32_epi8(_mm512_loadu_si512(entries + 48)), 3);
+    }
+    return perm;
+}
+
+static inline __attribute__((always_inline)) __m512i c2me_perlin_lookup(const c2me_perlin_perm *perm, __m512i i) {
+    const __m512i low = _mm512_permutex2var_epi8(perm->quarter[0], i, perm->quarter[1]);
+    const __m512i high = _mm512_permutex2var_epi8(perm->quarter[2], i, perm->quarter[3]);
+    return _mm512_mask_blend_epi8(_mm512_movepi8_mask(i), low, high);
+}
+
+/* Byte n of lane j in edges[] is the Z hash index of edge n at Y sample j:
+ * perm[px] + py, perm[px + 1] + py, and the same two at py + 1. */
+static inline __attribute__((always_inline)) void c2me_perlin_column_edges(
+    const c2me_perlin_perm *perm, uint32_t a0, uint32_t a1, const uint32_t *py,
+    uint32_t count, __m512i *edges) {
+    const __m512i first = _mm512_set1_epi32((int)((a0 & 255u) | ((a1 & 255u) << 8) |
+                                                  (((a0 + 1u) & 255u) << 16) | (((a1 + 1u) & 255u) << 24)));
+    for (uint32_t j = 0; j < count; j += 16) {
+        const __mmask16 live = count - j >= 16 ? 0xffff : (__mmask16)((1u << (count - j)) - 1u);
+        const __m512i y = _mm512_mullo_epi32(_mm512_maskz_loadu_epi32(live, py + j), _mm512_set1_epi32(0x01010101));
+        edges[j / 16] = c2me_perlin_lookup(perm, _mm512_add_epi8(y, first));
+    }
+}
+
+static inline __attribute__((always_inline)) void c2me_perlin_column(
+    const c2me_perlin_perm *perm, const __m512i *edges, uint32_t count, uint32_t pz,
+    float fx0, float fx1, float dx, const float *yf0, const float *yd, float fz0,
+    float fz1, float dz, bool legacy, float *out, float outputScale) {
+    const __m512 x0z0 = c2me_perlin_xz(fx0, fz0), x1z0 = c2me_perlin_xz(fx1, fz0);
+    const __m512 x0z1 = c2me_perlin_xz(fx0, fz1), x1z1 = c2me_perlin_xz(fx1, fz1);
+    const __m512 tx = _mm512_set1_ps(dx), tz = _mm512_set1_ps(dz), scale = _mm512_set1_ps(outputScale);
+    const __m512i z0 = _mm512_set1_epi8((char)pz), z1 = _mm512_set1_epi8((char)(pz + 1u));
+    for (uint32_t j = 0; j < count; j += 16) {
+        const __mmask16 live = count - j >= 16 ? 0xffff : (__mmask16)((1u << (count - j)) - 1u);
+        const __m512i near = c2me_perlin_lookup(perm, _mm512_add_epi8(edges[j / 16], z0));
+        const __m512i far = c2me_perlin_lookup(perm, _mm512_add_epi8(edges[j / 16], z1));
+        const __m512 value = c2me_perlin_block(x0z0, x1z0, x0z1, x1z1, tx, tz,
+                _mm512_maskz_loadu_ps(live, yf0 + j), _mm512_maskz_loadu_ps(live, yd + j),
+                near, _mm512_srli_epi32(near, 8), _mm512_srli_epi32(near, 16), _mm512_srli_epi32(near, 24),
+                far, _mm512_srli_epi32(far, 8), _mm512_srli_epi32(far, 16), _mm512_srli_epi32(far, 24), legacy);
+        _mm512_mask_storeu_ps(out + j, live,
+                _mm512_add_ps(_mm512_maskz_loadu_ps(live, out + j), _mm512_mul_ps(scale, value)));
+    }
+}
+
+/* One corner of noise_perlin_dot for sixteen independent samples; hashes in the low nibbles. */
+static inline __attribute__((always_inline)) __m512 c2me_perlin_corner(__m512i hashes, __m512 x, __m512 y, __m512 z) {
+    const __m512i codes = _mm512_setr_epi32(3, 11, 19, 27, 1, 9, 17, 25, 0, 8, 16, 24, 4, 8, 20, 24);
+    const __m512i code = _mm512_permutexvar_epi32(hashes, codes);
+    const __m512 u = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(1)), y, x);
+    const __m512 xz = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(4)), z, x);
+    const __m512 v = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(2)), xz, y);
+    const __m512i su = _mm512_slli_epi32(_mm512_and_si512(code, _mm512_set1_epi32(8)), 28);
+    const __m512i sv = _mm512_slli_epi32(_mm512_and_si512(code, _mm512_set1_epi32(16)), 27);
+    return _mm512_add_ps(_mm512_castsi512_ps(_mm512_xor_si512(_mm512_castps_si512(u), su)),
+                         _mm512_castsi512_ps(_mm512_xor_si512(_mm512_castps_si512(v), sv)));
+}
+
+static inline __attribute__((always_inline)) __m512 c2me_perlin_fade(__m512 v) {
+    const __m512 cube = _mm512_mul_ps(_mm512_mul_ps(v, v), v);
+    const __m512 inner = _mm512_sub_ps(_mm512_mul_ps(v, _mm512_set1_ps(6.0f)), _mm512_set1_ps(15.0f));
+    return _mm512_mul_ps(cube, _mm512_add_ps(_mm512_mul_ps(v, inner), _mm512_set1_ps(10.0f)));
+}
+
+/* Up to 64 samples at unrelated positions, hashed with byte lookups instead of gathers. */
+static inline __attribute__((always_inline)) void c2me_perlin_points(
+    const c2me_perlin_perm *perm, uint32_t n, const int32_t *px, const int32_t *py, const int32_t *pz,
+    const float *fx, const float *fy, const float *fz, const float *fadeY, bool legacy, float *out,
+    float outputScale) {
+    /* Repeats the low byte of each lane four times. */
+    const __m512i spread = _mm512_broadcast_i32x4(_mm_setr_epi8(0, 0, 0, 0, 4, 4, 4, 4, 8, 8, 8, 8, 12, 12, 12, 12));
+    const __m512 one = _mm512_set1_ps(1.0f);
+    for (uint32_t j = 0; j < n; j += 16) {
+        const __mmask16 live = n - j >= 16 ? 0xffff : (__mmask16)((1u << (n - j)) - 1u);
+        const __m512i x = _mm512_shuffle_epi8(_mm512_maskz_loadu_epi32(live, px + j), spread);
+        const __m512i y = _mm512_shuffle_epi8(_mm512_maskz_loadu_epi32(live, py + j), spread);
+        const __m512i z = _mm512_shuffle_epi8(_mm512_maskz_loadu_epi32(live, pz + j), spread);
+        const __m512i a = c2me_perlin_lookup(perm, _mm512_add_epi8(x, _mm512_set1_epi32(0x01000100)));
+        const __m512i q = c2me_perlin_lookup(perm,
+                _mm512_add_epi8(_mm512_add_epi8(a, y), _mm512_set1_epi32(0x01010000)));
+        const __m512i near = c2me_perlin_lookup(perm, _mm512_add_epi8(q, z));
+        const __m512i far = c2me_perlin_lookup(perm,
+                _mm512_add_epi8(_mm512_add_epi8(q, z), _mm512_set1_epi8(1)));
+        const __m512 x0 = _mm512_maskz_loadu_ps(live, fx + j), x1 = _mm512_sub_ps(x0, one);
+        const __m512 y0 = _mm512_maskz_loadu_ps(live, fy + j), y1 = _mm512_sub_ps(y0, one);
+        const __m512 z0 = _mm512_maskz_loadu_ps(live, fz + j), z1 = _mm512_sub_ps(z0, one);
+        const __m512 tx = c2me_perlin_fade(x0), ty = _mm512_maskz_loadu_ps(live, fadeY + j), tz = c2me_perlin_fade(z0);
+        const __m512 x00 = c2me_perlin_lerp(tx, c2me_perlin_corner(near, x0, y0, z0),
+                c2me_perlin_corner(_mm512_srli_epi32(near, 8), x1, y0, z0));
+        const __m512 x10 = c2me_perlin_lerp(tx, c2me_perlin_corner(_mm512_srli_epi32(near, 16), x0, y1, z0),
+                c2me_perlin_corner(_mm512_srli_epi32(near, 24), x1, y1, z0));
+        const __m512 x01 = c2me_perlin_lerp(tx, c2me_perlin_corner(far, x0, y0, z1),
+                c2me_perlin_corner(_mm512_srli_epi32(far, 8), x1, y0, z1));
+        const __m512 x11 = c2me_perlin_lerp(tx, c2me_perlin_corner(_mm512_srli_epi32(far, 16), x0, y1, z1),
+                c2me_perlin_corner(_mm512_srli_epi32(far, 24), x1, y1, z1));
+        __m512 value = c2me_perlin_lerp(tz, c2me_perlin_lerp(ty, x00, x10), c2me_perlin_lerp(ty, x01, x11));
+        if (legacy) value = _mm512_add_ps(value, _mm512_mul_ps(_mm512_setzero_ps(), y0));
+        _mm512_mask_storeu_ps(out + j, live,
+                _mm512_add_ps(_mm512_maskz_loadu_ps(live, out + j), _mm512_mul_ps(value, _mm512_set1_ps(outputScale))));
+    }
+}
+#else
+static inline __attribute__((always_inline)) void c2me_perlin_column49(
+    const uint32_t *table, const uint32_t *q00, const uint32_t *q10,
+    const uint32_t *q01, const uint32_t *q11, uint32_t pz, float fx0, float fx1,
+    float dx, const float *yf0, const float *yd, float fz0, float fz1,
+    float dz, bool legacy, float *out, float outputScale) {
+    const perlin_f32 x0z0 = c2me_perlin_xz(fx0, fz0), x1z0 = c2me_perlin_xz(fx1, fz0);
+    const perlin_f32 x0z1 = c2me_perlin_xz(fx0, fz1), x1z1 = c2me_perlin_xz(fx1, fz1);
+    const perlin_f32 tx = PERLIN_OP(set1_ps)(dx), tz = PERLIN_OP(set1_ps)(dz);
+    for (unsigned j = 0; j < 48; j += NOISEOPT_FLOAT_LANES) {
+        perlin_i32 a = c2me_perlin_gather(table, q00 + j, pz);
+        perlin_i32 b = c2me_perlin_gather(table, q10 + j, pz);
+        perlin_i32 c = c2me_perlin_gather(table, q01 + j, pz);
+        perlin_i32 d = c2me_perlin_gather(table, q11 + j, pz);
+        perlin_f32 value = c2me_perlin_block(x0z0, x1z0, x0z1, x1z1, tx, tz,
+                PERLIN_OP(loadu_ps)(yf0 + j), PERLIN_OP(loadu_ps)(yd + j), a, b, c, d,
+                PERLIN_OP(srli_epi32)(a,8), PERLIN_OP(srli_epi32)(b,8),
+                PERLIN_OP(srli_epi32)(c,8), PERLIN_OP(srli_epi32)(d,8), legacy);
+        PERLIN_OP(storeu_ps)(out+j, PERLIN_OP(loadu_ps)(out+j) + PERLIN_OP(set1_ps)(outputScale) * value);
+    }
+    NOISE_PERLIN_AREA_Y_STEP(48);
+}
+#endif
+#undef PERLIN_OP
+#endif
+
 static inline __attribute__((flatten, hot, noinline,
     min_vector_width(NOISEOPT_FLOAT_LANES * 32))) void
 noise_perlin_area_unshifted_direct(const uint32_t *restrict table,
@@ -906,6 +1151,58 @@ noise_perlin_area_unshifted_direct(const uint32_t *restrict table,
     __attribute__((aligned(64))) uint32_t zp[__MATH_PERLIN_MAX_Z];
     __attribute__((aligned(64))) float zf0[__MATH_PERLIN_MAX_Z],
             zf1[__MATH_PERLIN_MAX_Z], zd[__MATH_PERLIN_MAX_Z];
+#if defined(__AVX512VBMI__)
+    if (region.sizeY <= __MATH_PERLIN_MAX_Y && region.sizeZ <= __MATH_PERLIN_MAX_Z) {
+        const c2me_perlin_perm perm = c2me_perlin_load_perm(table);
+        for (uint32_t j = 0; j < region.sizeY; ++j) {
+            const double y = (double) (region.minBlockY + (int32_t) j * (int32_t) region.stepBlockY) * scaleY;
+            const double yy = math_octave_maintainPrecision(y) + originY;
+            const double fl = floor(yy), rel = yy - fl;
+            const double fy = legacy ? floor(((y >= 0.0 && y < rel) ? y : rel) / yScale + 1.0E-7) * yScale : 0.0;
+            py[j] = (uint32_t) (int32_t) fl & 255u;
+            yf0[j] = (float) (rel - fy);
+            yd[j] = math_perlinFade((float) rel);
+        }
+        for (uint32_t j = 0; j < region.sizeZ; ++j) {
+            const double zz = math_octave_maintainPrecision(
+                    (double) (region.minBlockZ + (int32_t) j * (int32_t) region.stepBlockZ) * scaleXz) + originZ;
+            const double fl = floor(zz);
+            zp[j] = (uint32_t) (int32_t) fl;
+            zf0[j] = (float) (zz - fl);
+        }
+        __attribute__((aligned(64))) int32_t bx[64], by[64], bz[64];
+        __attribute__((aligned(64))) float bfx[64], bfy[64], bfz[64], bfade[64];
+        uint32_t n = 0;
+        float *out = output;
+        for (uint32_t ix = 0; ix < region.sizeX; ++ix) {
+            const double xx = math_octave_maintainPrecision(
+                    (double) (region.minBlockX + (int32_t) ix * (int32_t) region.stepBlockX) * scaleXz) + originX;
+            const double fl = floor(xx);
+            const int32_t px = (int32_t) fl;
+            const float fx0 = (float) (xx - fl);
+            for (uint32_t iz = 0; iz < region.sizeZ; ++iz) {
+                for (uint32_t iy = 0; iy < region.sizeY; ++iy) {
+                    bx[n] = px;
+                    by[n] = (int32_t) py[iy];
+                    bz[n] = (int32_t) zp[iz];
+                    bfx[n] = fx0;
+                    bfy[n] = yf0[iy];
+                    bfz[n] = zf0[iz];
+                    bfade[n] = yd[iy];
+                    if (++n == 64u) {
+                        c2me_perlin_points(&perm, n, bx, by, bz, bfx, bfy, bfz, bfade, legacy, out, outputScale);
+                        out += n;
+                        n = 0;
+                    }
+                }
+            }
+        }
+        if (n != 0) {
+            c2me_perlin_points(&perm, n, bx, by, bz, bfx, bfy, bfz, bfade, legacy, out, outputScale);
+        }
+        return;
+    }
+#endif
     for (uint32_t yBase = 0; yBase < region.sizeY;) {
         const uint32_t count =
                 min(region.sizeY - yBase, (uint32_t)__MATH_PERLIN_MAX_Y);
@@ -1034,6 +1331,13 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
         if (cached) {
             noise_perlin_build_pairs(table, pairs);
         }
+#if defined(__AVX512VBMI__)
+        const bool wide = !cached && count >= 16u;
+        c2me_perlin_perm perm;
+        if (wide) {
+            perm = c2me_perlin_load_perm(table);
+        }
+#endif
         for (uint32_t zBase = 0; zBase < region.sizeZ;) {
             const uint32_t zCount =
                     min(region.sizeZ - zBase, (uint32_t)__MATH_PERLIN_MAX_Z);
@@ -1050,6 +1354,13 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
                 zf1[j] = zf0[j] - 1.0f;
                 zd[j] = math_perlinFade(zf0[j]);
             }
+#if defined(__AVX512VBMI__)
+            /* Endpoints keep the scalar kernel, for signed zeros. */
+            bool zInside = true;
+            for (uint32_t j = 0; j < zCount; ++j) {
+                zInside &= zf0[j] > 0 && zf0[j] < 1;
+            }
+#endif
             for (uint32_t ix = 0; ix < region.sizeX; ++ix) {
                 const int32_t block =
                         region.minBlockX + (int32_t) ix * (int32_t) region.stepBlockX;
@@ -1061,7 +1372,15 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
                         dx = math_perlinFade(fx0);
                 const uint32_t aa = noise_perlin_fused(table, px);
                 const uint32_t a0 = aa, a1 = aa >> 8;
-                const uint32_t qCount = cached ? runs : count;
+                uint32_t qCount = cached ? runs : count;
+#if defined(__AVX512VBMI__)
+                __m512i edges[__MATH_PERLIN_MAX_Y / 16];
+                const bool columns = wide && zInside && fx0 > 0 && fx0 < 1;
+                if (columns) {
+                    c2me_perlin_column_edges(&perm, a0, a1, py, count, edges);
+                    qCount = 0;
+                }
+#endif
 #pragma clang loop vectorize(enable)
                 for (uint32_t j = 0; j < qCount; ++j) {
                     const uint32_t y = py[cached ? run_begin[j] : j];
@@ -1078,13 +1397,30 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
                     float *restrict out =
                             output +
                             ((size_t) ix * region.sizeZ + (zBase + iz)) * region.sizeY + yBase;
+#if defined(__AVX512VBMI__)
+                    if (columns) {
+                        c2me_perlin_column(&perm, edges, count, pz, fx0, fx1, dx, yf0, yd,
+                                           fz0, fz1, dz, legacy, out, outputScale);
+                        continue;
+                    }
+#elif defined(__AVX2__) && defined(__FMA__)
+                    if (!cached && count == 49 && fx0 > 0 && fx0 < 1 && fz0 > 0 && fz0 < 1) {
+                        c2me_perlin_column49(table, q00, q10, q01, q11, pz, fx0, fx1, dx, yf0, yd,
+                                             fz0, fz1, dz, legacy, out, outputScale);
+                        continue;
+                    }
+#endif
                     if (cached) {
                         __attribute__((aligned(64))) float ca[8], cb[8], cc[8];
                         for (uint32_t r = 0; r < runs; ++r) {
                             noise_perlin_cell_prepare(pairs, q00[r], q10[r], q01[r], q11[r],
                                                       pz, fx0, fx1, fz0, fz1, ca, cb, cc);
                             const uint32_t begin = run_begin[r], end = run_end[r];
+#if defined(__AVX512F__)
+#pragma clang loop vectorize_width(NOISEOPT_FLOAT_LANES) vectorize_predicate(enable) interleave_count(1)
+#else
 #pragma clang loop vectorize_width(NOISEOPT_FLOAT_LANES) interleave_count(1)
+#endif
                             for (uint32_t j = begin; j < end; ++j) {
                                 out[j] += noise_perlin_cell_corners(ca, cb, cc, dx, yf0[j],
                                                                     yd[j], dz) *
@@ -1169,6 +1505,9 @@ noise_perlin_area_shifted_xyz(const uint32_t *restrict table, double originX,
     __builtin_assume_dereferenceable(shiftZ, sizeof(double));
 
     const uint32_t size = region.sizeX * region.sizeY * region.sizeZ;
+#if defined(__AVX512VBMI__)
+    const c2me_perlin_perm perm = c2me_perlin_load_perm(table);
+#endif
     coord_iter_t it = math_coord_iter_begin(region);
     __attribute__((aligned(64))) int32_t xs[64], ys[64], zs[64];
     __attribute__((aligned(64))) int32_t pxa[64], pya[64], pza[64];
@@ -1198,6 +1537,9 @@ noise_perlin_area_shifted_xyz(const uint32_t *restrict table, double originX,
             fz0a[j] = (float) (zz - flz);
             dya[j] = math_perlinFade((float) rely);
         }
+#if defined(__AVX512VBMI__)
+        c2me_perlin_points(&perm, n, pxa, pya, pza, fx0a, fy0a, fz0a, dya, legacy, output + i, outputScale);
+#else
         // vectorization factor is pinned because clang is weird
 #pragma clang loop vectorize_width(NOISEOPT_FLOAT_LANES) interleave_count(1)
         for (uint32_t j = 0; j < n; ++j) {
@@ -1217,6 +1559,7 @@ noise_perlin_area_shifted_xyz(const uint32_t *restrict table, double originX,
                 output[i + j] += v * outputScale;
             }
         }
+#endif
         i += n;
     }
 }
@@ -1281,6 +1624,9 @@ noise_perlin_area_shifted_xz(const uint32_t *restrict table, double originX,
     __builtin_assume_dereferenceable(shiftZ, sizeof(double));
 
     const uint32_t size = region.sizeX * region.sizeY * region.sizeZ;
+#if defined(__AVX512VBMI__)
+    const c2me_perlin_perm perm = c2me_perlin_load_perm(table);
+#endif
     coord_iter_t it = math_coord_iter_begin(region);
     __attribute__((aligned(64))) int32_t xs[64], ys[64], zs[64];
     __attribute__((aligned(64))) int32_t pxa[64], pya[64], pza[64];
@@ -1310,6 +1656,9 @@ noise_perlin_area_shifted_xz(const uint32_t *restrict table, double originX,
             fz0a[j] = (float) (zz - flz);
             dya[j] = math_perlinFade((float) rely);
         }
+#if defined(__AVX512VBMI__)
+        c2me_perlin_points(&perm, n, pxa, pya, pza, fx0a, fy0a, fz0a, dya, legacy, output + i, outputScale);
+#else
         // vectorization factor is pinned because clang is weird
 #pragma clang loop vectorize_width(NOISEOPT_FLOAT_LANES) interleave_count(1)
         for (uint32_t j = 0; j < n; ++j) {
@@ -1329,6 +1678,7 @@ noise_perlin_area_shifted_xz(const uint32_t *restrict table, double originX,
                 output[i + j] += v * outputScale;
             }
         }
+#endif
         i += n;
     }
 }
