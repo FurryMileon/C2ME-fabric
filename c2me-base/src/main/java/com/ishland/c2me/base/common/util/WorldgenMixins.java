@@ -340,6 +340,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.base.mixin.access.IChunkSection",
                  "com.ishland.c2me.base.mixin.access.IServerLightingProvider",
                  "com.ishland.c2me.threading.lighting.mixin.MixinServerLightingProvider",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinLevelPrioritizedQueue",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerLightingProvider" -> true;
             default -> false;
         };

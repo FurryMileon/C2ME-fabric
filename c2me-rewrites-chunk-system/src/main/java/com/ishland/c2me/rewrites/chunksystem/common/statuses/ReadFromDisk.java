@@ -35,6 +35,7 @@ import com.ishland.c2me.base.mixin.access.IWorldChunk;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkLoadingContext;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkState;
 import com.ishland.c2me.rewrites.chunksystem.common.Config;
+import com.ishland.c2me.rewrites.chunksystem.common.LightWork;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkStatus;
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.AsyncSerializationUtil;
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.BlendingInfoUtil;
@@ -281,7 +282,8 @@ public class ReadFromDisk extends NewChunkStatus {
     }
 
     protected CompletionStage<?> syncWithLightEngine(ChunkLoadingContext context) {
-        return ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider().enqueue(
+        return LightWork.barrier(
+                ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider(),
                 context.holder().getKey().x(),
                 context.holder().getKey().z()
         );
