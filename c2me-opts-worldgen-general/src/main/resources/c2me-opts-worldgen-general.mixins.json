@@ -23,6 +23,7 @@
     "palette.PaletteProviderAccess",
     "palette.MixinSavedTagHolder",
     "palette.MixinSerializedChunk",
+    "ridges.MixinRangeChoice",
     "cave.MixinPerlinStack",
     "shift.MixinShiftedXyzSampler",
     "shift.MixinShiftedXzSampler",
