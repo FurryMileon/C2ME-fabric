@@ -24,6 +24,7 @@
     "palette.MixinSavedTagHolder",
     "palette.MixinSerializedChunk",
     "ridges.MixinRangeChoice",
+    "cave.MixinCappedMaximum",
     "cave.MixinPerlinStack",
     "shift.MixinShiftedXyzSampler",
     "shift.MixinShiftedXzSampler",
