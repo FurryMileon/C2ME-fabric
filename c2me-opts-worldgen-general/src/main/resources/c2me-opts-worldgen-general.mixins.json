@@ -12,6 +12,7 @@
     "random_instances.MixinVerticalGradientCondition",
     "density.MixinDensityVolume",
     "density.MixinRangeChoiceSampler",
+    "density.MixinUpscaleSampler",
     "fiddle.MixinCachedChunkBiomeResolver",
     "fiddle.ChunkBiomeSupplierAccess",
     "fiddle.MixinChunkGenerating",

@@ -303,6 +303,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryColumn",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.ColumnStates",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.density.MixinUpscaleSampler",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.BitSetShapeAccess",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinTreeFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinStructureTemplate",
