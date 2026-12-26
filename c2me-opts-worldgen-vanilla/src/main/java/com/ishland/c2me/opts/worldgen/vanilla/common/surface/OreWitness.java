@@ -35,6 +35,10 @@ public final class OreWitness implements BlockStateRule {
         SampleBuffer c2me$buffer();
     }
 
+    public interface Compact {
+        OreWitness c2me$witness(BlockStateRule original);
+    }
+
     private final MaterialRuleContext context;
     private final SamplingRegion volume;
     private final BlockStateRule original;
@@ -44,6 +48,10 @@ public final class OreWitness implements BlockStateRule {
     private final int words;
 
     public static BlockStateRule link(MaterialRuleContext context, Grid grid, BlockStateRule original) {
+        if (grid instanceof Compact compact) {
+            OreWitness witness = compact.c2me$witness(original);
+            if (witness != null) return witness;
+        }
         SamplingRegion volume = grid.c2me$volume();
         SampleBuffer buffer = grid.c2me$buffer();
         if (volume == null || buffer == null || volume.stepBlockX() != 1 || volume.stepBlockZ() != 1
@@ -51,6 +59,14 @@ public final class OreWitness implements BlockStateRule {
                 || (buffer.getClass() != SampleBuffer.class && buffer.getClass() != PooledSampleBuffer.class)
                 || volume.getVolume() != buffer.count() || volume.getVolume() > 1 << 20) return original;
         return new OreWitness(context, volume, buffer.getElems(), original);
+    }
+
+    public OreWitness(MaterialRuleContext context, SamplingRegion volume, long[] candidates, BlockStateRule original) {
+        this.context = context;
+        this.volume = volume;
+        this.original = original;
+        this.words = 2;
+        this.live = candidates.length == 0 ? null : candidates;
     }
 
     private OreWitness(MaterialRuleContext context, SamplingRegion volume, float[] values, BlockStateRule original) {

@@ -18,6 +18,8 @@
     "surface.MixinVerticalGradientCondition",
     "surface.MixinWaterCondition",
     "sculk.MixinWorldgenSpread",
+    "veins.MixinVeinCache",
+    "veins.MixinVeinPrefill",
     "structure_weight_sampler.BeardContributions",
     "structure_weight_sampler.MixinBeardifier",
     "aquifer.column.MixinAquifer",
