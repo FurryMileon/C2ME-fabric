@@ -41,6 +41,7 @@
     "snow.OffsetPredicateAccess",
     "snow.SturdyAccess",
     "lichen.MixinMultifaceGrowthFeature",
+    "dungeon.MixinDungeonFeature",
     "crown.BitSetShapeAccess",
     "crown.MixinStructureTemplate",
     "crown.MixinTreeFeature",
