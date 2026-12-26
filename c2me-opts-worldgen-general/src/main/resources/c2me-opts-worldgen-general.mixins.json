@@ -11,6 +11,9 @@
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
     "random_instances.MixinVerticalGradientCondition",
     "density.MixinDensityVolume",
+    "density.MixinRangeChoiceSampler",
+    "columns.MixinClampedSampler",
+    "columns.MixinColumnRange",
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
     "placement.MixinPlacedFeature"
