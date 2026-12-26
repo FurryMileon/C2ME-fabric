@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.ore;
 
+import com.ishland.c2me.base.common.util.ContentVersion;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
@@ -40,6 +41,7 @@ import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.IdListPalette;
 import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.chunk.light.ChunkLightProvider;
 import net.minecraft.world.gen.feature.util.BlockReplacement;
 
 import java.util.List;
@@ -87,26 +89,28 @@ final class RockSpans {
         int start = -1;
         BlockState last = null;
         boolean matches = false, sameCounts = false;
+        boolean changesLight = false; // whether some state filled over lights differently from the output
         for (int y = from; y <= to; y++) {
             BlockState state = section.getBlockState(x, y, z);
             if (state != last) {
                 // A custom block or state can intercept the tag lookup. Commit prior writes before asking it.
                 boolean pure = plainTag(state);
                 if (!pure && start >= 0) {
-                    fill(blocks, x, start, z, y - 1, output);
+                    fill(blocks, x, start, z, y - 1, output, changesLight);
                     start = -1;
                     placed = true;
                 }
                 last = pure ? state : null;
                 matches = state.isIn(BlockTags.BASE_STONE_OVERWORLD);
                 sameCounts = pure && matches && countsAsRock(state);
+                if (sameCounts) changesLight |= ChunkLightProvider.needsLightUpdate(state, output);
             }
             if (sameCounts) {
                 if (start < 0) start = y;
                 continue;
             }
             if (start >= 0) {
-                fill(blocks, x, start, z, y - 1, output);
+                fill(blocks, x, start, z, y - 1, output, changesLight);
                 start = -1;
                 placed = true;
             }
@@ -116,13 +120,16 @@ final class RockSpans {
             }
         }
         if (start >= 0) {
-            fill(blocks, x, start, z, to, output);
+            fill(blocks, x, start, z, to, output, changesLight);
             placed = true;
         }
         return placed;
     }
 
-    private static void fill(PalettedContainer<BlockState> blocks, int x, int from, int z, int to, BlockState output) {
+    // The states filled over are known here: the container need not read them again to count the write.
+    private static void fill(PalettedContainer<BlockState> blocks, int x, int from, int z, int to, BlockState output,
+                             boolean changesLight) {
+        if (!changesLight && (Object) blocks instanceof ContentVersion counted) counted.c2me$expectHarmlessFill();
         blocks.fillUnsafe(x, from, z, x, to, z, output);
     }
 

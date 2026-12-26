@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain;
 
+import com.ishland.c2me.base.common.util.ContentVersion;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
 import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.FillableSection;
@@ -62,10 +63,14 @@ public abstract class MixinChunkSection implements FillableSection {
         int size = palette.getSize();
         int index = 0;
         while (index < size && palette.get(index) != state) index++;
+        // The palette and the words are written past the container's own methods, which count writes.
+        ContentVersion version = (Object) this.blockStateContainer instanceof ContentVersion counted ? counted : null;
+        if (version != null) version.c2me$beginWrite();
         if (index == size) {
             // Appends, or reports a full palette. The entry is the one setBlockState would add, at its place.
             index = palette.index(state, (bits, added) -> -1);
             if (index < 0) {
+                if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
                 return false;
             }
         }
@@ -80,10 +85,12 @@ public abstract class MixinChunkSection implements FillableSection {
             long old = words[word];
             if ((old & mask) != 0L) {
                 while ((word -= 16) >= first) words[word] &= ~mask;
+                if (version != null) version.c2me$endWrite(ContentVersion.EVERYWHERE);
                 return false;
             }
             words[word] = old | nibble;
         }
+        if (version != null) version.c2me$endWrite(ContentVersion.EVERYWHERE);
 
         if (!air) {
             int blocks = top - bottom + 1;
