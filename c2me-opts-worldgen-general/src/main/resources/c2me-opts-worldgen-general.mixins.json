@@ -2,11 +2,12 @@
   "parent": "c2me.mixins.json",
   "required": true,
   "package": "com.ishland.c2me.opts.worldgen.general.mixin",
-  "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
+  "plugin": "com.ishland.c2me.opts.worldgen.general.MixinPlugin",
   "mixins": [
     "df.MixinSamplerCache",
     "random_instances.MixinAtomicSimpleRandomFactory",
     "random_instances.MixinRedirectAtomicSimpleRandom",
-    "random_instances.MixinRedirectAtomicSimpleRandomStatic"
+    "random_instances.MixinRedirectAtomicSimpleRandomStatic",
+    "temperature.MixinBiomeTemperature"
   ]
 }
