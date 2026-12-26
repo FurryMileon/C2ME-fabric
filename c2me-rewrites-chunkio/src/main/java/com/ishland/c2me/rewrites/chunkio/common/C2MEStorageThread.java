@@ -23,7 +23,6 @@ package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.ibm.asyncutil.util.Either;
 import com.ishland.c2me.base.common.GlobalExecutors;
-import com.ishland.c2me.base.common.structs.RawByteArrayOutputStream;
 import com.ishland.c2me.base.common.util.SneakyThrow;
 import com.ishland.c2me.base.mixin.access.IRegionBasedStorage;
 import com.ishland.c2me.base.mixin.access.IRegionFile;
@@ -45,9 +44,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Queue;
@@ -419,34 +416,17 @@ public class C2MEStorageThread extends Thread {
                 ChunkCompressionFormat finalCompressionFormat = compressionFormat;
                 final CompletableFuture<Void> future = CompletableFuture.supplyAsync(() -> {
                     try {
-                        final RawByteArrayOutputStream out = new RawByteArrayOutputStream(8096);
-                        // TODO [VanillaCopy] RegionFile.ChunkBuffer
-                        out.write(0);
-                        out.write(0);
-                        out.write(0);
-                        out.write(0);
-                        out.write(finalCompressionFormat.getId());
-                        try (DataOutputStream dataOutputStream = new DataOutputStream(finalCompressionFormat.wrap(out))) {
-                            if (nbt.left().isPresent()) {
-                                NbtIo.writeCompound(nbt.left().get(), dataOutputStream);
-                            } else {
-                                dataOutputStream.write(nbt.right().get());
-                            }
-                        }
-                        return out;
+                        return RegionRecord.encode(finalCompressionFormat, nbt);
                     } catch (Throwable t) {
                         SneakyThrow.sneaky(t);
                         return null; // Unreachable anyway
                     }
-                }, GlobalExecutors.prioritizedScheduler.executor(16)).thenAcceptAsync(bytes -> { // still use priority 16 for writes
+                }, GlobalExecutors.prioritizedScheduler.executor(16)).thenAcceptAsync(record -> { // still use priority 16 for writes
                     if (this.cache.remove(pos, nbtFuture)) { // only write if match to avoid overwrites
                         try {
                             final ChunkPos pos1 = ChunkPos.fromLong(pos);
                             final RegionFile regionFile = Objects.requireNonNull(((IRegionBasedStorage) this.storage).invokeGetRegionFile(pos1, true));
-                            ByteBuffer byteBuffer = bytes.asByteBuffer();
-                            // TODO [VanillaCopy] RegionFile.ChunkBuffer
-                            byteBuffer.putInt(0, bytes.size() - 5 + 1);
-                            ((IRegionFile) regionFile).invokeWriteChunk(pos1, byteBuffer);
+                            ((IRegionFile) regionFile).invokeWriteChunk(pos1, record);
                         } catch (Throwable t) {
                             SneakyThrow.sneaky(t);
                         }
