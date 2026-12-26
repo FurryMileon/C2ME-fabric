@@ -22,6 +22,7 @@
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column;
 
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import net.minecraft.util.math.ChunkPos;
@@ -29,6 +30,7 @@ import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.gen.chunk.AquiferSampler;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
+import net.minecraft.world.gen.sampler.Sampler;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,8 +38,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = AquiferSampler.Impl.class, priority = 1000)
-public abstract class MixinAquifer implements ColumnAir {
+public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
     @Shadow @Final private Long2IntMap surfaceLevelCache;
+    @Shadow @Final private Sampler.Contextual surfaceLevel;
     @Shadow @Final private static int[][] CHUNK_POS_OFFSETS;
     @Unique private static final boolean c2me$hasNeighbors = c2me$containsNeighborhood();
     @Unique private int c2me$airFromY = Integer.MAX_VALUE;
@@ -76,4 +79,6 @@ public abstract class MixinAquifer implements ColumnAir {
     }
 
     @Override public int c2me$columnAirFromY() { return c2me$airFromY; }
+
+    @Override public boolean c2me$positionOnly() { return surfaceLevel.sampler() instanceof SurfacePages; }
 }

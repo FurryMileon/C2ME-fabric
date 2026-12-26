@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer;
 
 import com.ishland.c2me.base.common.theinterface.INativeAquiferColumn;
 import com.ishland.c2me.opts.worldgen.general.common.random_instances.RandomUtils;
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -432,18 +433,23 @@ public abstract class MixinAquiferSamplerImpl {
      */
     @Overwrite
     private int getFluidBlockY(int blockX, int blockY, int blockZ, AquiferSampler.FluidLevel defaultFluidLevel, int surfaceHeightEstimate, boolean bl) {
-        double d;
-        double e;
-        if (this.exclusion.sample(blockX, blockY, blockZ) > (double)0.0F) {
-            d = -1.0;
-            e = -1.0;
-        } else {
+        // Exclusion can only dry a center, and floodedness is much the cheaper of the two to sample. Sampling it
+        // first is only safe when neither depends on anything but the position.
+        boolean floodednessFirst = (Object) this instanceof ColumnAir.Positional positional && positional.c2me$positionOnly();
+        boolean excluded = !floodednessFirst && this.exclusion.sample(blockX, blockY, blockZ) > (double)0.0F;
+        double d = -1.0;
+        double e = -1.0;
+        if (!excluded) {
             int i = this.adjustEstimatedHighestSurfaceLevel(surfaceHeightEstimate) - blockY;
             double f = bl ? MathHelper.clampedLerp((double) i / 64.0, 1.0, 0.0) : 0.0; // inline
             double g = Math.clamp(this.fluidLevelFloodednessNoise.sample(blockX, blockY, blockZ), -1.0, 1.0);
             double delta = (f - 1.0) / (0.0 - 1.0);
             d = g - (-0.8 + delta * (0.4 - (-0.8))); // inline
             e = g - (-0.3 + delta * (0.8 - (-0.3))); // inline
+            if (floodednessFirst && (d > 0.0 || e > 0.0) && this.exclusion.sample(blockX, blockY, blockZ) > (double)0.0F) {
+                d = -1.0;
+                e = -1.0;
+            }
         }
 
         int i;

@@ -40,6 +40,11 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 public interface ColumnAir {
     int c2me$columnAirFromY();
 
+    interface Positional {
+        /** Every aquifer sampler is a vanilla function of the position, without blending. */
+        boolean c2me$positionOnly();
+    }
+
     // Of the noise sampler only the height search is replaced, and the densities it reads are the same either way.
     // Of the generator only the fluid picker it creates is relied on.
     boolean SUPPORTED = compatible(AquiferSampler.Impl.class)
