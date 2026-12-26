@@ -119,4 +119,9 @@ accessible    method    net/minecraft/world/chunk/light/SkyLightStorage    getTo
 accessible    field    net/minecraft/world/chunk/PalettedContainer    data    Lnet/minecraft/world/chunk/PalettedContainer$Data;
 accessible    field    net/minecraft/world/Heightmap    blockPredicate    Ljava/util/function/Predicate;
 accessible    method    net/minecraft/world/Heightmap    set    (III)V
+accessible    method    net/minecraft/world/chunk/light/LightStorage    notifyChanges    ()V
+accessible    method    net/minecraft/world/chunk/light/LightStorage    updateLight    (Lnet/minecraft/world/chunk/light/ChunkLightProvider;)V
+accessible    class    net/minecraft/world/chunk/light/BlockLightStorage$Data
 accessible class net/minecraft/world/chunk/light/ChunkLightProvider$PackedInfo
+accessible    field    net/minecraft/world/chunk/light/LightingProvider    blockLightProvider    Lnet/minecraft/world/chunk/light/ChunkLightProvider;
+accessible    field    net/minecraft/world/chunk/light/LightingProvider    skyLightProvider    Lnet/minecraft/world/chunk/light/ChunkLightProvider;

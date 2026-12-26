@@ -8,8 +8,10 @@
     "MixinThreadedAnvilChunkStorage",
     "scalablelux.MixinSchedulingUtil",
     "vanilla_engine.MixinChunkLightProvider",
+    "vanilla_engine.MixinSplitServerLighting",
     "vanilla_engine.MixinChunkLightSources",
     "vanilla_engine.MixinChunkSkyLight",
-    "vanilla_engine.MixinChunkSkyLightProvider"
+    "vanilla_engine.MixinChunkSkyLightProvider",
+    "vanilla_engine.MixinDeferBlockLight"
   ]
 }

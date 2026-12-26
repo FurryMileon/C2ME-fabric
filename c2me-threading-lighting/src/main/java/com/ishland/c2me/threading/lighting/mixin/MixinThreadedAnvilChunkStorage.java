@@ -22,10 +22,13 @@
 package com.ishland.c2me.threading.lighting.mixin;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import com.ishland.c2me.threading.lighting.SplitLightingProvider;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.world.ChunkTaskScheduler;
 import net.minecraft.server.world.ServerChunkLoadingManager;
+import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.thread.SimpleConsecutiveExecutor;
 import net.minecraft.util.thread.TaskExecutor;
@@ -33,9 +36,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.io.IOException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -48,6 +50,9 @@ public class MixinThreadedAnvilChunkStorage {
     @Shadow
     @Final
     private ServerWorld world;
+    @Shadow
+    @Final
+    private ServerLightingProvider lightingProvider;
     private ExecutorService lightThread = null;
 
     @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Ljava/util/concurrent/Executor;Ljava/lang/String;)Lnet/minecraft/util/thread/SimpleConsecutiveExecutor;"))
@@ -68,9 +73,14 @@ public class MixinThreadedAnvilChunkStorage {
         return original.call(arg, lightThread);
     }
 
-    @Inject(method = "close", at = @At("TAIL"))
-    private void afterClose(CallbackInfo info) {
-        lightThread.shutdown();
+    @WrapMethod(method = "close")
+    private void c2me$stopLightThreads(Operation<Void> original) throws IOException {
+        try {
+            original.call();
+        } finally {
+            lightThread.shutdown();
+            if (this.lightingProvider instanceof SplitLightingProvider split) split.c2me$closeSplit();
+        }
     }
 
 }
