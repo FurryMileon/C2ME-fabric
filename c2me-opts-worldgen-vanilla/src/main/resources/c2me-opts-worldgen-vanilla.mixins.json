@@ -45,6 +45,8 @@
     "crown.BitSetShapeAccess",
     "crown.MixinStructureTemplate",
     "crown.MixinTreeFeature",
+    "disk.DiskTargetAccess",
+    "disk.MixinDiskFeature",
     "ore.MixinOreFeature",
     "ore.MixinHeightmapPeak",
     "carver.CarverRandomAccess",
