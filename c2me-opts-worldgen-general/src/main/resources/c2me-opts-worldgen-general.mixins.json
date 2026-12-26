@@ -18,6 +18,7 @@
     "palette.MixinArrayPalette",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
+    "region.MixinHeightmap",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]

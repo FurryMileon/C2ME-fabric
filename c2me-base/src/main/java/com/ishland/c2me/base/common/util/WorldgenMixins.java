@@ -302,6 +302,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
                  "com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinRedirectAtomicSimpleRandom",
                  "net.fabricmc.fabric.mixin.event.lifecycle.ChunkStatusTasksMixin",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.region.MixinHeightmap",
                  "com.ishland.c2me.base.mixin.access.IWorldChunk",
                  "com.ishland.c2me.notickvd.mixin.MixinWorldChunk",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinWorldChunk",

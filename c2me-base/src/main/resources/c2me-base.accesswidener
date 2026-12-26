@@ -105,3 +105,6 @@ accessible    field    net/minecraft/world/storage/StorageIoWorker$Result       
 accessible    field    net/minecraft/world/storage/StorageIoWorker$Result                   future              Ljava/util/concurrent/CompletableFuture;
 accessible    field     net/minecraft/world/gen/chunk/AquiferSampler$FluidLevel             y                   I
 accessible    field     net/minecraft/world/gen/chunk/AquiferSampler$FluidLevel             state               Lnet/minecraft/block/BlockState;
+accessible    field    net/minecraft/world/chunk/PalettedContainer    data    Lnet/minecraft/world/chunk/PalettedContainer$Data;
+accessible    field    net/minecraft/world/Heightmap    blockPredicate    Ljava/util/function/Predicate;
+accessible    method    net/minecraft/world/Heightmap    set    (III)V
