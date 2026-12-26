@@ -1,0 +1,347 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * This file is a part of Concurrent Chunk Management Engine,
+ * a mod designed to improve the chunk performance of Minecraft.
+ *
+ * Copyright (c) 2021-2026 ishland
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation, version 3 only.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.ishland.c2me.base.common.util;
+
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+
+/**
+ * Eligibility check for paths that replace several vanilla calls with a single read.
+ * <p>
+ * What mixins did is taken from {@link MixinObserver}; other bytecode transformers and foreign writes to fields
+ * are not noticed.
+ * <p>
+ * A path names the classes it takes over from and, where it does not take over the whole class, the methods
+ * whose behaviour it replaces or skips. Methods are written with the names of the sources; the build translates
+ * them and fails on a name the class does not have, so they have to be literals at the call. Calls between
+ * vanilla methods are not followed: a change to a helper only counts if the helper is named.
+ */
+public final class WorldgenMixins {
+    private static final String EVERYTHING = "*";
+    private static final Logger LOGGER = LoggerFactory.getLogger("C2ME Worldgen");
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
+    private static final String NAMES = "c2me-worldgen-names.tsv";
+
+    // Mixin name -> the names of the methods that run its code, and of those whose own body it changes.
+    private record Changes(Map<String, Set<String>> methods, Map<String, Set<String>> bodies) {}
+
+    private static final ClassValue<Changes> CHANGES = new ClassValue<>() {
+        @Override
+        protected Changes computeValue(Class<?> type) {
+            return changes(type);
+        }
+    };
+
+    private WorldgenMixins() {}
+
+    /** Whether no other mod changes what any method of these classes does. */
+    public static boolean unmodified(Class<?>... types) {
+        return unmodifiedExcept(WorldgenMixins::allowed, types);
+    }
+
+    /** The same, trusting exactly the mixins that {@code trusted} accepts. */
+    public static boolean unmodifiedExcept(Predicate<String> trusted, Class<?>... types) {
+        for (Class<?> type : types) {
+            if (!check(type, trusted, null, false)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether no other mod changes what these methods do when called on the class: its own declarations,
+     * including overrides a mod adds, and those it inherits.
+     */
+    public static boolean unmodified(Class<?> type, String method, String... methods) {
+        return check(type, false, method, methods);
+    }
+
+    /**
+     * Like {@link #unmodified(Class, String, String...)}, but mods may run code around the methods as long as
+     * their bodies are the original ones: for a path that replaces the body and keeps calling the method.
+     */
+    public static boolean onlyWrapped(Class<?> type, String method, String... methods) {
+        return check(type, true, method, methods);
+    }
+
+    private static boolean check(Class<?> type, boolean bodies, String method, String[] methods) {
+        final Set<String> names = new HashSet<>();
+        if (!runtimeNames(type, method, names)) return false;
+        for (String other : methods) {
+            if (!runtimeNames(type, other, names)) return false;
+        }
+        final List<Class<?>> pending = new ArrayList<>();
+        final Set<Class<?>> seen = new HashSet<>();
+        pending.add(type);
+        boolean unmodified = true;
+        while (!pending.isEmpty()) {
+            final Class<?> next = pending.removeLast();
+            if (next == null || next == Object.class || !seen.add(next)) continue;
+            unmodified &= check(next, WorldgenMixins::allowed, names, bodies);
+            // Initialisers are only named for what the class itself sets up.
+            names.removeIf(name -> name.startsWith("<"));
+            pending.add(next.getSuperclass());
+            Collections.addAll(pending, next.getInterfaces());
+        }
+        return unmodified;
+    }
+
+    private static boolean check(Class<?> type, Predicate<String> trusted, Set<String> names, boolean bodies) {
+        boolean unmodified = true;
+        final Changes changes = CHANGES.get(type);
+        for (var entry : (bodies ? changes.bodies() : changes.methods()).entrySet()) {
+            final String mixin = entry.getKey();
+            if (trusted.test(mixin)) continue;
+            final Set<String> changed = new TreeSet<>(entry.getValue());
+            if (names != null && !changed.contains(EVERYTHING)) changed.retainAll(names);
+            changed.removeAll(harmless(mixin));
+            if (changed.isEmpty()) continue;
+            unmodified = false;
+            if (REPORTED.add(type.getName() + ' ' + mixin)) {
+                LOGGER.info("Using vanilla code where {} is involved, {} changed by {}", type.getName(),
+                        changed.contains(EVERYTHING) ? "it may be" : String.join(", ", changed) + " is", mixin);
+            }
+        }
+        return unmodified;
+    }
+
+    // What was observed while the mixins were applied, plus what only the finished class shows: methods added
+    // over inherited ones.
+    private static Changes changes(Class<?> type) {
+        try {
+            final MixinObserver.Observed observed = MixinObserver.get(type);
+            final Map<String, Set<String>> changes = new HashMap<>();
+            final Map<String, Set<String>> bodies = new HashMap<>();
+            if (observed != null) {
+                observed.changed().forEach((mixin, names) -> changes.put(mixin, new TreeSet<>(names)));
+                observed.inside().forEach((mixin, names) -> bodies.put(mixin, new TreeSet<>(names)));
+            }
+            final Set<Class<?>> original = observed == null ? Set.of() : originalSupertypes(type, observed);
+            for (Method method : type.getDeclaredMethods()) {
+                final MixinMerged origin = method.getDeclaredAnnotation(MixinMerged.class);
+                if (origin == null) continue;
+                if (observed == null) {
+                    // Applied before anyone was looking.
+                    changes.put(origin.mixin(), Set.of(EVERYTHING));
+                    bodies.put(origin.mixin(), Set.of(EVERYTHING));
+                } else if (!observed.replaced().contains(key(method)) && declares(original, method)) {
+                    changes.computeIfAbsent(origin.mixin(), _ -> new TreeSet<>()).add(method.getName());
+                    bodies.computeIfAbsent(origin.mixin(), _ -> new TreeSet<>()).add(method.getName());
+                }
+            }
+            if (observed != null) addedDefaults(type, observed, original, changes, bodies);
+            return new Changes(changes, bodies);
+        } catch (LinkageError | TypeNotPresentException unavailable) {
+            // A signature may refer to a class of an optional mod.
+            final Map<String, Set<String>> everything = Map.of(type.getName(), Set.of(EVERYTHING));
+            return new Changes(everything, everything);
+        }
+    }
+
+    // Defaults of interfaces a mixin added, or of their parents, can take the place of inherited ones.
+    private static void addedDefaults(Class<?> type, MixinObserver.Observed observed, Set<Class<?>> original,
+                                      Map<String, Set<String>> changes, Map<String, Set<String>> bodies) {
+        final List<Class<?>> pending = new ArrayList<>();
+        Collections.addAll(pending, type.getInterfaces());
+        for (int i = 0; i < pending.size(); i++) {
+            final Class<?> added = pending.get(i);
+            if (original.contains(added) || observed.interfaces().contains(added.getName())) continue;
+            for (Method method : added.getDeclaredMethods()) {
+                if (method.isDefault() && declares(original, method)) {
+                    changes.computeIfAbsent(added.getName(), _ -> new TreeSet<>()).add(method.getName());
+                    bodies.computeIfAbsent(added.getName(), _ -> new TreeSet<>()).add(method.getName());
+                }
+            }
+            Collections.addAll(pending, added.getInterfaces());
+        }
+    }
+
+    private static String key(Method method) {
+        return method.getName()
+                + MethodType.methodType(method.getReturnType(), method.getParameterTypes()).descriptorString();
+    }
+
+    // Everything the class was before any mixin added to it.
+    private static Set<Class<?>> originalSupertypes(Class<?> type, MixinObserver.Observed observed) {
+        final Set<Class<?>> result = new HashSet<>();
+        final List<Class<?>> pending = new ArrayList<>();
+        pending.add(type);
+        while (!pending.isEmpty()) {
+            final Class<?> next = pending.removeLast();
+            final MixinObserver.Observed seen = next == type ? observed : MixinObserver.get(next);
+            if (next.getSuperclass() != null && result.add(next.getSuperclass())) pending.add(next.getSuperclass());
+            for (Class<?> parent : next.getInterfaces()) {
+                if ((seen == null || seen.interfaces().contains(parent.getName())) && result.add(parent)) {
+                    pending.add(parent);
+                }
+            }
+        }
+        return result;
+    }
+
+    // Whether one of these had a method with this signature to inherit before any mixin added one.
+    private static boolean declares(Set<Class<?>> supertypes, Method method) {
+        if (Modifier.isStatic(method.getModifiers()) || Modifier.isPrivate(method.getModifiers())) return false;
+        for (Class<?> parent : supertypes) {
+            final MixinObserver.Observed above = MixinObserver.get(parent);
+            for (Method inherited : parent.getDeclaredMethods()) {
+                if (inherited.getName().equals(method.getName())
+                        && Arrays.equals(inherited.getParameterTypes(), method.getParameterTypes())
+                        && !Modifier.isStatic(inherited.getModifiers()) && !Modifier.isPrivate(inherited.getModifiers())
+                        && (!inherited.isAnnotationPresent(MixinMerged.class)
+                        || above == null || above.replaced().contains(key(inherited)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean runtimeNames(Class<?> type, String name, Set<String> into) {
+        // The sources' own names are the runtime names in development, and for C2ME's classes.
+        if (name.startsWith("<") || Names.IDENTITY || !(type.getName().startsWith("net.minecraft.") || type.getName().startsWith("com.mojang."))) {
+            into.add(name);
+            return true;
+        }
+        final List<String> names = Names.TABLE.get(type.getName() + ' ' + name);
+        if (names == null) {
+            LOGGER.error("No runtime name for {}.{}, using vanilla code", type.getName(), name);
+            return false;
+        }
+        into.addAll(names);
+        return true;
+    }
+
+    private static final class Names {
+        static final boolean IDENTITY = FabricLoader.getInstance().getMappingResolver()
+                .getCurrentRuntimeNamespace().equals("named");
+        static final Map<String, List<String>> TABLE = IDENTITY ? Map.of() : load();
+
+        // Lines of "class <tab> name in the sources <tab> runtime names", one file for each module that has paths.
+        private static Map<String, List<String>> load() {
+            final Map<String, List<String>> table = new HashMap<>();
+            try {
+                for (URL url : Collections.list(WorldgenMixins.class.getClassLoader().getResources(NAMES))) {
+                    try (var reader = new BufferedReader(new InputStreamReader(url.openStream(), StandardCharsets.UTF_8))) {
+                        reader.lines().forEach(line -> {
+                            final String[] parts = line.split("\t");
+                            table.put(parts[0] + ' ' + parts[1], List.of(parts[2].split(",")));
+                        });
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return table;
+        }
+    }
+
+    /** Methods a foreign mixin changes without changing their results. */
+    private static Set<String> harmless(String mixin) {
+        return switch (mixin) {
+            // Both turn the mod's own changes of leaves off while vanilla's code runs.
+            case "snownee.passablefoliage.mixin.MultifaceBlockMixin" -> Set.of("canAttachTo");
+            case "snownee.passablefoliage.mixin.BlockStateMixin" -> Set.of("getBlockSupportShape");
+            default -> Set.of();
+        };
+    }
+
+    private static boolean allowed(String name) {
+        return switch (name) {
+            // Computes the temperature instead of caching it, as MixinBiomeTemperature does.
+            case "org.embeddedt.modernfix.common.mixin.perf.remove_biome_temperature_cache.BiomeMixin",
+                 // Only drops the warning about reads outside the write zone, which the fast reads never make.
+                 "com.telepathicgrunt.repurposedstructures.mixins.level.WorldGenRegionMixin",
+                 // Counts the three vanilla airs instead of isAir(); terrain spans leave what the two
+                 // disagree about to ChunkSection.setBlockState.
+                 "net.fabricmc.fabric.mixin.block.LevelChunkSectionMixin",
+                 "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkNoiseSampler",
+                 "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinRedirectAtomicSimpleRandom",
+                 "net.fabricmc.fabric.mixin.event.lifecycle.ChunkStatusTasksMixin",
+                 "com.ishland.c2me.base.mixin.access.IWorldChunk",
+                 "com.ishland.c2me.notickvd.mixin.MixinWorldChunk",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinWorldChunk",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.fluid_postprocessing.MixinWorldChunk",
+                 "net.fabricmc.fabric.mixin.event.lifecycle.server.LevelChunkMixin",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinLightStorage",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.density.MixinDensityVolume",
+                 "com.ishland.c2me.opts.natives_math.mixin.MixinLatticedNoiseSampler",
+                 "com.ishland.c2me.opts.natives_math.mixin.MixinSampleBuffer",
+                 "com.ishland.c2me.base.mixin.access.IInterpolatedNoiseSampler",
+                 "com.ishland.c2me.base.mixin.access.IMultiNoiseBiomeSource",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinStructure",
+                 "com.ishland.c2me.base.mixin.access.ICompositeNoiseSampler",
+                 "com.ishland.c2me.base.mixin.access.ILatticedNoiseSampler",
+                 "com.ishland.c2me.base.mixin.access.IPerlinNoiseSampler",
+                 "com.ishland.c2me.base.mixin.access.ISampleBuffer",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinPalettedContainer",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinArrayPalette",
+                 "com.ishland.c2me.base.mixin.access.INbtCompound",
+                 "com.ishland.c2me.base.mixin.access.INbtList",
+                 "com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound",
+                 "com.ishland.c2me.opts.allocs.mixin.MixinNbtList",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinPlacedFeature",
+                 "com.ishland.c2me.opts.allocs.mixin.predicates.MixinOffsetPredicate",
+                 "com.ishland.c2me.opts.allocs.mixin.MixinUtil",
+                 "com.ishland.c2me.base.mixin.access.IWorld",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinServerWorld",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading_detections.random_instances.MixinWorld",
+                 "com.ishland.c2me.notickvd.mixin.MixinWorld",
+                 "com.ishland.c2me.opts.scheduling.mixin.mid_tick_chunk_tasks.MixinServerWorld",
+                 "com.ishland.c2me.opts.scheduling.mixin.mid_tick_chunk_tasks.MixinWorld",
+                 "com.ishland.c2me.opts.scheduling.mixin.shutdown.MixinServerWorld",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.tlcache.MixinBlock",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinChunkRegion",
+                 "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading_detections.readonly_protection.MixinChunkRegion",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.async_serialization.MixinChunkRegion",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.async_serialization.MixinProtoChunk",
+                 "com.ishland.c2me.base.mixin.access.IChunkSection",
+                 "com.ishland.c2me.base.mixin.access.IServerLightingProvider",
+                 "com.ishland.c2me.threading.lighting.mixin.MixinServerLightingProvider",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerLightingProvider" -> true;
+            default -> false;
+        };
+    }
+}

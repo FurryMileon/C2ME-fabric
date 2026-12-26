@@ -192,6 +192,15 @@ configure (allprojects - project(":tests")) {
         }
     }
 
+    // Runtime names for the methods WorldgenMixins.unmodified is given; fails on a name that does not exist.
+    def worldgenNames = tasks.register("worldgenNames", com.ishland.c2me.gradle.WorldgenNamesTask) {
+        classes.from(sourceSets.main.java.classesDirectory)
+        classpath.from(sourceSets.main.compileClasspath)
+        mappings.from(providers.provider { loom.mappingConfiguration.tinyMappings.toFile() })
+        output = layout.buildDirectory.dir("generated/worldgenNames")
+    }
+    sourceSets.main.output.dir(worldgenNames.flatMap { it.output })
+
     processResources {
         inputs.property "version", version + "+" + minecraft_version
 

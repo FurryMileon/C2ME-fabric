@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.base.common;
 
+import com.ishland.c2me.base.common.util.MixinObserver;
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
 import org.objectweb.asm.tree.ClassNode;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ public class ModuleMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         MixinExtrasBootstrap.init();
+        MixinObserver.install();
         LOGGER.info("Initializing {}", mixinPackage);
         final String[] split = mixinPackage.split("\\.");
         final String targetClass = String.join(".", Arrays.copyOf(split, split.length - 1)) + ".ModuleEntryPoint";

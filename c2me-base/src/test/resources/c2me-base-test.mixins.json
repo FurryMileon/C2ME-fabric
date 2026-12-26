@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.ishland.c2me.base.testmixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ForeignAccessors",
+    "ForeignChanges",
+    "ForeignParentChange",
+    "ForeignWrappers"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
