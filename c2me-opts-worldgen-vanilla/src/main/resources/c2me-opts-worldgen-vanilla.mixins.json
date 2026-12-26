@@ -11,6 +11,8 @@
     "structure_weight_sampler.MixinBeardifier",
     "column.ColumnStates",
     "column.MixinColumnReuse",
+    "sculk.ChargeCursorAccess",
+    "sculk.MixinSculkCursors",
     "sculk.MixinCursorOffsets",
     "sculk.MixinStateFaceSides",
     "sculk.MixinMultifaceSides",

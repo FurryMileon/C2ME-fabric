@@ -22,12 +22,22 @@
 package com.ishland.c2me.opts.worldgen.vanilla.common.sculk;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import net.minecraft.block.MultifaceBlock;
 import net.minecraft.block.entity.SculkSpreadManager;
 import net.minecraft.util.Util;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.ChunkRegion;
 
 /** Resolves whether the sculk shortcuts can stand in for unmodified vanilla calls. */
 public final class WorldgenHooks {
     private WorldgenHooks() {}
+
+    // Generation can omit event bookkeeping only when neither its inputs nor its sink were changed.
+    public static final boolean VANILLA_EVENTS = WorldgenMixins.unmodified(ChunkRegion.class, "syncWorldEvent")
+            & WorldgenMixins.unmodified(SculkSpreadManager.class, "tick", "isWorldGen")
+            & WorldgenMixins.unmodified(SculkSpreadManager.Cursor.class, "getPos", "getFaces", "merge", "isTooFarFrom")
+            & WorldgenMixins.unmodified(BlockPos.class, "hashCode", "equals")
+            & WorldgenMixins.unmodified(MultifaceBlock.class, "directionsToFlag");
 
     // Reusing the offset list assumes vanilla's shuffle and spread methods.
     public static final boolean PLAIN_SHUFFLE = WorldgenMixins.unmodified(Util.class, "copyShuffled")
