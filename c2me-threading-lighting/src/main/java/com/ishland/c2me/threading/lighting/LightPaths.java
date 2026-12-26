@@ -22,12 +22,15 @@
 package com.ishland.c2me.threading.lighting;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockQueries;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.light.ChunkBlockLightProvider;
+import net.minecraft.world.chunk.light.ChunkSkyLightProvider;
 
 /**
  * Which light shortcuts apply. Each names the vanilla methods it replaces or skips; if a mod changes one of
@@ -35,6 +38,13 @@ import net.minecraft.world.chunk.WorldChunk;
  */
 public final class LightPaths {
     private LightPaths() {}
+
+    public static final boolean SHAPES =
+            WorldgenMixins.unmodified(ChunkSkyLightProvider.class, "shapesCoverFullCube", "getOpaqueShape",
+                    "isTrivialForLighting")
+            & WorldgenMixins.unmodified(ChunkBlockLightProvider.class, "shapesCoverFullCube", "getOpaqueShape",
+                    "isTrivialForLighting")
+            & WorldgenMixins.unmodified(VoxelShapes.class, "unionCoversFullCube", "empty");
 
     public static final boolean SOURCE_SCAN =
             // Both pass the bounds of a whole section.
