@@ -3,12 +3,15 @@
   "required": true,
   "package": "com.ishland.c2me.opts.worldgen.general.mixin",
   "plugin": "com.ishland.c2me.opts.worldgen.general.MixinPlugin",
+  "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "df.MixinSamplerCache",
     "random_instances.MixinAtomicSimpleRandomFactory",
     "random_instances.MixinRedirectAtomicSimpleRandom",
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
     "temperature.MixinBiomeTemperature",
-    "palette.MixinArrayPalette"
+    "palette.MixinArrayPalette",
+    "climate.MixinMultiNoiseUtilEntries",
+    "climate.MixinMultiNoiseUtilSearchTree"
   ]
 }
