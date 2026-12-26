@@ -37,6 +37,14 @@ public class SimplifiedAtomicSimpleRandom extends CheckedRandom { // TODO [Vanil
         this.setSeed(seed);
     }
 
+    public long state() {
+        return this.seed;
+    }
+
+    public void setState(long state) {
+        this.seed = state;
+    }
+
     @Override
     public Random split() {
         return new LocalRandom(this.nextLong());

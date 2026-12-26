@@ -18,6 +18,9 @@
     "crown.MixinStructureTemplate",
     "crown.MixinTreeFeature",
     "ore.MixinOreFeature",
-    "ore.MixinHeightmapPeak"
+    "ore.MixinHeightmapPeak",
+    "carver.CarverRandomAccess",
+    "carver.ChunkRandomAccess",
+    "carver.MixinCaveCarver"
   ]
 }
