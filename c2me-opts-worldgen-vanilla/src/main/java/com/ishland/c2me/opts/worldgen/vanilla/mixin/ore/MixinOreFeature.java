@@ -22,15 +22,19 @@
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.ore;
 
 import com.ishland.c2me.opts.worldgen.vanilla.common.ore.OreHeights;
+import com.ishland.c2me.opts.worldgen.vanilla.common.ore.OreKernel;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.world.ChunkRegion;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.StructureWorldAccess;
 import net.minecraft.world.gen.feature.OreFeature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = OreFeature.class, priority = 1000)
 public abstract class MixinOreFeature {
@@ -47,5 +51,15 @@ public abstract class MixinOreFeature {
             }
         }
         return original.call(world, type, minX, minZ, maxX, maxZ, minY, maxY);
+    }
+
+    @Inject(method = "generateVeinPart", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
+    private void c2me$placeVein(StructureWorldAccess world, Random random, double startX, double endX,
+                                double startZ, double endZ, double startY, double endY, int x, int z, int width,
+                                CallbackInfoReturnable<Boolean> cir) {
+        OreFeature feature = (OreFeature) (Object) this;
+        if (OreKernel.supports(feature, world, width)) {
+            cir.setReturnValue(OreKernel.place(feature, world, random, startX, endX, startZ, endZ, startY, endY, x, z, width));
+        }
     }
 }
