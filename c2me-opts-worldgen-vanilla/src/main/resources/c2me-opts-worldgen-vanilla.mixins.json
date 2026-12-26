@@ -40,6 +40,7 @@
     "snow.MixinEnvironmentScanPlacementModifier",
     "snow.OffsetPredicateAccess",
     "snow.SturdyAccess",
+    "lichen.MixinMultifaceGrowthFeature",
     "crown.BitSetShapeAccess",
     "crown.MixinStructureTemplate",
     "crown.MixinTreeFeature",
