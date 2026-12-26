@@ -23,6 +23,8 @@ package com.ishland.c2me.threading.lighting;
 
 /** Implemented by a lighting provider that has, or may get, an EngineSplit. */
 public interface SplitLightingProvider {
+    /** Runs the light tasks that were accepted, before the light thread stops taking them. */
+    void c2me$drain();
 
     void c2me$closeSplit();
 }

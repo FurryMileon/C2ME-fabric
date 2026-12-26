@@ -76,6 +76,7 @@ public class MixinThreadedAnvilChunkStorage {
     @WrapMethod(method = "close")
     private void c2me$stopLightThreads(Operation<Void> original) throws IOException {
         try {
+            if (this.lightingProvider instanceof SplitLightingProvider split) split.c2me$drain();
             original.call();
         } finally {
             lightThread.shutdown();
