@@ -16,6 +16,8 @@
     "columns.MixinColumnRange",
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
-    "placement.MixinPlacedFeature"
+    "placement.MixinPlacedFeature",
+    "climate.MixinMultiNoiseUtilEntries",
+    "climate.MixinMultiNoiseUtilSearchTree"
   ]
 }
