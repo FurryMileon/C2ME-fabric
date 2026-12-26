@@ -161,6 +161,9 @@ public abstract class MixinAquiferSamplerImpl {
                     int index = this.index(x1, y1, z1);
                     this.blockPositions[index] = BlockPos.asLong(x2, y2, z2);
                     this.c2me$packedBlockPositions[index] = (short) ((r0 << 8) | (r1 << 4) | r2);
+                    if (BlockPos.unpackLongY(this.blockPositions[index]) != y2) {
+                        this.c2me$packedBlockPositions[index] |= (short) c2me$FAR;
+                    }
                 }
             }
         }
@@ -290,11 +293,17 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Unique
     private static int c2me$packCell(int dxBase, int dyBase, int dzBase, int packedPos, int seq, int posIdx) {
+        // Vanilla ranks the Y it unpacks, thousands of blocks away: never among the nearest, at least eight
+        // of the twelve candidates being closer.
+        if ((packedPos & c2me$FAR) != 0) return (2047 << 20) | (seq << 16) | posIdx;
         int dx = dxBase + c2me$unpackPackedX(packedPos);
         int dy = dyBase + c2me$unpackPackedY(packedPos);
         int dz = dzBase + c2me$unpackPackedZ(packedPos);
         return ((dx * dx + dy * dy + dz * dz) << 20) | (seq << 16) | posIdx;
     }
+
+    // Marks a packed candidate whose Y is outside the twelve bits of a block position.
+    @Unique private static final int c2me$FAR = 0x8000;
 
     @Unique
     private void aquiferExtracted$refreshDistPosIdx(int x, int y, int z) {
