@@ -9,6 +9,7 @@
     "structure_weight_sampler.MixinStructureWeightSampler",
     "tlcache.MixinBlock",
     "column.ColumnStates",
-    "column.MixinColumnReuse"
+    "column.MixinColumnReuse",
+    "sculk.MixinCursorOffsets"
   ]
 }

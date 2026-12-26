@@ -320,6 +320,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.base.mixin.access.ILatticedNoiseSampler",
                  "com.ishland.c2me.base.mixin.access.IPerlinNoiseSampler",
                  "com.ishland.c2me.base.mixin.access.ISampleBuffer",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.sculk.MixinCursorOffsets",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinPalettedContainer",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinArrayPalette",
                  "com.ishland.c2me.base.mixin.access.INbtCompound",
