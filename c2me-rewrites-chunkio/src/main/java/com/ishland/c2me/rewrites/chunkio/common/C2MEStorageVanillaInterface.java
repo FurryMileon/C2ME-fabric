@@ -23,6 +23,7 @@ package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.google.common.base.Preconditions;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
+import com.ishland.c2me.base.common.util.ReadyNbt;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.scanner.NbtScanner;
 import net.minecraft.util.math.ChunkPos;
@@ -54,6 +55,17 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
 
     @Override
     public CompletableFuture<Void> setResult(ChunkPos pos, Supplier<NbtCompound> nbtSupplier) {
+        if (nbtSupplier instanceof ReadyNbt(NbtCompound nbt) && nbt != null) {
+            // Encode here, while the tree is still in this core's cache.
+            try {
+                byte[] data = RegionRecord.toBytes(nbt);
+                return this.backend.setChunkDataRaw(pos.toLong(), CompletableFuture.completedFuture(data))
+                        .thenApply(Function.identity());
+            } catch (Exception e) {
+                // The write of the tree reports the failure.
+                return this.backend.setChunkData(pos.toLong(), nbt).thenApply(Function.identity());
+            }
+        }
         return this.backend.setChunkData(pos.toLong(), CompletableFuture.supplyAsync(nbtSupplier, Thread::startVirtualThread)); // nonblocking write
     }
 

@@ -33,6 +33,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /** Builds one region file record: length, format id, compressed NBT. The NBT is completed in memory first. */
 final class RegionRecord {
@@ -53,6 +54,16 @@ final class RegionRecord {
         try {
             byte[] data = nbt.writeCompound(value.left().get());
             return compress(format, data, nbt.length());
+        } finally {
+            nbt.trim();
+        }
+    }
+
+    static byte[] toBytes(NbtCompound compound) throws IOException {
+        ChunkNbtOutput nbt = output();
+        try {
+            byte[] data = nbt.writeCompound(compound);
+            return Arrays.copyOf(data, nbt.length());
         } finally {
             nbt.trim();
         }

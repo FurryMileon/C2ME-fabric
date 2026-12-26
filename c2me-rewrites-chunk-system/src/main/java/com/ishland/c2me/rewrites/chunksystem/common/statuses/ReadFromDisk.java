@@ -25,6 +25,7 @@ import com.ibm.asyncutil.util.Either;
 import com.ishland.c2me.base.common.GlobalExecutors;
 import com.ishland.c2me.base.common.config.ModStatuses;
 import com.ishland.c2me.base.common.registry.SerializerAccess;
+import com.ishland.c2me.base.common.util.ReadyNbt;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.ishland.c2me.base.common.util.RxJavaUtils;
@@ -273,7 +274,7 @@ public class ReadFromDisk extends NewChunkStatus {
                     .flatMapCompletable(either -> {
                         if (either.left().isPresent()) {
                             NbtCompound nbtCompound = either.left().get();
-                            return Completable.fromCompletionStage(context.tacs().set(chunkPos, () -> nbtCompound));
+                            return Completable.fromCompletionStage(context.tacs().set(chunkPos, new ReadyNbt(nbtCompound)));
                         } else {
                             return Completable.fromCompletionStage(((IDirectStorage) ((IVersionedChunkStorage) context.tacs()).getWorker()).setRawChunkData(chunkPos, either.right().get()));
                         }
