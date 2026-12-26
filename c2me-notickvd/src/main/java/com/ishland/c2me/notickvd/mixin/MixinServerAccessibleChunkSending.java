@@ -103,8 +103,7 @@ public class MixinServerAccessibleChunkSending {
             ChunkState state = context.holder().getItem().get();
             ChunkPos chunkPos = context.holder().getKey();
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x(), chunkPos.z(), 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-            ChunkRegion chunkRegion = new ChunkRegion(serverWorld, boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
+            ChunkRegion chunkRegion = null;
             Chunk chunk = state.chunk();
 
             ShortList[] postProcessingLists = chunk.getPostProcessingLists();
@@ -116,6 +115,11 @@ public class MixinServerAccessibleChunkSending {
                         BlockState blockState = chunk.getBlockState(blockPos);
 
                         if (blockState.getBlock() == Blocks.BROWN_MUSHROOM || blockState.getBlock() == Blocks.RED_MUSHROOM) {
+                            if (chunkRegion == null) {
+                                BoundedRegionArray<AbstractChunkHolder> holders = BoundedRegionArray.create(chunkPos.x(), chunkPos.z(), 1,
+                                        (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+                                chunkRegion = new ChunkRegion(serverWorld, holders, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
+                            }
                             if (!blockState.canPlaceAt(chunkRegion, blockPos)) {
                                 blocksToRemove.add(blockPos);
                             }
