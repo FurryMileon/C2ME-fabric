@@ -21,6 +21,11 @@
 
 package com.ishland.c2me.opts.worldgen.general.mixin.palette;
 
+import com.ishland.c2me.opts.worldgen.general.common.region.PalettePacking;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.world.chunk.PaletteProvider;
+import net.minecraft.world.chunk.ReadableContainer;
 import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.BiMapPalette;
 import net.minecraft.world.chunk.Palette;
@@ -29,6 +34,9 @@ import net.minecraft.world.chunk.SingularPalette;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+
+import java.util.Arrays;
+import java.util.Optional;
 
 /** Keep each common palette on a separate type profile; leave the volatile data snapshot intact. */
 @Mixin(value = PalettedContainer.class, priority = 1000)
@@ -41,5 +49,15 @@ public abstract class MixinPalettedContainer {
         if (palette instanceof SingularPalette<?> single) return single.get(index);
         if (palette instanceof BiMapPalette<?> hashed) return hashed.get(index);
         return palette.get(index);
+    }
+
+    @SuppressWarnings("unchecked")
+    @WrapMethod(method = "serialize", require = 0, expect = 0)
+    private <T> ReadableContainer.Serialized<T> c2me$serialize(PaletteProvider<T> provider,
+                                                            Operation<ReadableContainer.Serialized<T>> original) {
+        PalettePacking.DiskPalette<T> packed = PalettePacking.pack((PalettedContainer<T>) (Object) this, provider);
+        if (packed == null) return original.call(provider);
+        return new ReadableContainer.Serialized<>(packed.entries(), Optional.ofNullable(packed.words()).map(Arrays::stream),
+                packed.bits());
     }
 }

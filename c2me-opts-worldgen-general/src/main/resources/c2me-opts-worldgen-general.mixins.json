@@ -16,6 +16,8 @@
     "columns.MixinColumnRange",
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
+    "palette.PaletteProviderAccess",
+    "region.BlockPaletteAccess",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
     "region.MixinHeightmap",
