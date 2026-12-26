@@ -20,6 +20,7 @@
     "palette.MixinSavedTagHolder",
     "palette.MixinSerializedChunk",
     "region.BlockPaletteAccess",
+    "placement.MixinFeaturePlacer",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
     "region.MixinHeightmap",
