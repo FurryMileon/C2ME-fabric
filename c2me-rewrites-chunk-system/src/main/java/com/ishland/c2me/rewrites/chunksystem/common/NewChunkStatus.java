@@ -22,6 +22,7 @@
 package com.ishland.c2me.rewrites.chunksystem.common;
 
 import com.ishland.c2me.rewrites.chunksystem.common.compat.internal_api.NewStatusHook;
+import com.ishland.c2me.rewrites.chunksystem.common.dependencies.NeighborValues;
 import com.ishland.c2me.rewrites.chunksystem.common.statuses.Deferred;
 import com.ishland.c2me.rewrites.chunksystem.common.statuses.ReadFromDisk;
 import com.ishland.c2me.rewrites.chunksystem.common.statuses.ReadFromDiskAsync;
@@ -211,10 +212,14 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
 
     protected static KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] relativeToAbsoluteDependencies(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder, KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] relativeDependencies) {
         if (relativeDependencies.length == 0) return EMPTY_DEPENDENCIES;
+        // The array belongs to this request. Only immutable entries can be shared.
         final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] dependencies = new KeyStatusPair[relativeDependencies.length];
+        final NeighborValues cache = NeighborValues.forRequest(holder, relativeDependencies.length);
         for (int i = 0; i < relativeDependencies.length; i++) {
             final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext> pair = relativeDependencies[i];
-            dependencies[i] = new KeyStatusPair<>(new ChunkPos(pair.key().x() + holder.getKey().x(), pair.key().z() + holder.getKey().z()), pair.status());
+            int x = pair.key().x() + holder.getKey().x();
+            int z = pair.key().z() + holder.getKey().z();
+            dependencies[i] = cache == null ? new KeyStatusPair<>(new ChunkPos(x, z), pair.status()) : cache.at(x, z, pair.status());
         }
         return dependencies;
     }
