@@ -276,4 +276,26 @@ public class Bindings {
         }
     }
 
+    private static final MethodHandle BIOME_FIDDLE_CELL = NativeLoader.lookup
+            .find("c2me_natives_biome_fiddle_cell" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.of(
+                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                    ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_LONG, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT), Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean biomeFiddleCell(double[] jitters, int cell, int height, byte[] section, int offset, long lut,
+                                          double x, double y, double z, int sizeX, int sizeY, int sizeZ) {
+        if (BIOME_FIDDLE_CELL == null || (sizeX != 2 && sizeX != 4) || (sizeY != 2 && sizeY != 4)
+                || (sizeZ != 2 && sizeZ != 4) || cell < 0 || height <= 0 || jitters.length < 3L * (cell + 7L * height + 2)
+                || offset < 0 || offset + (sizeY - 1) * 256 + (sizeZ - 1) * 16 + sizeX > section.length) {
+            return false;
+        }
+        try {
+            return (int) BIOME_FIDDLE_CELL.invokeExact(MemorySegment.ofArray(jitters), MemorySegment.ofArray(section),
+                    cell, offset, height, lut, x, y, z, sizeX, sizeY, sizeZ) == 0;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
 }

@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.fiddle;
 
+import com.ishland.c2me.base.common.theinterface.INativeBiomeView;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.mixin.fiddle.ChunkBiomeSupplierAccess;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
@@ -72,6 +73,7 @@ public final class BiomeUpscale {
     private final int baseY;
     private final int baseZ;
     private final long seed;
+    private final INativeBiomeView kernel;
     private final byte[] cells; // per noise cell: index into table, plus JITTERED
     private final long[] layers; // per noise y: set of table indices
     @SuppressWarnings("unchecked")
@@ -84,7 +86,7 @@ public final class BiomeUpscale {
     private byte[] section;
 
     public BiomeUpscale(RegistryEntry<Biome>[] biomes, double[] jitters, int height,
-                        int baseX, int baseY, int baseZ, long seed) {
+                        int baseX, int baseY, int baseZ, long seed, INativeBiomeView kernel) {
         this.biomes = biomes;
         this.jitters = jitters;
         this.height = height;
@@ -92,6 +94,7 @@ public final class BiomeUpscale {
         this.baseY = baseY;
         this.baseZ = baseZ;
         this.seed = seed;
+        this.kernel = kernel;
         this.cells = new byte[36 * height];
         this.layers = new long[height];
     }
@@ -290,10 +293,20 @@ public final class BiomeUpscale {
                         }
                         continue;
                     }
+                    long known = 0; // palette id of each corner's biome, 0xFF while it has none
                     for (int corner = 0; corner < 8; corner++) {
                         this.jitter(qx + (corner >> 2), cellY + ((corner >> 1) & 1), qz + (corner & 1));
+                        final int local = cells[base + (corner >> 2) * xStride + ((corner >> 1) & 1)
+                                + (corner & 1) * height] & ID;
+                        known |= (long) (ids[local] & 0xFF) << (corner * 8);
                     }
                     final double dy = ((minY - 2) & 3) * 0.25;
+                    // The kernel cannot hand out ids in vanilla's order; the loop below redoes such a cell.
+                    if (this.kernel != null && this.kernel.c2me$fiddleCell(this.jitters, base, height, out,
+                            minY << 8 | minZ << 4 | minX, known, ((minX - 2) & 3) * 0.25, dy, ((minZ - 2) & 3) * 0.25,
+                            maxX - minX, maxY - minY, maxZ - minZ)) {
+                        continue;
+                    }
                     for (int x = minX; x < maxX; x++) {
                         final double dx = ((x - 2) & 3) * 0.25;
                         for (int z = minZ; z < maxZ; z++) {

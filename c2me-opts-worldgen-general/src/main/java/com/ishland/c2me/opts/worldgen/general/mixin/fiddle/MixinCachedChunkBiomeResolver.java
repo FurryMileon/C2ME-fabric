@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.general.mixin.fiddle;
 
+import com.ishland.c2me.base.common.theinterface.INativeBiomeView;
 import com.ishland.c2me.opts.worldgen.general.common.fiddle.BiomeUpscale;
 import com.ishland.c2me.opts.worldgen.general.common.fiddle.NeighborBiomes;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -57,7 +58,8 @@ public abstract class MixinCachedChunkBiomeResolver {
         // Preserve virtual getBiome dispatch on extension resolvers.
         if ((Object) this.getClass() != GenerationBiomeView.class || !BiomeUpscale.PLAIN) return;
         this.c2me$upscale = new BiomeUpscale(this.biomes, this.jitters, this.biomeHeight,
-                this.baseBiomeX, this.baseBiomeY, this.baseBiomeZ, seed);
+                this.baseBiomeX, this.baseBiomeY, this.baseBiomeZ, seed,
+                (Object) this instanceof INativeBiomeView kernel ? kernel : null);
         this.c2me$numbered = source instanceof NeighborBiomes;
         if (source instanceof NeighborBiomes neighbors) {
             this.c2me$upscale.read(neighbors);

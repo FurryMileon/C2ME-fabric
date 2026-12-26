@@ -176,6 +176,60 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
 #endif
 
 
+// Narrower targets keep the Java column loop.
+#if defined(__clang__) && defined(__AVX2__)
+typedef double fiddle_f64x4 __attribute__((ext_vector_type(4)));
+typedef int64_t fiddle_i64x4 __attribute__((ext_vector_type(4)));
+typedef uint8_t fiddle_u8x4 __attribute__((ext_vector_type(4)));
+
+// Nearest of the eight jittered corners for every block of a box inside one noise cell, with
+// GenerationBiomeView.getBiome's operation order and first-corner tie break. cell is the index of the
+// cell's first corner. Writes the lut byte of the winner into a 16x16x16 section in y, z, x order
+// and returns nonzero if one of the written bytes was 0xFF.
+TARGET_IMPL(c2me_natives_biome_fiddle_cell, uint32_t, (const double *restrict jitters, uint8_t *restrict section,
+            int32_t cell, int32_t offset, int32_t height, uint64_t lut, double x, double y, double z,
+            int32_t sizeX, int32_t sizeY, int32_t sizeZ) {
+    uint8_t *const out = section + offset;
+    const fiddle_f64x4 dx = x + ((fiddle_f64x4){0.0, 0.25, 0.5, 0.75});
+    fiddle_f64x4 xy[8][4];
+    double zz[8][4];
+    for (int c = 0; c < 8; ++c) {
+        const double *const jitter = jitters + 3 * (cell + ((c >> 2) * 6 + (c & 1)) * height + ((c >> 1) & 1));
+        const fiddle_f64x4 px = (c & 4 ? dx - 1.0 : dx) + jitter[0];
+        for (int i = 0; i < sizeY; ++i) {
+            const double py = (c & 2 ? y + 0.25 * i - 1.0 : y + 0.25 * i) + jitter[1];
+            xy[c][i] = px * px + py * py;
+        }
+        for (int i = 0; i < sizeZ; ++i) {
+            const double pz = (c & 1 ? z + 0.25 * i - 1.0 : z + 0.25 * i) + jitter[2];
+            zz[c][i] = pz * pz;
+        }
+    }
+    const fiddle_i64x4 written = ((fiddle_i64x4){0, 1, 2, 3}) < (fiddle_i64x4)sizeX;
+    fiddle_i64x4 missing = (fiddle_i64x4)0;
+    for (int i = 0; i < sizeY; ++i) {
+        for (int k = 0; k < sizeZ; ++k) {
+            fiddle_f64x4 best = xy[0][i] + zz[0][k];
+            fiddle_i64x4 shift = (fiddle_i64x4)0;
+            for (int c = 1; c < 8; ++c) {
+                const fiddle_f64x4 distance = xy[c][i] + zz[c][k];
+                const fiddle_i64x4 closer = distance < best;
+                best = closer ? distance : best;
+                shift = closer ? (fiddle_i64x4)(8 * c) : shift;
+            }
+            const fiddle_i64x4 value = ((fiddle_i64x4)(int64_t)lut >> shift) & 0xFF;
+            missing |= (value == 0xFF) & written;
+            const fiddle_u8x4 bytes = __builtin_convertvector(value, fiddle_u8x4);
+            if (sizeX == 4) {
+                __builtin_memcpy(out + i * 256 + k * 16, &bytes, 4);
+            } else {
+                __builtin_memcpy(out + i * 256 + k * 16, &bytes, 2);
+            }
+        }
+    }
+    return __builtin_reduce_or(missing) != 0;
+})
+#endif
 
 // The element loops of the add, min and squeeze density samplers. MINPS keeps the
 // second operand on unordered or equal inputs, which is exactly the game's `if (b < a) a = b`.

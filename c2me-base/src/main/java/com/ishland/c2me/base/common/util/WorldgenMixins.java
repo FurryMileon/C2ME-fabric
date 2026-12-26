@@ -312,6 +312,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.fiddle.ChunkBiomeSupplierAccess",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fiddle.MixinChunkGenerating",
                  "net.fabricmc.fabric.mixin.event.lifecycle.ChunkStatusTasksMixin",
+                 "com.ishland.c2me.opts.natives_math.mixin.MixinGenerationBiomeView",
                  "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinChunkLightSources",
                  "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinChunkSkyLight",
                  "com.ishland.c2me.opts.worldgen.general.mixin.region.MixinHeightmap",
