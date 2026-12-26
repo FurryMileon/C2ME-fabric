@@ -276,6 +276,28 @@ public class Bindings {
         }
     }
 
+    private static final MethodHandle AQUIFER_COLUMN = NativeLoader.lookup
+            .find("c2me_natives_aquifer_column" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+                    ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT), Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean rankAquiferColumn(short[] positions, int[] out, int base, int width, int stride, int bx, int bz) {
+        long last = (long) base + 2L * stride + width + 1;
+        if (AQUIFER_COLUMN == null || out.length < 64 || base < 0 || width <= 0 || stride <= 0
+                || last >= positions.length || last > 65535 || bx < -20 || bx > -5 || bz < -20 || bz > -5) {
+            return false;
+        }
+        try {
+            AQUIFER_COLUMN.invokeExact(MemorySegment.ofArray(positions), MemorySegment.ofArray(out),
+                    base, width, stride, bx, bz);
+            return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
     private static final MethodHandle BIOME_FIDDLE_CELL = NativeLoader.lookup
             .find("c2me_natives_biome_fiddle_cell" + NativeLoader.currentMachineTarget.getSuffix())
             .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.of(

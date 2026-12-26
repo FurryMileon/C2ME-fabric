@@ -175,6 +175,10 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
 })
 #endif
 
+TARGET_IMPL(c2me_natives_aquifer_column, void, (const uint16_t *restrict positions, uint32_t *restrict out,
+                uint32_t base, uint32_t width, uint32_t stride, int32_t bx, int32_t bz) {
+    math_aquifer_column(positions, out, base, width, stride, bx, bz);
+})
 
 // Narrower targets keep the Java column loop.
 #if defined(__clang__) && defined(__AVX2__)

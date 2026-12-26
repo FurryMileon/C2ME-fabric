@@ -2132,7 +2132,7 @@ math_aquifer_unpackPackedZ(uint32_t packed) {
 }
 
 #define AQ_SORT4(a, b, c, d) do { \
-    uint32_t _t; \
+    __typeof__(a) _t; \
     _t = min(a, b); b = max(a, b); a = _t; \
     _t = min(c, d); d = max(c, d); c = _t; \
     _t = min(a, c); c = max(a, c); a = _t; \
@@ -2141,7 +2141,7 @@ math_aquifer_unpackPackedZ(uint32_t packed) {
 } while (0)
 
 #define AQ_BSORT4(a, b, c, d) do { \
-    uint32_t _t; \
+    __typeof__(a) _t; \
     _t = min(a, c); c = max(a, c); a = _t; \
     _t = min(b, d); d = max(b, d); b = _t; \
     _t = min(a, b); b = max(a, b); a = _t; \
@@ -2200,6 +2200,50 @@ math_aquifer_refreshDistPosIdx(const uint16_t *restrict const packedBlockPositio
     res[1] = r1;
     res[2] = r2;
     res[3] = r3;
+}
+
+// For y = gy * 12 - 1 + lane the same twelve positions compete. Encode
+// [distance, reverse visit order, index] exactly as in the scalar sampler.
+// Only the first twelve lanes are consumed, the other four are padding.
+static inline void
+math_aquifer_column(const uint16_t *restrict positions, uint32_t *restrict out,
+                    uint32_t base, uint32_t width, uint32_t stride, int32_t bx, int32_t bz) {
+    typedef uint32_t rank_vec __attribute__((ext_vector_type(16)));
+    const rank_vec lane = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0};
+    rank_vec ps[12];
+
+#pragma clang loop unroll(full)
+    for (uint32_t n = 0; n < 12; ++n) {
+        uint32_t ox = n / 6, oy = (n % 6) >> 1, oz = n & 1;
+        uint32_t index = base + oy * stride + oz * width + ox;
+        uint32_t packed = positions[index];
+        int32_t dx = bx + (int32_t)(ox * 16) + math_aquifer_unpackPackedX(packed);
+        int32_t dz = bz + (int32_t)(oz * 16) + math_aquifer_unpackPackedZ(packed);
+        rank_vec dy = (oy * 12u - 11u + (uint32_t)math_aquifer_unpackPackedY(packed)) - lane;
+        rank_vec dist = dy * dy + (uint32_t)(dx * dx + dz * dz);
+        ps[n] = (dist << 20) | ((11u - n) << 16) | index;
+    }
+
+    AQ_SORT4(ps[0], ps[1], ps[2], ps[3]);
+    AQ_SORT4(ps[4], ps[5], ps[6], ps[7]);
+    AQ_SORT4(ps[8], ps[9], ps[10], ps[11]);
+
+    rank_vec m0 = min(ps[0], ps[7]);
+    rank_vec m1 = min(ps[1], ps[6]);
+    rank_vec m2 = min(ps[2], ps[5]);
+    rank_vec m3 = min(ps[3], ps[4]);
+    AQ_BSORT4(m0, m1, m2, m3);
+
+    rank_vec r0 = min(m0, ps[11]);
+    rank_vec r1 = min(m1, ps[10]);
+    rank_vec r2 = min(m2, ps[9]);
+    rank_vec r3 = min(m3, ps[8]);
+    AQ_BSORT4(r0, r1, r2, r3);
+
+    __builtin_memcpy(out, &r0, sizeof(r0));
+    __builtin_memcpy(out + 16, &r1, sizeof(r1));
+    __builtin_memcpy(out + 32, &r2, sizeof(r2));
+    __builtin_memcpy(out + 48, &r3, sizeof(r3));
 }
 
 #undef AQ_SORT4

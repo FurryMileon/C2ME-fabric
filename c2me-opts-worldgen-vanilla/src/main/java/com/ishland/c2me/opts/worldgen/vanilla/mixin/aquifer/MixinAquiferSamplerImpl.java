@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer;
 
+import com.ishland.c2me.base.common.theinterface.INativeAquiferColumn;
 import com.ishland.c2me.opts.worldgen.general.common.random_instances.RandomUtils;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -163,6 +164,7 @@ public abstract class MixinAquiferSamplerImpl {
                     this.c2me$packedBlockPositions[index] = (short) ((r0 << 8) | (r1 << 4) | r2);
                     if (BlockPos.unpackLongY(this.blockPositions[index]) != y2) {
                         this.c2me$packedBlockPositions[index] |= (short) c2me$FAR;
+                        this.c2me$wrapped = true;
                     }
                 }
             }
@@ -304,11 +306,47 @@ public abstract class MixinAquiferSamplerImpl {
 
     // Marks a packed candidate whose Y is outside the twelve bits of a block position.
     @Unique private static final int c2me$FAR = 0x8000;
+    @Unique private boolean c2me$wrapped;
+    @Unique private int c2me$rankX;
+    @Unique private int c2me$rankZ;
+    @Unique private int c2me$rankGy = Integer.MIN_VALUE;
+    @Unique private int[] c2me$ranks;
 
     @Unique
     private void aquiferExtracted$refreshDistPosIdx(int x, int y, int z) {
-        int gx = (x - 5) >> 4;
         int gy = Math.floorDiv(y + 1, 12);
+        // Terrain generation visits a column in descending y. Reuse only the geometric
+        // ranks for this group of 12 heights. Fluid sampling stays lazy and in order.
+        if (!this.c2me$wrapped && (Object) this instanceof INativeAquiferColumn kernel) {
+            if (this.c2me$rankGy != gy || this.c2me$rankX != x || this.c2me$rankZ != z) {
+                int gx = (x - 5) >> 4;
+                int gz = (z - 5) >> 4;
+                if (this.c2me$ranks == null) this.c2me$ranks = new int[64];
+                if (kernel.c2me$rankColumn(this.c2me$packedBlockPositions, this.c2me$ranks,
+                        this.index(gx, gy - 1, gz), this.cellCountX, this.cellCountX * this.cellCountZ,
+                        (gx << 4) - x, (gz << 4) - z)) {
+                    this.c2me$rankX = x;
+                    this.c2me$rankZ = z;
+                    this.c2me$rankGy = gy;
+                } else {
+                    this.c2me$rankGy = Integer.MIN_VALUE;
+                }
+            }
+            if (this.c2me$rankGy == gy) {
+                int lane = y + 1 - gy * 12;
+                this.c2me$packed1 = this.c2me$ranks[lane];
+                this.c2me$packed2 = this.c2me$ranks[16 + lane];
+                this.c2me$packed3 = this.c2me$ranks[32 + lane];
+                this.c2me$packed4 = this.c2me$ranks[48 + lane];
+                return;
+            }
+        }
+        this.c2me$rankScalar(x, y, z, gy);
+    }
+
+    @Unique
+    private void c2me$rankScalar(int x, int y, int z, int gy) {
+        int gx = (x - 5) >> 4;
         int gz = (z - 5) >> 4;
         int bx0 = (gx << 4) - x;
         int bx1 = ((gx + 1) << 4) - x;
