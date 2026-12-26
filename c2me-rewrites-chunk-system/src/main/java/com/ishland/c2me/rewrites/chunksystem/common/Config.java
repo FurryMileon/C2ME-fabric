@@ -143,6 +143,16 @@ public class Config {
                     """)
             .getBoolean(false, false);
 
+    public static final boolean syncEntityManager = new ConfigSystem.ConfigAccessor()
+            .key("chunkSystem.syncEntityManager")
+            .comment("""
+                    Synchronize entity storage with chunk loading and unloading.
+                    Wait for entity data before FULL. In chunks loading directly into entity ticking,
+                    keep scheduled ticks behind the first entity manager pass as in vanilla.
+                    This can increase chunk loading latency.
+                    """)
+            .getBoolean(false, false);
+
     public static void init() {
         // intentionally empty
     }

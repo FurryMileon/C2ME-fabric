@@ -64,6 +64,37 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private NewChunkStatus deferredStatus = null;
     private NewChunkStatus loadedDeferredStatus = null;
 
+    // Set by the server thread, also observed through WorldChunk's level supplier.
+    // A cold 31 promotion must reach the entity phase before ticking blocks.
+    private volatile long firstScheduledPass;
+
+    public void beginEntityLoad(boolean cold) {
+        firstScheduledPass = cold && newHolder.getTargetStatus() == NewChunkStatus.ENTITY_TICKING ? Long.MAX_VALUE : 0;
+    }
+
+    void cancelInitialActivation() {
+        firstScheduledPass = 0;
+    }
+
+    void onInitialEntityTicking(CompletableFuture<Void> generation) {
+        if (firstScheduledPass == Long.MAX_VALUE && generation.state() == java.util.concurrent.Future.State.SUCCESS
+                && generation == newHolder.getFutureForStatus0(NewChunkStatus.ENTITY_TICKING)) {
+            firstScheduledPass = chunkSystem.entityPass + 1;
+        }
+    }
+
+    public boolean canRunScheduledTicks() {
+        return firstScheduledPass <= chunkSystem.completedEntityPass;
+    }
+
+    public ChunkLevelType getWorldChunkLevelType() {
+        ChunkLevelType target = getLevelType();
+        if (Config.syncEntityManager && target == ChunkLevelType.ENTITY_TICKING && !canRunScheduledTicks()) {
+            return ChunkLevelType.FULL;
+        }
+        return target;
+    }
+
     public NewChunkHolderVanillaInterface(TheChunkSystem chunkSystem, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder, HeightLimitView world, LightingProvider lightingProvider, PlayersWatchingChunkProvider playersWatchingChunkProvider) {
         super(newHolder.getKey(), ChunkLevels.INACCESSIBLE, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
         this.chunkSystem = chunkSystem;
