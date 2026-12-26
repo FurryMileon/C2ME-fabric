@@ -10,6 +10,7 @@
     "random_instances.MixinRedirectAtomicSimpleRandom",
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
     "random_instances.MixinVerticalGradientCondition",
+    "density.MixinDensityVolume",
     "placement.MixinPlacedFeature"
   ]
 }
