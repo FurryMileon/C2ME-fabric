@@ -312,6 +312,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinTreeFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinStructureTemplate",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.disk.MixinDiskFeature",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.geode.MixinGeodeFeature",
                  "com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinRedirectAtomicSimpleRandom",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fiddle.MixinCachedChunkBiomeResolver",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fiddle.ChunkBiomeSupplierAccess",

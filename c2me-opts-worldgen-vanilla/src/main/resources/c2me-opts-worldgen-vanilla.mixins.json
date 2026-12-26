@@ -47,6 +47,7 @@
     "crown.MixinTreeFeature",
     "disk.DiskTargetAccess",
     "disk.MixinDiskFeature",
+    "geode.MixinGeodeFeature",
     "ore.MixinOreFeature",
     "ore.MixinHeightmapPeak",
     "carver.CarverRandomAccess",
