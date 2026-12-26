@@ -24,6 +24,7 @@ package com.ishland.c2me.base.mixin.access;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
 import net.minecraft.world.gen.sampler.SampleBufferPool;
+import net.minecraft.world.gen.sampler.SamplingContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -32,5 +33,8 @@ public interface IChunkNoiseSampler {
 
     @Accessor
     SampleBufferPool getPool();
+
+    @Accessor
+    SamplingContext getSamplingContext();
 
 }
