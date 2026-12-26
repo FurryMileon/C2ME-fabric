@@ -179,6 +179,7 @@ public final class OreKernel {
                                  int x, int z, int width) {
         List<BlockReplacement> targets = feature.getTargets();
         float discard = feature.getDiscardChanceOnAirExposure();
+        BlockState rockOutput = RockSpans.output(targets, discard);
         boolean placed = false;
         // Air checks look one block past the vein on every side.
         scratch.open(world, x - 1, scratch.minY - 1, z - 1, x + width, scratch.maxY + 1, z + width);
@@ -203,6 +204,16 @@ public final class OreKernel {
                         sectionY = y >> 4;
                         section = scratch.section(blockX >> 4, sectionY, blockZ >> 4);
                         if (section == null) continue;
+                        if (rockOutput != null && wholeColumn) {
+                            var container = RockSpans.container(section);
+                            if (container != null) {
+                                int top = Math.min(yMax, y | 15);
+                                placed |= RockSpans.write(section, container, blockX & 15, blockZ & 15,
+                                        y & 15, top & 15, rockOutput);
+                                y = top;
+                                continue;
+                            }
+                        }
                     }
                     BlockState state = section.getBlockState(blockX & 15, y & 15, blockZ & 15);
                     BlockReplacement match = match(targets, state, pos, random);
