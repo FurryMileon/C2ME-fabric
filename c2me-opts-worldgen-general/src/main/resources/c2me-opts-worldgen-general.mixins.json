@@ -30,6 +30,7 @@
     "temperature.MixinBiomeTemperature",
     "fluid.MixinDryColumn",
     "fluid.MixinDryWrite",
+    "region.MixinNearbyRegion",
     "region.MixinHeightmap",
     "shape.MixinBitSetVoxelSet",
     "climate.MixinMultiNoiseUtilEntries",
