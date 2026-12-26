@@ -17,6 +17,8 @@
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
     "palette.PaletteProviderAccess",
+    "palette.MixinSavedTagHolder",
+    "palette.MixinSerializedChunk",
     "region.BlockPaletteAccess",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
