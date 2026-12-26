@@ -632,6 +632,30 @@ math_coord_iter_next64(coord_iter_t *restrict it,
     }
 
     uint32_t cx = it->x, cy = it->y, cz = it->z;
+    if (sizeY == 1u) {
+        /* A plane: walk runs along Z so that each run vectorizes. */
+        const int32_t baseY = it->minY + (int32_t) cy * (int32_t) it->stepY;
+        for (uint32_t j = 0; j < n;) {
+            const uint32_t run = sizeZ - cz < n - j ? sizeZ - cz : n - j;
+            const int32_t baseX = it->minX + (int32_t) cx * (int32_t) it->stepX;
+            const int32_t baseZ = it->minZ + (int32_t) cz * (int32_t) it->stepZ;
+#pragma clang loop vectorize(enable)
+            for (uint32_t k = 0; k < run; ++k) {
+                xs[j + k] = baseX;
+                ys[j + k] = baseY;
+                zs[j + k] = baseZ + (int32_t) k * (int32_t) it->stepZ;
+            }
+            j += run;
+            cz += run;
+            if (cz == sizeZ) {
+                cz = 0;
+                ++cx;
+            }
+        }
+        it->x = cx;
+        it->z = cz;
+        return n;
+    }
     for (uint32_t j = 0; j < n;) {
         while (cy < sizeY && j < n) {
             xs[j] = it->minX + (int32_t) cx * (int32_t) it->stepX;
