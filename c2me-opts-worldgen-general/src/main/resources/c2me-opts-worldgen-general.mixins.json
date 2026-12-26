@@ -11,6 +11,7 @@
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
     "random_instances.MixinVerticalGradientCondition",
     "density.MixinDensityVolume",
+    "palette.MixinPalettedContainer",
     "placement.MixinPlacedFeature"
   ]
 }
