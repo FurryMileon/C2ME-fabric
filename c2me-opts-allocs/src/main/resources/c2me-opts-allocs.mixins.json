@@ -4,6 +4,7 @@
   "package": "com.ishland.c2me.opts.allocs.mixin",
   "plugin": "com.ishland.c2me.opts.allocs.MixinPlugin",
   "mixins": [
+    "MixinChunkRegionAttributes",
     "MixinIdentifier",
     "MixinNbtCompound",
     "MixinNbtCompound1",
