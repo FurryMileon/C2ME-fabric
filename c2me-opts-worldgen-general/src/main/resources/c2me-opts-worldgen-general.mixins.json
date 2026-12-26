@@ -23,6 +23,8 @@
     "placement.MixinFeaturePlacer",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
+    "fluid.MixinDryColumn",
+    "fluid.MixinDryWrite",
     "region.MixinHeightmap",
     "shape.MixinBitSetVoxelSet",
     "climate.MixinMultiNoiseUtilEntries",

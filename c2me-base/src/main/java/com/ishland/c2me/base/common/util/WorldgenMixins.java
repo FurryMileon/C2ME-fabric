@@ -298,6 +298,8 @@ public final class WorldgenMixins {
                  "net.fabricmc.fabric.mixin.block.LevelChunkSectionMixin",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.MixinColumnReuse",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkNoiseSampler",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryWrite",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryColumn",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.ColumnStates",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
                  "com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinRedirectAtomicSimpleRandom",
