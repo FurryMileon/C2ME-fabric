@@ -64,7 +64,7 @@ public class MixinThreadedAnvilChunkStorage {
 
     @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Lnet/minecraft/util/thread/TaskExecutor;Ljava/util/concurrent/Executor;)Lnet/minecraft/server/world/ChunkTaskScheduler;"))
     private ChunkTaskScheduler onLightExecutorInit1(TaskExecutor<?> arg, Executor executor, Operation<ChunkTaskScheduler> original) {
-        if (!arg.getName().equals("light")) original.call(arg, executor);
+        if (!arg.getName().equals("light")) return original.call(arg, executor);
         return original.call(arg, lightThread);
     }
 
