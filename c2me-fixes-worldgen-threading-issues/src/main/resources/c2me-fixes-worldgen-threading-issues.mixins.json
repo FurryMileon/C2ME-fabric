@@ -8,6 +8,7 @@
     "threading.MixinChunk",
     "threading.MixinChunkRegion",
     "threading.MixinDesertTempleGenerator",
+    "threading.MixinEnvironmentAttributeEntry",
     "threading.MixinJungleTempleGenerator",
     "threading.MixinLightStorage",
     "threading.MixinMineshaftGeneratorMineshaftCorridor",
