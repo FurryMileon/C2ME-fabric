@@ -106,6 +106,7 @@ public abstract class MixinPerlinNoise extends LatticedNoiseSampler implements S
                     int zCount = Math.min(tile.z.capacity(), sizeZ - zBase);
                     c2me$prepareAxis(tile.z, volume.translateZ(zBase), volume.stepBlockZ(), zCount, scaleXz,
                             this.originZ, false, 0.0);
+                    if (tile.addVisible(this.c2me$latticePairs, output, volume, amplitude)) return;
                     tile.addTile(this.c2me$latticePairs, values, xBase * strideX + zBase * sizeY + yBase,
                             strideX, sizeY, amplitude);
                     zBase += zCount;

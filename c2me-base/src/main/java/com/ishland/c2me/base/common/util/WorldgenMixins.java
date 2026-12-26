@@ -337,6 +337,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinSubmitOwnLight",
                  "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinSplitServerLighting",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinLightStorage",
+                 "com.ishland.c2me.opts.math.mixin.blend.MixinBlendLimits",
                  "com.ishland.c2me.opts.math.mixin.lattice.MixinSmearedPerlinNoise",
                  "com.ishland.c2me.opts.worldgen.general.mixin.region.MixinNearbyRegion",
                  "com.ishland.c2me.opts.worldgen.general.mixin.border.MixinUnshiftedSampler",

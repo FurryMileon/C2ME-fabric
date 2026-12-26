@@ -6,6 +6,7 @@
   "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
     "lattice.MixinPerlinNoise",
-    "lattice.MixinSmearedPerlinNoise"
+    "lattice.MixinSmearedPerlinNoise",
+    "blend.MixinBlendLimits"
   ]
 }

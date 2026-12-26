@@ -52,6 +52,7 @@ accessible    class    net/minecraft/world/gen/densityfunction/RoundingDensityFu
 accessible    class    net/minecraft/world/gen/densityfunction/RoundingDensityFunction$UnitSampler
 accessible    class    net/minecraft/world/gen/densityfunction/SplineDensityFunction$Sampler
 accessible    class    net/minecraft/block/SculkVeinBlock$SculkVeinGrowChecker
+accessible    class    net/minecraft/util/math/noise/CompositeNoiseSampler$MultiLegacyPerlin
 accessible    class    net/minecraft/world/gen/densityfunction/UpscaleDensityFunction$GeneralSampler
 accessible    class    net/minecraft/world/gen/surfacebuilder/MaterialRuleContext$DensityProvider
 

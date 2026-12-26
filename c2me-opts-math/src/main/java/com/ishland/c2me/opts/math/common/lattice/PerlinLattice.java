@@ -21,11 +21,16 @@
 
 package com.ishland.c2me.opts.math.common.lattice;
 
+import com.ishland.c2me.base.common.density.VolumeBuffers;
+import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import net.minecraft.SharedConstants;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.noise.CompositeNoiseSampler;
 import net.minecraft.util.math.noise.SamplingRegion;
+import net.minecraft.world.gen.densityfunction.NoiseDensityFunction;
 import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import net.minecraft.world.gen.sampler.SampleBuffer;
+import net.minecraft.world.gen.sampler.SamplingContext;
 
 public final class PerlinLattice {
     private static final ThreadLocal<PerlinLattice> SCRATCH = ThreadLocal.withInitial(PerlinLattice::new);
@@ -48,6 +53,9 @@ public final class PerlinLattice {
 
     private final int[] xyPairs = new int[this.y.capacity()];
     private final int[] gradients = new int[this.y.capacity()];
+    private final long[] live = new long[64];
+    private SampleBuffer limit;
+    private SamplingRegion limitGrid;
 
     private PerlinLattice() {
     }
@@ -95,6 +103,77 @@ public final class PerlinLattice {
 
     private static float dotXz(int g, float x, float z) {
         return GRADIENTS[g] * x + GRADIENTS[g + 2] * z;
+    }
+
+    public static boolean canMask(SamplingContext ctx, SampleBuffer weights, SampleBuffer dst, SamplingRegion v,
+                                  NoiseDensityFunction.UnshiftedSampler low, NoiseDensityFunction.UnshiftedSampler high) {
+        // Dense native SIMD is faster than visiting a sparse Java mask for this grid.
+        return !(dst instanceof INativeSampleBuffer)
+                && v.sizeY() > 0 && v.sizeY() <= 64 && v.sizeX() > 0 && v.sizeX() <= 32 && v.sizeZ() > 0 && v.sizeZ() <= 32
+                && v.sizeX() * v.sizeZ() <= 64 && dst.getClass() == PooledSampleBuffer.class && dst.count() == v.getVolume()
+                && VolumeBuffers.supported(ctx, weights, v.getVolume()) && dst.getElems() != weights.getElems()
+                && low.noise() instanceof CompositeNoiseSampler && low.noise().getClass() == high.noise().getClass()
+                && low.noise().getClass().equals(CompositeNoiseSampler.MultiLegacyPerlin.class);
+    }
+
+    // Associate demand with exactly one borrowed output and only for the duration
+    // of its synchronous stack call. Nested samples retain their normal path.
+    public boolean beginLimit(SampleBuffer weights, SampleBuffer dst, SamplingRegion v, float excluded) {
+        if (limit != null) return false;
+        float[] a = weights.getElems();
+        int height = v.sizeY();
+        for (int col = 0, i = 0; i < v.getVolume(); ++col) {
+            long mask = 0;
+            for (int j = 0; j < height; ++j) {
+                if (a[i++] != excluded) mask |= 1L << j;
+            }
+            live[col] = mask;
+        }
+        limit = dst;
+        limitGrid = v;
+        return true;
+    }
+
+    public void endLimit() {
+        limit = null;
+        limitGrid = null;
+    }
+
+    // At high frequencies every sample visits a new cell. Walk only the demanded
+    // Y coordinates and don't construct either face for an invisible voxel.
+    public boolean addVisible(short[] pairs, SampleBuffer dst, SamplingRegion volume, float amplitude) {
+        if (dst != limit || volume != limitGrid) return false;
+        int sx = volume.sizeX(), sy = volume.sizeY(), sz = volume.sizeZ();
+        if (x.runs != sx || z.runs != sz || y.runs != sy) return false;
+        float[] output = dst.getElems();
+        for (int ix = 0, col = 0; ix < sx; ++ix) {
+            int px = pair(pairs, x.cells[ix]);
+            for (int k = 0; k < sy; ++k) {
+                int py = y.cells[k];
+                xyPairs[k] = pair(pairs, (px & 255) + py) | (pair(pairs, (px >>> 8) + py) << 16);
+            }
+            for (int iz = 0; iz < sz; ++iz, ++col) {
+                int cellZ = z.cells[iz];
+                float x0 = x.near[ix], x1 = x.far[ix], z0 = z.near[iz], z1 = z.far[iz];
+                for (long mask = live[col]; mask != 0; mask &= mask - 1) {
+                    int iy = Long.numberOfTrailingZeros(mask);
+                    int xy = xyPairs[iy];
+                    int lo = face(pairs, xy & 255, (xy >>> 16) & 255, cellZ);
+                    int hi = face(pairs, (xy >>> 8) & 255, xy >>> 24, cellZ);
+                    float y0 = y.near[iy], y1 = y.far[iy];
+                    output[col * sy + iy] += amplitude * MathHelper.lerp3(x.fade[ix], y.fade[iy], z.fade[iz],
+                            volumeDot((lo << 2) & 60, x0, z0, y0), volumeDot((lo >>> 2) & 60, x1, z0, y0),
+                            volumeDot((hi << 2) & 60, x0, z0, y1), volumeDot((hi >>> 2) & 60, x1, z0, y1),
+                            volumeDot((lo >>> 6) & 60, x0, z1, y0), volumeDot((lo >>> 10) & 60, x1, z1, y0),
+                            volumeDot((hi >>> 6) & 60, x0, z1, y1), volumeDot((hi >>> 10) & 60, x1, z1, y1));
+                }
+            }
+        }
+        return true;
+    }
+
+    private static float volumeDot(int g, float x, float z, float y) {
+        return dotXz(g, x, z) + GRADIENTS[g + 1] * y;
     }
 
     public void addTile(short[] pairs, float[] output, int base, int strideX, int strideZ, float amplitude) {
