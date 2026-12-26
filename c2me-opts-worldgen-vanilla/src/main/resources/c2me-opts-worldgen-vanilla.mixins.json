@@ -13,6 +13,9 @@
     "sculk.MixinCursorOffsets",
     "sculk.MixinStateFaceSides",
     "sculk.MixinMultifaceSides",
+    "crown.BitSetShapeAccess",
+    "crown.MixinStructureTemplate",
+    "crown.MixinTreeFeature",
     "ore.MixinOreFeature",
     "ore.MixinHeightmapPeak"
   ]
