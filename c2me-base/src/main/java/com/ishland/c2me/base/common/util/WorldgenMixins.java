@@ -301,6 +301,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryWrite",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.MixinBeardifier",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryColumn",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.surface.MixinChunkTerrainBuilder",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.ColumnStates",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
                  "com.ishland.c2me.opts.worldgen.general.mixin.density.MixinUpscaleSampler",
