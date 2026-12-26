@@ -30,6 +30,7 @@ import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.ChunkBlockLightProvider;
+import net.minecraft.world.chunk.light.ChunkSkyLight;
 import net.minecraft.world.chunk.light.ChunkSkyLightProvider;
 
 /**
@@ -44,6 +45,19 @@ public final class LightPaths {
                     "isTrivialForLighting")
             & WorldgenMixins.unmodified(ChunkBlockLightProvider.class, "shapesCoverFullCube", "getOpaqueShape",
                     "isTrivialForLighting")
+            & WorldgenMixins.unmodified(VoxelShapes.class, "unionCoversFullCube", "empty");
+
+    public static final boolean SKY_SOURCES =
+            WorldgenMixins.unmodified(ChunkSkyLight.class, "refreshSurfaceY", "calculateSurfaceY",
+                    "faceBlocksLight", "set", "fill", "getPackedIndex", "convertMinY")
+            & WorldgenMixins.unmodified(ChunkSection.class, "getBlockState", "isEmpty", "getBlockStateContainer")
+            & WorldgenMixins.unmodified(PalettedContainer.class, "get")
+            & WorldgenMixins.unmodified(PaletteProvider.class, "computeIndex")
+            & WorldgenMixins.unmodified(ProtoChunk.class, "getHighestNonEmptySection", "getSection",
+                    "getSectionArray", "sectionIndexToCoord")
+            & WorldgenMixins.unmodified(WorldChunk.class, "getHighestNonEmptySection", "getSection",
+                    "getSectionArray", "sectionIndexToCoord")
+            & WorldgenMixins.unmodified(ChunkSkyLightProvider.class, "getOpaqueShape", "isTrivialForLighting")
             & WorldgenMixins.unmodified(VoxelShapes.class, "unionCoversFullCube", "empty");
 
     public static final boolean SOURCE_SCAN =
