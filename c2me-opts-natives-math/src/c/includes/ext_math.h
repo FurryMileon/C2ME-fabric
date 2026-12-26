@@ -961,25 +961,13 @@ noise_perlin_area_unshifted_direct(const uint32_t *restrict table,
                     q01[j] = w0 >> 8;
                     q11[j] = w1 >> 8;
                 }
-                if (count >= 4u) {
-                    for (uint32_t iz = 0; iz < zCount; ++iz) {
-                        const uint32_t pz = zp[iz];
-                        const float fz0 = zf0[iz], fz1 = zf1[iz], dz = zd[iz];
-                        float *restrict out =
-                                output +
-                                ((size_t) ix * region.sizeZ + (zBase + iz)) * region.sizeY + yBase;
-                        NOISE_PERLIN_AREA_Y_CASCADE_CORE(count);
-                    }
-                } else {
-                    for (uint32_t iz = 0; iz < zCount; ++iz) {
-                        const uint32_t pz = zp[iz];
-                        const float fz0 = zf0[iz], fz1 = zf1[iz], dz = zd[iz];
-                        float *restrict out =
-                                output +
-                                ((size_t) (zBase + iz) * region.sizeX + ix) * region.sizeY + yBase;
-                        for (uint32_t j = 0; j < count; ++j)
-                            NOISE_PERLIN_AREA_Y_STEP(j);
-                    }
+                for (uint32_t iz = 0; iz < zCount; ++iz) {
+                    const uint32_t pz = zp[iz];
+                    const float fz0 = zf0[iz], fz1 = zf1[iz], dz = zd[iz];
+                    float *restrict out =
+                            output +
+                            ((size_t) ix * region.sizeZ + (zBase + iz)) * region.sizeY + yBase;
+                    NOISE_PERLIN_AREA_Y_CASCADE(count);
                 }
             }
             zBase += zCount;
