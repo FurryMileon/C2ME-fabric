@@ -17,8 +17,8 @@ enum ISA {
     ICL_AVX512 = 9,
     SPR_AVX512 = 10,
     GNR_AVX512 = 11,
-    NVL_AVX10_2 = 12,
-    DMR_AVX10_2 = 13,
+    DMR_AVX10_2 = 12,
+    NVL_AVX10_2 = 13,
 
     COUNT
 };
