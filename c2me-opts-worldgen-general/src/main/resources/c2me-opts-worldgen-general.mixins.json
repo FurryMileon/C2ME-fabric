@@ -8,6 +8,7 @@
     "random_instances.MixinAtomicSimpleRandomFactory",
     "random_instances.MixinRedirectAtomicSimpleRandom",
     "random_instances.MixinRedirectAtomicSimpleRandomStatic",
-    "temperature.MixinBiomeTemperature"
+    "temperature.MixinBiomeTemperature",
+    "palette.MixinArrayPalette"
   ]
 }
