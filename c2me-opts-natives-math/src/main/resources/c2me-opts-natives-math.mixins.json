@@ -4,10 +4,12 @@
   "package": "com.ishland.c2me.opts.natives_math.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [
+    "MixinAddSampler",
     "MixinBiomeAccess",
     "MixinEndOuterIslandsDensityFunctionSampler",
     "MixinLatticedNoiseSampler",
+    "MixinMinSampler",
     "MixinSampleBuffer",
-    "MixinSampleBuffer"
+    "MixinSqueezeSampler"
   ]
 }

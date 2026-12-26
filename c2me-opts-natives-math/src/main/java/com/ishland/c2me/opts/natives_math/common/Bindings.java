@@ -236,4 +236,44 @@ public class Bindings {
         }
     }
 
+    private static final MethodHandle BUFFER_ADD = bufferKernel("add",
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+    private static final MethodHandle BUFFER_MIN = bufferKernel("min",
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+    private static final MethodHandle BUFFER_SQUEEZE = bufferKernel("squeeze",
+            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+    public static final boolean BUFFER_KERNELS = BUFFER_ADD != null && BUFFER_MIN != null && BUFFER_SQUEEZE != null;
+
+    private static MethodHandle bufferKernel(String name, FunctionDescriptor descriptor) {
+        return NativeLoader.lookup
+                .find("c2me_natives_buffer_" + name + NativeLoader.currentMachineTarget.getSuffix())
+                .map(address -> NativeLoader.linker.downcallHandle(address, descriptor, Linker.Option.critical(true)))
+                .orElse(null);
+    }
+
+    // The callers have checked that both segments hold count floats and do not overlap.
+    public static void bufferAdd(MemorySegment out, MemorySegment other, int count) {
+        try {
+            BUFFER_ADD.invokeExact(out, other, count);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    public static void bufferMin(MemorySegment out, MemorySegment other, int count) {
+        try {
+            BUFFER_MIN.invokeExact(out, other, count);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    public static void bufferSqueeze(MemorySegment out, int count) {
+        try {
+            BUFFER_SQUEEZE.invokeExact(out, count);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
 }

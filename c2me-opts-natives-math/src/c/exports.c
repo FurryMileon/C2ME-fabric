@@ -177,3 +177,20 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
 
 
 
+// The element loops of the add, min and squeeze density samplers. MINPS keeps the
+// second operand on unordered or equal inputs, which is exactly the game's `if (b < a) a = b`.
+TARGET_IMPL(c2me_natives_buffer_add, void, (float *restrict out, const float *restrict other, int32_t count) {
+    for (int32_t i = 0; i < count; ++i) out[i] = out[i] + other[i];
+})
+
+TARGET_IMPL(c2me_natives_buffer_min, void, (float *restrict out, const float *restrict other, int32_t count) {
+    for (int32_t i = 0; i < count; ++i) out[i] = other[i] < out[i] ? other[i] : out[i];
+})
+
+TARGET_IMPL(c2me_natives_buffer_squeeze, void, (float *restrict out, int32_t count) {
+    for (int32_t i = 0; i < count; ++i) {
+        const float value = out[i];
+        const float c = value < -1.0f ? -1.0f : value > 1.0f ? 1.0f : value;
+        out[i] = c / 2.0f - c * c * c / 24.0f;
+    }
+})
