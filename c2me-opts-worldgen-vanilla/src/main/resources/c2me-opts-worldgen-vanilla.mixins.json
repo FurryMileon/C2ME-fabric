@@ -7,6 +7,8 @@
     "aquifer.MixinAquiferSamplerImpl",
     "structure_weight_sampler.MixinStructureWeightSampler",
     "tlcache.MixinBlock",
-    "sculk.MixinCursorOffsets"
+    "sculk.MixinCursorOffsets",
+    "sculk.MixinStateFaceSides",
+    "sculk.MixinMultifaceSides"
   ]
 }
