@@ -24,6 +24,7 @@ package com.ishland.c2me.threading.lighting;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockQueries;
+import net.minecraft.world.chunk.ChunkNibbleArray;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
@@ -46,6 +47,11 @@ public final class LightPaths {
             & WorldgenMixins.unmodified(ChunkBlockLightProvider.class, "shapesCoverFullCube", "getOpaqueShape",
                     "isTrivialForLighting")
             & WorldgenMixins.unmodified(VoxelShapes.class, "unionCoversFullCube", "empty");
+
+    public static final boolean SKY_COLUMNS =
+            WorldgenMixins.unmodified(ChunkSkyLightProvider.class, "propagateLight", "getSkyLight")
+            & WorldgenMixins.unmodified(ChunkSkyLight.class, "get")
+            & WorldgenMixins.unmodified(ChunkNibbleArray.class, "set", "asByteArray");
 
     public static final boolean SKY_SOURCES =
             WorldgenMixins.unmodified(ChunkSkyLight.class, "refreshSurfaceY", "calculateSurfaceY",

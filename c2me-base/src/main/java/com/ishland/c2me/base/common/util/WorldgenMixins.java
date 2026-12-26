@@ -319,6 +319,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.rewrites.chunksystem.mixin.fluid_postprocessing.MixinWorldChunk",
                  "net.fabricmc.fabric.mixin.event.lifecycle.server.LevelChunkMixin",
                  "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinChunkLightProvider",
+                 "com.ishland.c2me.threading.lighting.mixin.vanilla_engine.MixinChunkSkyLightProvider",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinLightStorage",
                  "com.ishland.c2me.opts.worldgen.general.mixin.density.MixinDensityVolume",
                  "com.ishland.c2me.opts.natives_math.mixin.MixinLatticedNoiseSampler",

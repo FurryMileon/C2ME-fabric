@@ -9,6 +9,7 @@
     "scalablelux.MixinSchedulingUtil",
     "vanilla_engine.MixinChunkLightProvider",
     "vanilla_engine.MixinChunkLightSources",
-    "vanilla_engine.MixinChunkSkyLight"
+    "vanilla_engine.MixinChunkSkyLight",
+    "vanilla_engine.MixinChunkSkyLightProvider"
   ]
 }
