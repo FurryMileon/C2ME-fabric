@@ -25,6 +25,16 @@ import com.ishland.c2me.base.common.config.ConfigSystem;
 
 public class ModuleEntryPoint {
 
+    public static final boolean nativeDeflate = new ConfigSystem.ConfigAccessor()
+            .key("ioSystem.nativeDeflate")
+            .comment("""
+                    Compress chunks saved in the default zlib format with the bundled native library.
+                    Vanilla and world tools read them as usual; the compressed bytes differ from vanilla's.
+                    Requires vanillaWorldGenOptimizations.nativeAcceleration.enabled,
+                    otherwise the regular zlib is used.
+                    """)
+            .getBoolean(true, false);
+
     private static final boolean enabled = new ConfigSystem.ConfigAccessor()
             .key("ioSystem.replaceImpl")
             .comment("Whether to use the optimized implementation of IO system")

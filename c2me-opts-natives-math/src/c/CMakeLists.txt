@@ -29,6 +29,9 @@ add_library(c2me-opts-natives-math SHARED
 )
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
+    target_sources(c2me-opts-natives-math PRIVATE region_zlib.c)
+    # The freestanding DLL has no stack-probe runtime. Fail on page-sized frames.
+    set_source_files_properties(region_zlib.c PROPERTIES COMPILE_OPTIONS "-Wframe-larger-than=3072;-Werror=frame-larger-than;-fstack-usage")
     set_source_files_properties(exports_x86_64_sse2.c PROPERTIES COMPILE_FLAGS "-march=x86-64 -D UARCH_SUFFIX=sse2")
     set_source_files_properties(exports_x86_64_sse4_2.c PROPERTIES COMPILE_FLAGS "-march=x86-64-v2 -D UARCH_SUFFIX=sse4_2")
     set_source_files_properties(exports_x86_64_avx.c PROPERTIES COMPILE_FLAGS "-march=sandybridge -D UARCH_SUFFIX=avx")

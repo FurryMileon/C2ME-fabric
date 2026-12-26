@@ -22,9 +22,13 @@
 package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.ibm.asyncutil.util.Either;
+import com.ishland.c2me.base.common.RegionDeflater;
 import com.ishland.c2me.base.common.structs.RawByteArrayOutputStream;
+import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.rewrites.chunkio.ModuleEntryPoint;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.storage.ChunkCompressionFormat;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -36,7 +40,9 @@ final class RegionRecord {
     private static final int HEADER = 5;
     // Vanilla's buffer size. zlib-ng takes longer when handed a whole record at once.
     private static final int SLICE = 8192;
+    private static final boolean PLAIN = WorldgenMixins.unmodified(ChunkCompressionFormat.class);
     private static final ThreadLocal<ChunkNbtOutput> NBT = ThreadLocal.withInitial(ChunkNbtOutput::new);
+    private static volatile boolean reportedNative;
 
     static ByteBuffer encode(ChunkCompressionFormat format, Either<NbtCompound, byte[]> value) throws IOException {
         if (value.right().isPresent()) {
@@ -59,16 +65,40 @@ final class RegionRecord {
     }
 
     private static ByteBuffer compress(ChunkCompressionFormat format, byte[] data, int length) throws IOException {
-        RawByteArrayOutputStream out = new RawByteArrayOutputStream(8096);
-        out.write(new byte[HEADER]);
-        try (OutputStream stream = format.wrap(out)) {
-            for (int off = 0; off < length; off += SLICE) {
-                stream.write(data, off, Math.min(SLICE, length - off));
-            }
+        ByteBuffer record = null;
+        if (ModuleEntryPoint.nativeDeflate && format == ChunkCompressionFormat.DEFLATE && PLAIN) {
+            record = nativeZlib(data, length);
         }
-        ByteBuffer record = out.asByteBuffer();
+        if (record == null) {
+            RawByteArrayOutputStream out = new RawByteArrayOutputStream(8096);
+            out.write(new byte[HEADER]);
+            try (OutputStream stream = format.wrap(out)) {
+                for (int off = 0; off < length; off += SLICE) {
+                    stream.write(data, off, Math.min(SLICE, length - off));
+                }
+            }
+            record = out.asByteBuffer();
+        }
         record.putInt(0, record.limit() - HEADER + 1);
         record.put(4, (byte) format.getId());
         return record;
+    }
+
+    private static ByteBuffer nativeZlib(byte[] data, int length) {
+        var provider = RegionDeflater.provider;
+        if (provider == null || length > RegionDeflater.MAX_INPUT) return null;
+        try (RegionDeflater lease = provider.get()) {
+            if (lease == null) return null;
+            System.arraycopy(data, 0, lease.buffer, 0, length);
+            int n = lease.compress(length);
+            if (n <= 0) return null;
+            if (!reportedNative) {
+                reportedNative = true;
+                LoggerFactory.getLogger("C2ME").info("Compressing saved chunks with the native library");
+            }
+            byte[] record = new byte[HEADER + n];
+            System.arraycopy(lease.buffer, 0, record, HEADER, n);
+            return ByteBuffer.wrap(record);
+        }
     }
 }

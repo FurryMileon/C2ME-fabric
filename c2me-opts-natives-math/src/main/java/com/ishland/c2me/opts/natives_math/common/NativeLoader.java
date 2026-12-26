@@ -65,6 +65,13 @@ public class NativeLoader {
                 while (!target.isNativelySupported()) target = (ISATarget) ISATarget.getInstance().getEnumConstants()[target.ordinal() - 1];
                 currentMachineTarget = target;
                 LOGGER.info("Detected maximum supported ISA target: {}", currentMachineTarget);
+                try {
+                    var compressors = new NativeRegionDeflater.Pool(lookup, linker);
+                    com.ishland.c2me.base.common.RegionDeflater.provider = compressors::acquire;
+                } catch (Throwable failure) {
+                    if (failure instanceof VirtualMachineError error) throw error;
+                    LOGGER.warn("Native region compressor unavailable, keeping the game codec", failure);
+                }
             } catch (Throwable e) {
                 throw new RuntimeException(e);
             }
