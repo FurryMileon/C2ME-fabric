@@ -5,6 +5,7 @@
   "plugin": "com.ishland.c2me.opts.allocs.MixinPlugin",
   "mixinextras": { "minVersion": "0.5.5" },
   "mixins": [
+    "MixinChunkRegionAttributes",
     "MixinIdentifier",
     "MixinNbtCompound",
     "MixinNbtCompound1",
