@@ -54,49 +54,6 @@ public abstract class MixinLegacyPerlinNoiseSampler extends PerlinNoiseSampler i
         super(random);
     }
 
-    @Intrinsic(displace = true)
-    public void c2me$i$fill(final SampleBuffer buf, final SamplingRegion region, final double scaleXz, final double scaleY, final float outputScale) {
-        Assertions.assertTrue(buf.count() == region.sizeX() * region.sizeY() * region.sizeZ(), "Invalid buf for region");
-
-        if (buf.count() == 1) {
-            buf.add(
-                    0,
-                    this.sample(
-                            region.translateX(0) * scaleXz,
-                            region.translateY(0) * scaleY,
-                            region.translateZ(0) * scaleXz
-                    ) * outputScale
-            );
-            return;
-        }
-        if (region.sizeY() < 8 && (region.sizeY() < 4 || buf.count() < 32)) {
-            this.fill(buf, region, scaleXz, scaleY, outputScale);
-            return;
-        }
-
-        Bindings.c2me_natives_noise_perlin_sample_legacy_area(
-                this.c2me$getFusedPermutationTableForNative(),
-                this.originX,
-                this.originY,
-                this.originZ,
-                this.offsetScale,
-                ((SampleBufferExtension) buf).c2me$getHeapBackedMemorySegment(),
-                region.sizeX(),
-                region.sizeY(),
-                region.sizeZ(),
-                region.minBlockX(),
-                region.minBlockY(),
-                region.minBlockZ(),
-                region.stepBlockX(),
-                region.stepBlockY(),
-                region.stepBlockZ(),
-                scaleXz,
-                scaleY,
-                outputScale
-        );
-    }
-
-
     @Override
     public void c2me$fillShifted(SampleBuffer buf, SamplingRegion region, double preScaleXz, double preScaleY, SampleBuffer shiftX, SampleBuffer shiftY, SampleBuffer shiftZ, double scaleXz, double scaleY, float outputScale) {
         int volume = region.getVolume();
