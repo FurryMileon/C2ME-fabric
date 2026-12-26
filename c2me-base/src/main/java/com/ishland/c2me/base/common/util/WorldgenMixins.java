@@ -296,7 +296,9 @@ public final class WorldgenMixins {
                  // Counts the three vanilla airs instead of isAir(); terrain spans leave what the two
                  // disagree about to ChunkSection.setBlockState.
                  "net.fabricmc.fabric.mixin.block.LevelChunkSectionMixin",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.MixinColumnReuse",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkNoiseSampler",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.ColumnStates",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinMaterialRuleContext",
                  "com.ishland.c2me.opts.worldgen.general.mixin.random_instances.MixinRedirectAtomicSimpleRandom",
                  "net.fabricmc.fabric.mixin.event.lifecycle.ChunkStatusTasksMixin",
