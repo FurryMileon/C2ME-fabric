@@ -42,10 +42,12 @@ public final class PerlinRim {
     public static PerlinRim create(NoiseSampler source, double xzScale, double yScale) {
         // Bound each effective scale to the regular lattice path's range. The existing
         // layer view checks exact octave types and limits frequency and amplitude.
-        if (!PerlinLayers.stock(source) || !(Math.abs(xzScale) <= 0x1p16 && Math.abs(yScale) <= 0x1p16)
-                || !(source instanceof PerlinLayers.Stack stack)) return null;
-        PerlinLayers layers = stack.c2me$plainLayers();
-        return layers == null || layers.size() == 0 ? null : new PerlinRim(source, xzScale, yScale);
+        if (!(Math.abs(xzScale) <= 0x1p16 && Math.abs(yScale) <= 0x1p16)) return null;
+        if (PerlinLayers.stock(source) && source instanceof PerlinLayers.Stack stack) {
+            PerlinLayers layers = stack.c2me$plainLayers();
+            if (layers == null || layers.size() == 0) return null;
+        } else if (!PerlinLayers.completeLegacy(source)) return null;
+        return new PerlinRim(source, xzScale, yScale);
     }
 
     /**
@@ -64,8 +66,7 @@ public final class PerlinRim {
         if (clipped) output.fill(0.0f);
         // Use the ordinary per-octave dispatch, including Panama when installed. Only
         // X/Z endpoints are dropped; integer positions, the 49-row Y loop and all
-        // float accumulation stay identical. The unshifted stack cannot be an operand
-        // of the Java lattice's sparse blend path, which requires SmearedPerlin.
+        // float accumulation stay identical. completeLegacy excludes sparse blend operands.
         source.fill(output, volume, xzScale, yScale, 1.0f);
     }
 }

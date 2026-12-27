@@ -21,12 +21,14 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.cave;
 
+import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.base.mixin.access.ICompositeNoiseSampler;
 import net.minecraft.SharedConstants;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.noise.CompositeNoiseSampler;
 import net.minecraft.util.math.noise.LatticedNoiseSampler;
+import net.minecraft.util.math.noise.LegacyPerlinNoiseSampler;
 import net.minecraft.util.math.noise.PerlinNoiseSampler;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.densityfunction.NoiseDensityFunction;
@@ -72,12 +74,28 @@ public final class PerlinLayers {
         // sum of the inherited components, even when every octave is vanilla.
         if (!stock(stack)) return null;
         var layers = ((ICompositeNoiseSampler) stack).getComponents();
-        if (layers.length > 256) return null;
-        for (var layer : layers) {
-            if (layer == null || layer.noise().getClass() != PerlinNoiseSampler.class
-                    || !(Math.abs(layer.frequency()) <= 0x1p16) || !(Math.abs(layer.amplitude()) <= 0x1p16f)) return null;
+        return plain(layers, PerlinNoiseSampler.class) ? new PerlinLayers(layers) : null;
+    }
+
+    public static boolean completeLegacy(Object source) {
+        // PerlinLattice.canMask may elide arbitrary blend operands on Java.
+        // Only the native-buffer path always evaluates the entire legacy stack.
+        if (PLAIN_PERLIN == null || source == null || source.getClass() != CompositeNoiseSampler.MultiLegacyPerlin.class
+                || !INativeSampleBuffer.class.isAssignableFrom(SampleBuffer.class)
+                || !WorldgenMixins.unmodified(CompositeNoiseSampler.MultiLegacyPerlin.class, LegacyPerlinNoiseSampler.class)) {
+            return false;
         }
-        return new PerlinLayers(layers);
+        var layers = ((ICompositeNoiseSampler) source).getComponents();
+        return layers.length > 0 && plain(layers, LegacyPerlinNoiseSampler.class);
+    }
+
+    private static boolean plain(CompositeNoiseSampler.Component[] layers, Class<?> octave) {
+        if (layers.length > 256) return false;
+        for (var layer : layers) {
+            if (layer == null || layer.noise().getClass() != octave
+                    || !(Math.abs(layer.frequency()) <= 0x1p16) || !(Math.abs(layer.amplitude()) <= 0x1p16f)) return false;
+        }
+        return true;
     }
 
     public int size() { return layers.length; }
