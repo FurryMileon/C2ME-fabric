@@ -71,18 +71,19 @@ public abstract class MixinMultiNoiseUtilSearchTree<T> implements ChunkClimate<T
         }
         if (target == null || this.c2me$packed == null) return;
         var winner = this.c2me$findClimate(target.temperatureNoise(), target.humidityNoise(),
-                target.continentalnessNoise(), target.erosionNoise(), target.depth(), target.weirdnessNoise());
+                target.continentalnessNoise(), target.erosionNoise(), target.depth(), target.weirdnessNoise(),
+                (int) (target.temperatureNoise() ^ target.weirdnessNoise()));
         if (winner != null) cir.setReturnValue(ClimateTreeAccess.value(winner));
     }
 
     @Override
-    public TreeLeafNode<T> c2me$findClimate(long t, long h, long c, long e, long depth, long w) {
+    public TreeLeafNode<T> c2me$findClimate(long t, long h, long c, long e, long depth, long w, int column) {
         PackedClimateTree<T> packed = this.c2me$packed;
         if (packed == null || this.c2me$exposedToCustomMetric || !PackedClimateTree.accepts(t, h, c, e, depth, w)) {
             return null;
         }
         TreeLeafNode<T> previous = this.previousResultNode.get();
-        TreeLeafNode<T> winner = packed.search((int) t, (int) h, (int) c, (int) e, (int) depth, (int) w, previous);
+        TreeLeafNode<T> winner = packed.search((int) t, (int) h, (int) c, (int) e, (int) depth, (int) w, column, previous);
         if (winner != previous) this.previousResultNode.set(winner);
         return winner;
     }

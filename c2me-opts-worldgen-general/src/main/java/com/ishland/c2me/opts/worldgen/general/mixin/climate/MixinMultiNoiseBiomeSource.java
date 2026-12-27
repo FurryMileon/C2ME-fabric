@@ -25,6 +25,7 @@ import com.ishland.c2me.base.mixin.access.IMultiNoiseBiomeSource;
 import com.ishland.c2me.opts.worldgen.general.common.climate.ChunkClimate;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.MultiNoiseBiomeSource;
@@ -38,10 +39,12 @@ public class MixinMultiNoiseBiomeSource {
     // before the first non-inlined call so the VM can scalar-replace it, even with a cold fallback.
     @WrapOperation(method = "method_1_10039", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/source/MultiNoiseBiomeSource;getBiomeAtPoint(Lnet/minecraft/world/biome/source/util/MultiNoiseUtil$NoiseValuePoint;)Lnet/minecraft/registry/entry/RegistryEntry;"), require = 0, expect = 0)
     private RegistryEntry<Biome> c2me$lookup(MultiNoiseBiomeSource source, NoiseValuePoint point,
-                                             Operation<RegistryEntry<Biome>> original) {
+                                             Operation<RegistryEntry<Biome>> original,
+                                             @Local(argsOnly = true, ordinal = 3) int quartX,
+                                             @Local(argsOnly = true, ordinal = 5) int quartZ) {
         if (!ChunkClimate.PLAIN || source.getClass() != MultiNoiseBiomeSource.class) return original.call(source, point);
         return ChunkClimate.find(((IMultiNoiseBiomeSource) (Object) source).invokeGetBiomeEntries(),
                 point.temperatureNoise(), point.humidityNoise(), point.continentalnessNoise(), point.erosionNoise(),
-                point.depth(), point.weirdnessNoise());
+                point.depth(), point.weirdnessNoise(), (quartX & 3) << 2 | (quartZ & 3));
     }
 }

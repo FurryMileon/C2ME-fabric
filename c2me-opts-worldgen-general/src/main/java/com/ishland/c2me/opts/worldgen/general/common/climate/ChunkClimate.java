@@ -50,14 +50,14 @@ public interface ChunkClimate<T> {
         };
     }
 
-    @Nullable TreeLeafNode<T> c2me$findClimate(long t, long h, long c, long e, long depth, long w);
+    @Nullable TreeLeafNode<T> c2me$findClimate(long t, long h, long c, long e, long depth, long w, int column);
 
     @SuppressWarnings("unchecked")
-    static <T> T find(MultiNoiseUtil.Entries<T> entries, long t, long h, long c, long e, long depth, long w) {
+    static <T> T find(MultiNoiseUtil.Entries<T> entries, long t, long h, long c, long e, long depth, long w, int column) {
         if (entries.getClass() == MultiNoiseUtil.Entries.class) {
             var tree = ((IMultiNoiseUtilEntries<T>) (Object) entries).getTree();
             if (tree.getClass() == MultiNoiseUtil.SearchTree.class) {
-                var winner = ((ChunkClimate<T>) (Object) tree).c2me$findClimate(t, h, c, e, depth, w);
+                var winner = ((ChunkClimate<T>) (Object) tree).c2me$findClimate(t, h, c, e, depth, w, column);
                 if (winner != null) return ClimateTreeAccess.value(winner);
             }
         }

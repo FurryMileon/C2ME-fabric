@@ -41,7 +41,8 @@ final class ClimateSearchTree<T> {
     private static final int MIN_ROWS = 2 * GROUP_SIZES[0] + GROUP_SIZES[CAVE_GROUP] + GROUP_SIZES[DEEP_GROUP];
     private static final int SURFACE_MASK = 0xffff;
     private static final long OFFSET_COST = 1L; // The shared offset contributes one to every leaf score.
-    private static final ThreadLocal<Lookup[]> LOOKUPS = ThreadLocal.withInitial(() -> new Lookup[64]);
+    // A chunk has 4 x 4 noise columns, revisited for each quart height.
+    private static final ThreadLocal<Lookup[]> LOOKUPS = ThreadLocal.withInitial(() -> new Lookup[16]);
 
     private final TreeLeafNode<T>[] leaves;
     private final int[][] edges;
@@ -136,49 +137,42 @@ final class ClimateSearchTree<T> {
     }
 
     // The packed tree has already checked the input domain and selected the vanilla metric.
-    TreeLeafNode<T> search(int t, int h, int c, int e, int depth, int w, TreeLeafNode<T> previous) {
-        long firstSurfaceCost = square(DEPTHS[0].getDistance(depth));
-        long secondSurfaceCost = square(DEPTHS[1].getDistance(depth));
-        long caveCost = square(DEPTHS[CAVE_GROUP].getDistance(depth));
-        long deepCost = square(DEPTHS[DEEP_GROUP].getDistance(depth));
-
-        long previousCost = Long.MAX_VALUE;
-        if (previous != null) {
-            ParameterRange[] parameters = ClimateTreeAccess.parameters(previous);
-            previousCost = square(parameters[4].getDistance(depth)) + square(parameters[6].getDistance(0))
-                    + horizontalCost(parameters, t, h, c, e, w);
-            if (previousCost <= OFFSET_COST + Math.min(Math.min(firstSurfaceCost, secondSurfaceCost), Math.min(caveCost, deepCost))) {
-                return previous;
+    TreeLeafNode<T> search(int t, int h, int c, int e, int depth, int w, int column, TreeLeafNode<T> previous) {
+        Lookup lookup = this.lookup(t, h, c, e, w, column);
+        // The two complete bands have the same horizontal score. Their distances
+        // cross between 4999 and 5000: the upper endpoints are exclusive.
+        int band = depth < 5000 ? 0 : 1;
+        int winner = band == 0 ? lookup.surfaceRanks & SURFACE_MASK : lookup.surfaceRanks >>> 16;
+        long bestCost = square(DEPTHS[band].getDistance(depth)) + lookup.surfaceCost;
+        // Through 999 the first band is strictly closer than any cave or deep
+        // interval on the depth axis alone. No other axis can beat zero.
+        if (depth > 999 || lookup.surfaceCost != 0) {
+            long cost = square(DEPTHS[CAVE_GROUP].getDistance(depth)) + lookup.caveCost;
+            if (better(cost, lookup.caveRank, bestCost, winner)) {
+                bestCost = cost;
+                winner = lookup.caveRank;
+            }
+            cost = square(DEPTHS[DEEP_GROUP].getDistance(depth)) + lookup.deepCost;
+            int rank = this.sparseRanks[GROUP_SIZES[CAVE_GROUP]];
+            if (better(cost, rank, bestCost, winner)) {
+                bestCost = cost;
+                winner = rank;
             }
         }
-
-        Lookup lookup = this.lookup(t, h, c, e, w);
-        int winner = lookup.surfaceRanks & SURFACE_MASK;
-        long bestCost = firstSurfaceCost + lookup.surfaceCost;
-        int rank = lookup.surfaceRanks >>> 16;
-        long cost = secondSurfaceCost + lookup.surfaceCost;
-        if (better(cost, rank, bestCost, winner)) {
-            bestCost = cost;
-            winner = rank;
-        }
-        cost = caveCost + lookup.caveCost;
-        if (better(cost, lookup.caveRank, bestCost, winner)) {
-            bestCost = cost;
-            winner = lookup.caveRank;
-        }
-        cost = deepCost + lookup.deepCost;
-        rank = this.sparseRanks[GROUP_SIZES[CAVE_GROUP]];
-        if (better(cost, rank, bestCost, winner)) {
-            bestCost = cost;
-            winner = rank;
-        }
-        return previousCost <= bestCost + OFFSET_COST ? previous : this.leaves[winner];
+        // Adjacent queries usually agree. Only a different leaf can change
+        // the preorder winner via vanilla's previous-leaf tie break.
+        TreeLeafNode<T> candidate = this.leaves[winner];
+        if (previous == candidate || previous == null) return candidate;
+        ParameterRange[] parameters = ClimateTreeAccess.parameters(previous);
+        long previousCost = square(parameters[4].getDistance(depth)) + square(parameters[6].getDistance(0))
+                + horizontalCost(parameters, t, h, c, e, w);
+        return previousCost <= bestCost + OFFSET_COST ? previous : candidate;
     }
 
-    private Lookup lookup(int t, int h, int c, int e, int w) {
+    private Lookup lookup(int t, int h, int c, int e, int w, int column) {
         Lookup[] lookups = LOOKUPS.get();
-        int hash = (((t * 31 + h) * 31 + c) * 31 + e) * 31 + w;
-        int slot = (hash ^ hash >>> 16) & (lookups.length - 1);
+        // The hint is not a key: a pack can vary any axis with Y.
+        int slot = column & 15;
         Lookup lookup = lookups[slot];
         if (lookup == null) {
             lookups[slot] = lookup = new Lookup();

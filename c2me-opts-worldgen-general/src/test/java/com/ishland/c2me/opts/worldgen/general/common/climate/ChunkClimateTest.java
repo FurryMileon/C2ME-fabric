@@ -40,6 +40,6 @@ class ChunkClimateTest {
         assertEquals("foreign climate search", assertThrows(UnsupportedOperationException.class,
                 () -> entries.get(point)).getMessage());
         assertEquals("foreign climate search", assertThrows(UnsupportedOperationException.class,
-                () -> ChunkClimate.find(entries, 0, 0, 0, 0, 0, 0)).getMessage());
+                () -> ChunkClimate.find(entries, 0, 0, 0, 0, 0, 0, 0)).getMessage());
     }
 }

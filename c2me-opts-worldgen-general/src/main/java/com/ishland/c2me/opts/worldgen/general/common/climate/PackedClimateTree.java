@@ -86,10 +86,10 @@ public final class PackedClimateTree<T> {
     }
 
     public TreeLeafNode<T> search(int temperature, int humidity, int continentalness, int erosion, int depth,
-                                  int weirdness, TreeLeafNode<T> previous) {
+                                  int weirdness, int column, TreeLeafNode<T> previous) {
         ClimateSearchTree<T> depthBands = this.depthBands;
         if (depthBands != null) {
-            return depthBands.search(temperature, humidity, continentalness, erosion, depth, weirdness, previous);
+            return depthBands.search(temperature, humidity, continentalness, erosion, depth, weirdness, column, previous);
         }
         int[] rows = this.bounds;
         if (rows.length == STRIDE) {
