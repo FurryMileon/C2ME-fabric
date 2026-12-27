@@ -11,6 +11,7 @@
     "surface.MixinCaveBandNoise",
     "surface.MixinChunkTerrainBuilder",
     "surface.MixinConditionRule",
+    "surface.MixinNoiseThreshold",
     "surface.MixinNotCondition",
     "surface.MixinOreVeinRule",
     "surface.MixinPrefilledGrid",

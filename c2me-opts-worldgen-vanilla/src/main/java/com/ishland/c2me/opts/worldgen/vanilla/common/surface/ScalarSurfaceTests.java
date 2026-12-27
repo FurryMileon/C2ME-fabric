@@ -32,6 +32,8 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.surfacebuilder.BooleanSupplier;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 
+import java.util.function.DoubleSupplier;
+
 public final class ScalarSurfaceTests {
     private ScalarSurfaceTests() {
     }
@@ -180,6 +182,16 @@ public final class ScalarSurfaceTests {
             int mask = column();
             int changes = (mask ^ (mask >>> 1)) & ((1 << (y - floor)) - 1);
             return changes == 0 ? Integer.MIN_VALUE : floor + 32 - Integer.numberOfLeadingZeros(changes);
+        }
+    }
+
+    public record NoiseRange(DoubleSupplier noise, double min, double max) implements BooleanSupplier {
+        @Override public boolean get() {
+            return matches(noise.getAsDouble());
+        }
+
+        boolean matches(double value) {
+            return value >= min && value <= max;
         }
     }
 

@@ -241,11 +241,54 @@ public final class SurfaceRuleProgram {
         if (sequence != null) {
             Step[] steps = new Step[sequence.count - gradient.count];
             sequence.emit(steps, 0, tail);
-            strataPrefix = new Linked(steps);
+            strataPrefix = CaveBands.compile(steps);
             biomeGates = BiomeGates.of(biomes, steps, 0, steps.length, context);
         }
         return new HeightLayers(foundationBand, foundationState, first, second, upper, surface, DepthGates.of(surface),
                 Cover.of(surface, context, biomes), strataPrefix, biomeGates, gradientBand, gradientState, fallbackState);
+    }
+
+    /** Adjacent threshold rules on one cached noise supplier see the same
+     * sample. The first inclusive interval wins, including at shared edges. */
+    private record CaveBands(Step[] steps) implements BlockStateRule {
+        static BlockStateRule compile(Step[] steps) {
+            for (int pc = 0; pc < steps.length;) {
+                int end = steps.length;
+                if (steps[pc].test instanceof ScalarSurfaceTests.DirectBiome) {
+                    end = steps[pc++].onFalse;
+                }
+                if (pc >= end || !(steps[pc].test instanceof ScalarSurfaceTests.NoiseRange first)) {
+                    return new Linked(steps);
+                }
+                for (; pc < end; pc++) {
+                    Step step = steps[pc];
+                    if (!(step.test instanceof ScalarSurfaceTests.NoiseRange test) || test.noise() != first.noise()
+                            || step.onFalse != pc + 1 || constantState(step.callback) == null) return new Linked(steps);
+                }
+            }
+            return new CaveBands(steps);
+        }
+
+        @Override public BlockState tryApply(int x, int y, int z) {
+            for (int pc = 0; pc < steps.length;) {
+                int end = steps.length;
+                if (steps[pc].test instanceof ScalarSurfaceTests.DirectBiome gate) {
+                    end = steps[pc++].onFalse;
+                    if (!gate.get()) {
+                        pc = end;
+                        continue;
+                    }
+                }
+                double value = ((ScalarSurfaceTests.NoiseRange) steps[pc].test).noise().getAsDouble();
+                for (; pc < end; pc++) {
+                    Step step = steps[pc];
+                    if (((ScalarSurfaceTests.NoiseRange) step.test).matches(value)) {
+                        return ((BlockMaterialRule) step.callback).resultState();
+                    }
+                }
+            }
+            return null;
+        }
     }
 
     /** A cave biome elsewhere in the chunk need not disable spans in this section.
