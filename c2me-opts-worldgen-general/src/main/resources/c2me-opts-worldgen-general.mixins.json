@@ -21,6 +21,7 @@
     "columns.MixinColumnRange",
     "palette.MixinPalettedContainer",
     "palette.MixinArrayPalette",
+    "palette.MixinChunkTickScheduler",
     "palette.PaletteProviderAccess",
     "palette.MixinSavedTagHolder",
     "palette.MixinSerializedChunk",

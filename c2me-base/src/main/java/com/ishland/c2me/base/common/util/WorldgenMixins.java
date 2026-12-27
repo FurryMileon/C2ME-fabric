@@ -399,6 +399,8 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.region.MixinChunkRegion",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinPalettedContainer",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinArrayPalette",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinChunkTickScheduler",
+                 "com.ishland.c2me.base.mixin.access.IChunkTickScheduler",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.PaletteProviderAccess",
                  "com.ishland.c2me.opts.worldgen.general.mixin.palette.MixinSavedTagHolder",
                  "com.ishland.c2me.base.mixin.access.INbtCompound",
