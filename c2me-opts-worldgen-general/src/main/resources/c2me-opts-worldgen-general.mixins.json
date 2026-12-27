@@ -15,6 +15,7 @@
     "density.MixinUpscaleSampler",
     "fiddle.MixinCachedChunkBiomeResolver",
     "fiddle.ChunkBiomeSupplierAccess",
+    "fiddle.BiomeAccessInvoker",
     "fiddle.MixinChunkGenerating",
     "columns.MixinClampedSampler",
     "columns.MixinColumnRange",

@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.general.common.fiddle;
 
 import com.ishland.c2me.base.common.theinterface.INativeBiomeView;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.mixin.fiddle.BiomeAccessInvoker;
 import com.ishland.c2me.opts.worldgen.general.mixin.fiddle.ChunkBiomeSupplierAccess;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -339,12 +340,12 @@ public final class BiomeUpscale {
         final int index = (x * 6 + z) * this.height + y;
         if ((this.cells[index] & JITTERED) != 0) return;
         this.cells[index] |= JITTERED;
-        long mixed = BiomeAccess.mixSeed1(this.seed, this.baseX + x, this.baseY + y, this.baseZ + z);
-        this.jitters[3 * index] = BiomeAccess.latticePointJitter(mixed);
-        mixed = BiomeAccess.mixSeed2(this.seed, mixed);
-        this.jitters[3 * index + 1] = BiomeAccess.latticePointJitter(mixed);
-        mixed = BiomeAccess.mixSeed2(this.seed, mixed);
-        this.jitters[3 * index + 2] = BiomeAccess.latticePointJitter(mixed);
+        long mixed = BiomeAccessInvoker.c2me$mixSeed1(this.seed, this.baseX + x, this.baseY + y, this.baseZ + z);
+        this.jitters[3 * index] = BiomeAccessInvoker.c2me$latticePointJitter(mixed);
+        mixed = BiomeAccessInvoker.c2me$mixSeed2(this.seed, mixed);
+        this.jitters[3 * index + 1] = BiomeAccessInvoker.c2me$latticePointJitter(mixed);
+        mixed = BiomeAccessInvoker.c2me$mixSeed2(this.seed, mixed);
+        this.jitters[3 * index + 2] = BiomeAccessInvoker.c2me$latticePointJitter(mixed);
     }
 
     // Same layout as PackedIntegerArray: entries do not cross words, the lowest index is in the low bits.
