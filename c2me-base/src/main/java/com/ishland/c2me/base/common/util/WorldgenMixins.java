@@ -310,6 +310,14 @@ public final class WorldgenMixins {
     /** Methods a foreign mixin changes without changing their results. */
     private static Set<String> harmless(String mixin) {
         return switch (mixin) {
+            // No-op thread checks. Packing still takes the pair and generation owns its
+            // sections. This does not give the compact lock permission to share a detector:
+            // unmodifiedIncludingAdditions checks the foreign methods themselves as well.
+            case "com.ishland.vmp.mixins.general.no_locking.MixinPalettedContainer",
+                 "net.caffeinemc.mods.lithium.mixin.chunk.no_locking.PalettedContainerMixin" ->
+                    Set.of("acquire", "release", "lock", "unlock");
+            // The four-argument setter delegates to the unlocked setter, as generation does.
+            case "net.caffeinemc.mods.lithium.mixin.chunk.no_locking.LevelChunkSectionMixin" -> Set.of("setBlockState");
             // Both turn the mod's own changes of leaves off while vanilla's code runs.
             case "snownee.passablefoliage.mixin.MultifaceBlockMixin" -> Set.of("canAttachTo");
             case "snownee.passablefoliage.mixin.BlockStateMixin" -> Set.of("getBlockSupportShape");
