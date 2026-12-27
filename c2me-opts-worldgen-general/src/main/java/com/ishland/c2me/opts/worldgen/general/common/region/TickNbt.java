@@ -21,12 +21,15 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.region;
 
+import com.ishland.c2me.base.common.structs.PackedTicks;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.mojang.serialization.Codec;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtInt;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.tick.Tick;
 import net.minecraft.world.tick.TickPriority;
@@ -38,13 +41,15 @@ import java.util.List;
 public final class TickNbt {
     private TickNbt() {}
 
-    private static final boolean PLAIN = WorldgenMixins.unmodified(NbtCompound.class, "put")
-            & WorldgenMixins.unmodified(Tick.class, TickPriority.class, NbtOps.class);
+    private static final boolean PLAIN = WorldgenMixins.unmodified(NbtCompound.class, NbtList.class,
+            NbtString.class, NbtInt.class, Tick.class, TickPriority.class, NbtOps.class);
 
     /** Null when the value has to go through the codec. */
     public static <T> @Nullable NbtList encode(Codec<T> codec, T value) {
         if (!PLAIN || !(value instanceof List<?> ticks)) return null;
-        NbtList list = new NbtList();
+        if (ticks.isEmpty()) return new NbtList();
+        PackedTicks.Entry[] entries = new PackedTicks.Entry[ticks.size()];
+        int i = 0;
         for (Object element : ticks) {
             if (!(element instanceof Tick<?> tick)) return null;
             if (!(tick.type() instanceof SavedTagHolder holder)) return null;
@@ -54,20 +59,12 @@ public final class TickNbt {
                 if (id == null) return null;
                 holder.c2me$savedTag(id); // Only an id whose encoding matched.
             }
-            list.add(tag(id, tick.pos(), tick.delay(), tick.priority()));
+            if (!(id instanceof NbtString name)) return null;
+            BlockPos pos = tick.pos();
+            entries[i++] = new PackedTicks.Entry(name, pos.getX(), pos.getY(), pos.getZ(),
+                    tick.delay(), tick.priority().getIndex());
         }
-        return list;
-    }
-
-    private static NbtCompound tag(NbtElement id, BlockPos pos, int delay, TickPriority priority) {
-        NbtCompound tag = new NbtCompound();
-        tag.put("i", id);
-        tag.putInt("x", pos.getX());
-        tag.putInt("y", pos.getY());
-        tag.putInt("z", pos.getZ());
-        tag.putInt("t", delay);
-        tag.putInt("p", priority.getIndex());
-        return tag;
+        return new NbtList(new PackedTicks(entries));
     }
 
     @SuppressWarnings("unchecked")
@@ -77,7 +74,8 @@ public final class TickNbt {
         if (codec.encodeStart(NbtOps.INSTANCE, single).result().orElse(null) instanceof NbtList list
                 && list.size() == 1 && list.get(0) instanceof NbtCompound encoded) {
             NbtElement id = encoded.get("i");
-            if (id != null && encoded.equals(tag(id, pos, 4, TickPriority.LOW))) return id;
+            if (id instanceof NbtString name && encoded.equals(
+                    new PackedTicks.Entry(name, 1, 2, 3, 4, TickPriority.LOW.getIndex()).tag())) return id;
         }
         return null;
     }

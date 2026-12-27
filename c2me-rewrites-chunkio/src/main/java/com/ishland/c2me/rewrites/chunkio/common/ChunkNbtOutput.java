@@ -21,7 +21,9 @@
 
 package com.ishland.c2me.rewrites.chunkio.common;
 
+import com.ishland.c2me.base.common.structs.PackedTicks;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.base.mixin.access.INbtList;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtIo;
@@ -148,6 +150,13 @@ final class ChunkNbtOutput extends OutputStream implements DataOutput {
 
     // NbtList.write: a list of mixed types is stored as compounds, wrapping every other element.
     private void list(NbtList list) {
+        if (((INbtList) (Object) list).c2me$entries() instanceof PackedTicks ticks) {
+            try {
+                if (ticks.writeIfPacked(this)) return;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
         int size = list.size();
         byte type = 0;
         for (int i = 0; i < size; i++) {
