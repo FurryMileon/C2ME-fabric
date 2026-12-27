@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.common.ore;
 
 import com.ishland.c2me.base.common.theinterface.INativeOreColumns;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -275,6 +276,9 @@ public final class OreKernel {
         List<BlockReplacement> targets = feature.getTargets();
         float discard = feature.getDiscardChanceOnAirExposure();
         BlockState rockOutput = RockSpans.output(targets, discard);
+        int tagPrefix = RockSpans.tagPrefix(targets);
+        ReferenceSet<?> lastBinding = null;
+        BlockReplacement lastTag = null;
         boolean placed = false;
         // Air checks look one block past the vein on every side.
         scratch.open(world, scratch.minY - 1, scratch.maxY + 1);
@@ -311,7 +315,18 @@ public final class OreKernel {
                         }
                     }
                     BlockState state = section.getBlockState(blockX & 15, y & 15, blockZ & 15);
-                    BlockReplacement match = match(targets, state, pos, random);
+                    ReferenceSet<?> tags = tagPrefix == 0 ? null : RockSpans.binding(state);
+                    BlockReplacement match;
+                    if (tags == null) {
+                        match = match(targets, 0, state, pos, random);
+                    } else {
+                        if (tags != lastBinding) {
+                            lastTag = RockSpans.firstTag(targets, tagPrefix, tags);
+                            lastBinding = tags;
+                        }
+                        // A later rule can depend on position or consume a draw. Never cache its result.
+                        match = lastTag != null ? lastTag : match(targets, tagPrefix, state, pos, random);
+                    }
                     if (match == null) continue;
                     boolean passes = discard <= 0.0F || !(discard >= 1.0F) && random.nextFloat() >= discard;
                     if (passes || !scratch.exposedToAir(section, blockX, y, blockZ)) {
@@ -324,8 +339,8 @@ public final class OreKernel {
         return placed;
     }
 
-    private static BlockReplacement match(List<BlockReplacement> targets, BlockState state, BlockPos pos, Random random) {
-        for (int i = 0, size = targets.size(); i < size; i++) {
+    private static BlockReplacement match(List<BlockReplacement> targets, int from, BlockState state, BlockPos pos, Random random) {
+        for (int i = from, size = targets.size(); i < size; i++) {
             BlockReplacement target = targets.get(i);
             if (target.target().test(state, pos, random)) return target;
         }

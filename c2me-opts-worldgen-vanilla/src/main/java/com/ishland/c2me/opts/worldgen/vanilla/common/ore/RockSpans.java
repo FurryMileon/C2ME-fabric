@@ -26,10 +26,15 @@ import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
 import com.ishland.c2me.opts.worldgen.general.common.region.FeatureReads;
 import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
+import com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.OreTagAccess;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
+import net.minecraft.block.AirBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.PillarBlock;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.structure.rule.TagMatchRuleTest;
 import net.minecraft.util.collection.PackedIntegerArray;
@@ -43,19 +48,43 @@ import java.util.List;
 
 final class RockSpans {
     private static final Class<?> VANILLA_TARGETS = List.of(Boolean.TRUE).getClass();
+    private static final Class<?> MULTIPLE_TARGETS = List.of().getClass();
     private static final boolean PLAIN = FeatureReads.PLAIN
             && WorldgenMixins.unmodified(TagMatchRuleTest.class, "test", "tag")
+            & WorldgenMixins.unmodifiedIncludingAdditions(RegistryEntry.Reference.class)
+            & WorldgenMixins.unmodified(ReferenceOpenHashSet.class)
             & WorldgenMixins.unmodified(BlockState.class, "hasRandomTicks", "getOpacity", "getLuminance", "hasSidedTransparency")
             & WorldgenMixins.unmodified(ChunkLightProvider.class, "needsLightUpdate")
             & WorldgenMixins.unmodified(PillarBlock.class, "getRegistryEntry")
             & WorldgenMixins.unmodified(ChunkSection.class, "setBlockState")
-            & WorldgenMixins.unmodified(PalettedContainer.class, "swap", "swapUnsafe", "onResize", "getCompatibleData");
+            & WorldgenMixins.unmodified(PalettedContainer.class, "swap", "swapUnsafe", "fillUnsafe", "onResize", "getCompatibleData");
 
     // Within one placement the output is fixed. Remember only a successful, light-neutral rock replacement.
     private BlockState source;
+    private ReferenceSet<?> sourceTags;
 
     void clear() {
         source = null;
+        sourceTags = null;
+    }
+
+    static int tagPrefix(List<BlockReplacement> targets) {
+        if (!PLAIN || targets.getClass() != VANILLA_TARGETS && targets.getClass() != MULTIPLE_TARGETS) return 0;
+        int n = 0;
+        while (n < targets.size()) {
+            BlockReplacement target = targets.get(n);
+            if (target == null || !(target.target() instanceof TagMatchRuleTest)) break;
+            n++;
+        }
+        return n;
+    }
+
+    static BlockReplacement firstTag(List<BlockReplacement> targets, int count, ReferenceSet<?> tags) {
+        for (int i = 0; i < count; i++) {
+            BlockReplacement target = targets.get(i);
+            if (tags.contains(((TagMatchRuleTest) target.target()).tag())) return target;
+        }
+        return null;
     }
 
     static BlockState output(List<BlockReplacement> targets, float discard) {
@@ -80,19 +109,29 @@ final class RockSpans {
 
         // A pure tag and no exposure roll: choose cells before changing the palette. If any test could
         // call custom code, start again with the original sequence of reads, tests and writes.
-        int hits = 0;
-        boolean changesLight = false;
+        int hits = 0, lastId = -1;
+        boolean matches = false, changesLight = false;
         for (int y = from; y <= to; y++) {
             int id = (int) (words[y << 4 | z] >>> shift) & 15;
-            BlockState state = palette.get(id);
-            if (state != source) {
-                if (!plainTag(state)) return -1;
-                if (!state.isIn(BlockTags.BASE_STONE_OVERWORLD)) continue;
-                if (!countsAsRock(state)) return -1;
-                if (ChunkLightProvider.needsLightUpdate(state, output)) changesLight = true;
-                else source = state;
+            if (id != lastId) {
+                lastId = id;
+                if (id >= palette.getSize()) return -1;
+                BlockState state = palette.get(id);
+                ReferenceSet<?> tags = binding(state);
+                if (tags == null) return -1;
+                matches = state == source && tags == sourceTags;
+                if (!matches) {
+                    matches = tags.contains(BlockTags.BASE_STONE_OVERWORLD);
+                    if (!matches) continue;
+                    if (!countsAsRock(state)) return -1;
+                    if (ChunkLightProvider.needsLightUpdate(state, output)) changesLight = true;
+                    else {
+                        source = state;
+                        sourceTags = tags;
+                    }
+                }
             }
-            hits |= 1 << y;
+            if (matches) hits |= 1 << y;
         }
         if (hits == 0) return 0;
 
@@ -103,7 +142,10 @@ final class RockSpans {
         int index = palette.index(output, (width, value) -> -1);
         if (index < 0) {
             if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
-            return -1;
+            if (hits != (2 << to) - (1 << from)) return -1;
+            if (!changesLight && version != null) version.c2me$expectHarmlessFill();
+            blocks.fillUnsafe(x, from, z, x, to, z, output);
+            return 1;
         }
         long mask = ~(15L << shift);
         long nibble = (long) index << shift;
@@ -116,10 +158,17 @@ final class RockSpans {
         return 1;
     }
 
-    private static boolean plainTag(BlockState state) {
-        if (state.getClass() != BlockState.class) return false;
+    // Each setTags call installs a fresh identity set. Checking its identity also invalidates hits
+    // when a callback rebinds the tags during placement, without keeping any registry between veins.
+    static ReferenceSet<?> binding(BlockState state) {
+        if (state == null || state.getClass() != BlockState.class) return null;
         Block block = state.getBlock();
-        return block.getClass() == Block.class || block == Blocks.DEEPSLATE && block.getClass() == PillarBlock.class;
+        if (block.getClass() != Block.class && block.getClass() != AirBlock.class
+                && !(block == Blocks.DEEPSLATE && block.getClass() == PillarBlock.class)) return null;
+        var holder = state.getRegistryEntry();
+        if (holder.getClass() != RegistryEntry.Reference.class || !(holder instanceof OreTagAccess access)) return null;
+        ReferenceSet<?> tags = access.c2me$oreTags();
+        return tags != null && tags.getClass() == ReferenceOpenHashSet.class ? tags : null;
     }
 
     private static boolean countsAsRock(BlockState state) {

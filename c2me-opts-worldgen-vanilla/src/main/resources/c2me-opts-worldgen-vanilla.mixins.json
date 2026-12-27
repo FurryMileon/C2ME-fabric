@@ -53,6 +53,7 @@
     "disk.MixinDiskFeature",
     "geode.MixinGeodeFeature",
     "ore.MixinOreFeature",
+    "ore.OreTagAccess",
     "ore.MixinHeightmapPeak",
     "carver.CarverRandomAccess",
     "carver.ChunkRandomAccess",
