@@ -27,23 +27,34 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.noise.NoiseSampler;
 import net.minecraft.world.gen.feature.GeodeFeature;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+
+import java.util.List;
 
 @Mixin(value = GeodeFeature.class, priority = 1000)
 public abstract class MixinGeodeFeature {
+    @Shadow @Final private double noiseMultiplier;
+
     @WrapOperation(method = "generate", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/util/math/BlockPos;iterate(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;)Ljava/lang/Iterable;"),
             require = 1, allow = 1)
     private Iterable<BlockPos> c2me$batchGeodeNoise(BlockPos min, BlockPos max, Operation<Iterable<BlockPos>> original,
-                                                   @Local LocalRef<NoiseSampler> noise) {
-        Iterable<BlockPos> positions = original.call(min, max);
+                                                   @Local LocalRef<NoiseSampler> noise,
+                                                   @Local(ordinal = 0) List<Pair<BlockPos, Integer>> points,
+                                                   @Local(ordinal = 4) double outerCrust) {
         GeodeNoiseGrid grid = GeodeNoiseGrid.prepare(noise.get(), min, max);
-        if (grid != null) noise.set(grid);
-        return positions;
+        if (grid != null) {
+            noise.set(grid);
+            if (max.getClass() == BlockPos.class) min = grid.firstCandidate(min, points, noiseMultiplier, outerCrust);
+        }
+        return original.call(min, max);
     }
 
     @ModifyReturnValue(method = "generate", at = @At("RETURN"), require = 2, allow = 2)
