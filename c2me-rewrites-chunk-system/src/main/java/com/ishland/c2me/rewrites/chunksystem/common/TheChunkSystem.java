@@ -23,8 +23,10 @@ package com.ishland.c2me.rewrites.chunksystem.common;
 
 import com.ishland.c2me.base.common.scheduler.IVanillaChunkManager;
 import com.ishland.c2me.base.common.scheduler.SchedulingManager;
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.base.mixin.access.IVersionedChunkStorage;
+import com.ishland.c2me.rewrites.chunksystem.common.ducks.ChunkTaskSchedulerExtension;
 import com.ishland.c2me.rewrites.chunksystem.common.fapi.LifecycleEventInvoker;
 import com.ishland.c2me.rewrites.chunksystem.common.structs.ChunkSystemExecutors;
 import com.ishland.flowsched.scheduler.ExceptionHandlingAction;
@@ -35,12 +37,18 @@ import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
 import com.ishland.flowsched.util.Assertions;
 import io.reactivex.rxjava3.core.Scheduler;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.SharedConstants;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ChunkLevels;
+import net.minecraft.server.world.ChunkTaskScheduler;
+import net.minecraft.server.world.LevelPrioritizedQueue;
 import net.minecraft.server.world.ServerChunkLoadingManager;
 import net.minecraft.util.crash.CrashReport;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.thread.ConsecutiveExecutor;
+import net.minecraft.util.thread.PrioritizedConsecutiveExecutor;
+import net.minecraft.util.thread.TaskQueue;
 import net.minecraft.util.thread.ThreadExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +58,11 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> {
+
+    private static final boolean VANILLA_PRIORITIES = !SharedConstants.DEBUG_VERBOSE_SERVER_EVENTS
+            && WorldgenMixins.unmodifiedIncludingAdditions(ChunkTaskScheduler.class)
+            && WorldgenMixins.unmodified(LevelPrioritizedQueue.class, ConsecutiveExecutor.class,
+                    PrioritizedConsecutiveExecutor.class, TaskQueue.Prioritized.class, TaskQueue.PrioritizedTask.class);
 
     private static final IntSupplier[] constantSuppliers;
     private static final IntConsumer noopConsumer = _ -> {};
@@ -253,10 +266,19 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
 
         LifecycleEventInvoker.invokeChunkTicketLevelUpdated(((IThreadedAnvilChunkStorage) this.tacs).getWorld(), pos, oldLevel, level, ret);
 
-        ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenScheduler().updateLevel(key, constantSuppliers[clampLevel(oldLevel)], clampLevel(level), noopConsumer);
-        ((IThreadedAnvilChunkStorage) this.tacs).getLightScheduler().updateLevel(key, constantSuppliers[clampLevel(oldLevel)], clampLevel(level), noopConsumer);
+        updatePriority(((IThreadedAnvilChunkStorage) this.tacs).getWorldGenScheduler(), key, oldLevel, level);
+        updatePriority(((IThreadedAnvilChunkStorage) this.tacs).getLightScheduler(), key, oldLevel, level);
 
         return ret;
+    }
+
+    static void updatePriority(ChunkTaskScheduler scheduler, ChunkPos pos, int oldLevel, int level) {
+        // Vanilla moves existing tasks; it does not store a level for future tasks.
+        // FlowSched bypasses the worldgen queue, and some light engines bypass theirs.
+        // Skip only our own constant supplier/no-op callback, never a holder update.
+        if (VANILLA_PRIORITIES && scheduler.getClass() == ChunkTaskScheduler.class
+                && !((ChunkTaskSchedulerExtension) scheduler).c2me$hasAcceptedTasks()) return;
+        scheduler.updateLevel(pos, constantSuppliers[clampLevel(oldLevel)], clampLevel(level), noopConsumer);
     }
 
     private static NewChunkStatus c2me$getDeferredStatusFromVanillaLevel(int level) {

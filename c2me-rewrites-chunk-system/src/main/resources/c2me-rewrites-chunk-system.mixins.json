@@ -7,6 +7,7 @@
     "MixinChunkGenerator",
     "MixinChunkHolder",
     "MixinChunkLevelManager",
+    "MixinChunkTaskScheduler",
     "MixinChunkTicketManagerTicketDistanceLevelPropagator",
     "MixinLevelPrioritizedQueue",
     "MixinMinecraftServer",

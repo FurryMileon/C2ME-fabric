@@ -442,6 +442,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.base.mixin.instrumentation.MixinServerChunkManager",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerChunkManager",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinThreadedAnvilChunkStorage",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinChunkTaskScheduler",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinLevelPrioritizedQueue",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerLightingProvider" -> true;
             default -> false;
