@@ -21,7 +21,6 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface;
 
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.densityfunction.DensityFunction;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
@@ -30,7 +29,7 @@ import net.minecraft.world.gen.sampler.SampleBuffer;
 import net.minecraft.world.gen.sampler.Sampler;
 import net.minecraft.world.gen.sampler.SamplingContext;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * The surface level sampler of one world, evaluated a page of quart columns at a time. Aquifers ask for the
@@ -43,7 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SurfacePages implements Sampler {
     private static final int SIDE = 8; // quart columns
     private static final int SPAN = SIDE * 4; // blocks
-    private static final int MAX_PAGES = 4096;
+    private static final int GRID = 64; // pages per axis, a power of two
 
     public interface Owner {
         SurfacePages c2me$surfacePages(DensityFunction surfaceLevel);
@@ -61,8 +60,10 @@ public final class SurfacePages implements Sampler {
 
     private final DensityFunction function;
     private final Sampler source;
-    // Emptied when full. Generation moves on, so old pages are rarely read again.
-    private final ConcurrentHashMap<ChunkPos, float[]> pages = new ConcurrentHashMap<>();
+    // An immutable snapshot per slot. Moving one page evicts only that slot, not
+    // every worker's neighbourhood. The full coordinates distinguish wrapped slots.
+    private record Page(int x, int z, float[] values) {}
+    private final AtomicReferenceArray<Page> pages = new AtomicReferenceArray<>(GRID * GRID);
 
     public SurfacePages(DensityFunction function, Sampler source) {
         this.function = function;
@@ -93,13 +94,13 @@ public final class SurfacePages implements Sampler {
 
     // Threads which miss the same page compute equal values, and either copy may stay.
     private float[] page(int pageX, int pageZ) {
-        ChunkPos position = new ChunkPos(pageX, pageZ);
-        float[] page = this.pages.get(position);
-        if (page != null) return page;
+        int slot = (pageX & (GRID - 1)) * GRID + (pageZ & (GRID - 1));
+        Page hit = this.pages.getAcquire(slot);
+        if (hit != null && hit.x == pageX && hit.z == pageZ) return hit.values;
 
         SamplingContext context = SamplingContext.builder().cached().build();
         SamplingRegion region = new SamplingRegion(SIDE, 1, SIDE, pageX * SPAN, 0, pageZ * SPAN, 4, 1, 4);
-        page = new float[SIDE * SIDE];
+        float[] page = new float[SIDE * SIDE];
         try (PooledSampleBuffer buffer = context.allocateBufferFor(region)) {
             this.source.fill(context, buffer, region);
             for (int x = 0; x < SIDE; x++) {
@@ -110,8 +111,7 @@ public final class SurfacePages implements Sampler {
         } finally {
             context.clearCaches();
         }
-        if (this.pages.size() >= MAX_PAGES) this.pages.clear();
-        this.pages.put(position, page);
+        this.pages.setRelease(slot, new Page(pageX, pageZ, page));
         return page;
     }
 }
