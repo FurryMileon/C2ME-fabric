@@ -21,7 +21,6 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.climate;
 
-import net.minecraft.world.biome.source.util.MultiNoiseUtil.NoiseValuePoint;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil.ParameterRange;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil.SearchTree.TreeLeafNode;
 
@@ -137,13 +136,7 @@ final class ClimateSearchTree<T> {
     }
 
     // The packed tree has already checked the input domain and selected the vanilla metric.
-    TreeLeafNode<T> search(NoiseValuePoint target, TreeLeafNode<T> previous) {
-        int t = (int) target.temperatureNoise();
-        int h = (int) target.humidityNoise();
-        int c = (int) target.continentalnessNoise();
-        int e = (int) target.erosionNoise();
-        int w = (int) target.weirdnessNoise();
-        int depth = (int) target.depth();
+    TreeLeafNode<T> search(int t, int h, int c, int e, int depth, int w, TreeLeafNode<T> previous) {
         long firstSurfaceCost = square(DEPTHS[0].getDistance(depth));
         long secondSurfaceCost = square(DEPTHS[1].getDistance(depth));
         long caveCost = square(DEPTHS[CAVE_GROUP].getDistance(depth));

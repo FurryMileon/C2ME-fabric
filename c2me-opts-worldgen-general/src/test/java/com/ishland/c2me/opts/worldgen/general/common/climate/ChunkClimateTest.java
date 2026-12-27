@@ -32,12 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ChunkClimateTest {
     @Test
-    void pointLookupsRunTheForeignSearch() {
+    void bothPointAndScalarLookupsRunTheForeignSearch() {
         var zero = new MultiNoiseUtil.ParameterRange(0, 0);
         var box = new MultiNoiseUtil.NoiseHypercube(zero, zero, zero, zero, zero, zero, 0);
         var entries = new MultiNoiseUtil.Entries<>(List.of(Pair.of(box, "vanilla")));
         var point = new MultiNoiseUtil.NoiseValuePoint(0, 0, 0, 0, 0, 0);
         assertEquals("foreign climate search", assertThrows(UnsupportedOperationException.class,
                 () -> entries.get(point)).getMessage());
+        assertEquals("foreign climate search", assertThrows(UnsupportedOperationException.class,
+                () -> ChunkClimate.find(entries, 0, 0, 0, 0, 0, 0)).getMessage());
     }
 }

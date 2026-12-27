@@ -21,7 +21,6 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.climate;
 
-import net.minecraft.world.biome.source.util.MultiNoiseUtil.NoiseValuePoint;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil.ParameterRange;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil.SearchTree.TreeBranchNode;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil.SearchTree.TreeLeafNode;
@@ -81,28 +80,22 @@ public final class PackedClimateTree<T> {
         return count;
     }
 
-    public static boolean accepts(NoiseValuePoint point) {
-        return point != null && fits((point.temperatureNoise() + COORD_BIAS) | (point.humidityNoise() + COORD_BIAS)
-                | (point.continentalnessNoise() + COORD_BIAS) | (point.erosionNoise() + COORD_BIAS)
-                | (point.depth() + COORD_BIAS) | (point.weirdnessNoise() + COORD_BIAS));
+    public static boolean accepts(long t, long h, long c, long e, long depth, long w) {
+        return fits((t + COORD_BIAS) | (h + COORD_BIAS) | (c + COORD_BIAS) | (e + COORD_BIAS)
+                | (depth + COORD_BIAS) | (w + COORD_BIAS));
     }
 
-    public TreeLeafNode<T> search(NoiseValuePoint point, TreeLeafNode<T> previous) {
+    public TreeLeafNode<T> search(int temperature, int humidity, int continentalness, int erosion, int depth,
+                                  int weirdness, TreeLeafNode<T> previous) {
         ClimateSearchTree<T> depthBands = this.depthBands;
         if (depthBands != null) {
-            return depthBands.search(point, previous);
+            return depthBands.search(temperature, humidity, continentalness, erosion, depth, weirdness, previous);
         }
         int[] rows = this.bounds;
         if (rows.length == STRIDE) {
             return this.leaves[0]; // A leaf root wins without a distance test.
         }
 
-        int temperature = (int) point.temperatureNoise();
-        int humidity = (int) point.humidityNoise();
-        int continentalness = (int) point.continentalnessNoise();
-        int erosion = (int) point.erosionNoise();
-        int depth = (int) point.depth();
-        int weirdness = (int) point.weirdnessNoise();
         TreeLeafNode<T> best = previous;
         long bestCost = Long.MAX_VALUE;
         if (previous != null) {

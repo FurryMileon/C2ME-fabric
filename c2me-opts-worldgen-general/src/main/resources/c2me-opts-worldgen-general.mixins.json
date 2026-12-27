@@ -43,6 +43,7 @@
     "region.MixinNearbyRegion",
     "region.MixinHeightmap",
     "shape.MixinBitSetVoxelSet",
+    "climate.MixinMultiNoiseBiomeSource",
     "climate.MixinMultiNoiseUtilEntries",
     "climate.MixinMultiNoiseUtilSearchTree"
   ]

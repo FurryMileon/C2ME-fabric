@@ -39,7 +39,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiNoiseUtil.SearchTree.class)
-public abstract class MixinMultiNoiseUtilSearchTree<T> {
+public abstract class MixinMultiNoiseUtilSearchTree<T> implements ChunkClimate<T> {
 
     @Shadow
     @Final
@@ -53,6 +53,8 @@ public abstract class MixinMultiNoiseUtilSearchTree<T> {
 
     @Inject(method = "<init>(Lnet/minecraft/world/biome/source/util/MultiNoiseUtil$SearchTree$TreeNode;)V", at = @At("RETURN"), require = 1)
     private void c2me$pack(TreeNode<T> root, CallbackInfo ci) {
+        // This mixin supplies an interface, so it stays installed even when a
+        // foreign mixin overwrites get(). Neither entry point may bypass it.
         if (ChunkClimate.PLAIN_TREE) this.c2me$packed = PackedClimateTree.create(root);
     }
 
@@ -67,15 +69,21 @@ public abstract class MixinMultiNoiseUtilSearchTree<T> {
             }
             return;
         }
+        if (target == null || this.c2me$packed == null) return;
+        var winner = this.c2me$findClimate(target.temperatureNoise(), target.humidityNoise(),
+                target.continentalnessNoise(), target.erosionNoise(), target.depth(), target.weirdnessNoise());
+        if (winner != null) cir.setReturnValue(ClimateTreeAccess.value(winner));
+    }
+
+    @Override
+    public TreeLeafNode<T> c2me$findClimate(long t, long h, long c, long e, long depth, long w) {
         PackedClimateTree<T> packed = this.c2me$packed;
-        if (packed == null || this.c2me$exposedToCustomMetric || !PackedClimateTree.accepts(target)) {
-            return;
+        if (packed == null || this.c2me$exposedToCustomMetric || !PackedClimateTree.accepts(t, h, c, e, depth, w)) {
+            return null;
         }
         TreeLeafNode<T> previous = this.previousResultNode.get();
-        TreeLeafNode<T> winner = packed.search(target, previous);
-        if (winner != previous) {
-            this.previousResultNode.set(winner);
-        }
-        cir.setReturnValue(ClimateTreeAccess.value(winner));
+        TreeLeafNode<T> winner = packed.search((int) t, (int) h, (int) c, (int) e, (int) depth, (int) w, previous);
+        if (winner != previous) this.previousResultNode.set(winner);
+        return winner;
     }
 }
