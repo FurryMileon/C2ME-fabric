@@ -144,8 +144,9 @@ public final class OreKernel {
             maxRadius = Math.max(maxRadius, radius);
         }
 
-        // Vanilla computes the containment distance in X/Z/Y order. It does not read sphere centers.
-        double stepDist = MathHelper.magnitude(endX - startX, endZ - startZ, endY - startY) / size;
+        // The arguments arrive as X/Z/Y, but vanilla sums squares in X/Y/Z order.
+        // The strict containment test does not need any of the interpolated centers.
+        double stepDist = MathHelper.magnitude(endX - startX, endY - startY, endZ - startZ) / size;
         removeContained(data, size, stepDist, maxRadius);
         for (int i = 0; i < size; i++) {
             if (data[i * 4 + 3] < 0.0) continue;
