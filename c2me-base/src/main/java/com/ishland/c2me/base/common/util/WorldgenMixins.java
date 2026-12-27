@@ -346,6 +346,8 @@ public final class WorldgenMixins {
             // Constant fluid property cached at construction; temperature computed without the position cache.
             case "net.caffeinemc.mods.lithium.mixin.block.flatten_states.FluidStateMixin" -> Set.of("isEmpty");
             case "net.caffeinemc.mods.lithium.mixin.world.temperature_cache.BiomeMixin" -> Set.of("getTemperature");
+            // Compound entries still copy by value. PackedTicks observes the backing map's key order.
+            case "net.caffeinemc.mods.lithium.mixin.alloc.nbt.CompoundTagMixin" -> Set.of("<init>", "copy", "shallowCopy");
             // FerriteCore's property transitions use a shared table and its size accessors read the same fields.
             case "malte0811.ferritecore.mixin.fastmap.FastMapStateHolderMixin" -> Set.of("setValueInternal");
             case "malte0811.ferritecore.mixin.accessors.DiscreteVSAccess" -> Set.of("getXSize", "getYSize", "getZSize");

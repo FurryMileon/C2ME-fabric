@@ -50,6 +50,16 @@ public final class PackedTicks extends ForwardingList<NbtElement> {
         }
     }
 
+    // HashMap and Lithium's open-addressed map visit these keys in different orders.
+    // Observe the same constructor, insertion order and traversal as the expanded tags.
+    private static final String KEY_ORDER = keyOrder();
+
+    private static String keyOrder() {
+        var order = new StringBuilder(6);
+        new Entry(NbtString.of(""), 0, 0, 0, 0, 0).tag().forEach((key, value) -> order.append(key));
+        return order.toString();
+    }
+
     private volatile Entry[] ticks;
     private List<NbtElement> expanded;
 
@@ -76,14 +86,19 @@ public final class PackedTicks extends ForwardingList<NbtElement> {
         out.writeByte(NbtElement.COMPOUND_TYPE);
         out.writeInt(snapshot.length);
         for (Entry tick : snapshot) {
-            // Same order as the six keys in an ordinary tick compound.
-            writeInt(out, 'p', tick.priority);
-            writeInt(out, 't', tick.delay);
-            writeInt(out, 'x', tick.x);
-            out.writeInt(NbtElement.STRING_TYPE << 24 | 1 << 8 | 'i');
-            out.writeUTF(tick.id.value());
-            writeInt(out, 'y', tick.y);
-            writeInt(out, 'z', tick.z);
+            for (int i = 0; i < KEY_ORDER.length(); i++) {
+                switch (KEY_ORDER.charAt(i)) {
+                    case 'p' -> writeInt(out, 'p', tick.priority);
+                    case 't' -> writeInt(out, 't', tick.delay);
+                    case 'x' -> writeInt(out, 'x', tick.x);
+                    case 'y' -> writeInt(out, 'y', tick.y);
+                    case 'z' -> writeInt(out, 'z', tick.z);
+                    case 'i' -> {
+                        out.writeInt(NbtElement.STRING_TYPE << 24 | 1 << 8 | 'i');
+                        out.writeUTF(tick.id.value());
+                    }
+                }
+            }
             out.writeByte(0);
         }
         return true;
