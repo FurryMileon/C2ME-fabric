@@ -42,24 +42,29 @@ public class ScheduledTask<T> extends AbstractPosAwarePrioritizedTask {
     public void run(Runnable releaseLocks) {
         action.get().whenComplete((t, throwable) -> {
             releaseLocks.run();
-            if (throwable != null) {
-                future.completeExceptionally(throwable);
-            } else {
-                future.complete(t);
-            }
-            for (Runnable runnable : this.postExec) {
-                try {
-                    runnable.run();
-                } catch (Throwable t1) {
-                    t1.printStackTrace();
-                }
-            }
+            finish(t, throwable);
         });
     }
 
     @Override
     public void propagateException(Throwable t) {
-        future.completeExceptionally(t);
+        // A supplier throwing before it returns a future must also leave the priority map.
+        finish(null, t);
+    }
+
+    private void finish(T value, Throwable failure) {
+        if (failure == null) {
+            future.complete(value);
+        } else {
+            future.completeExceptionally(failure);
+        }
+        for (Runnable runnable : this.postExec) {
+            try {
+                runnable.run();
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+        }
     }
 
     @Override
