@@ -24,6 +24,7 @@
     "async_serialization.MixinSerializingRegionBasedStorage",
     "async_serialization.MixinStorageIoWorker",
     "async_serialization.MixinThreadedAnvilChunkStorage",
+    "fixes.MixinLightStorage",
     "fixes.MixinServerEntityManager",
     "fluid_postprocessing.MixinWorldChunk",
     "scalablelux.MixinChunkSystemHooks",

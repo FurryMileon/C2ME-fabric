@@ -44,8 +44,8 @@ import java.util.Set;
  * inject into such a method, or a captured local is no longer there, and the game would not start. No require
  * count prevents that.
  * <p>
- * Only mixins of the optimisation modules which add no interface are left out: nothing else depends on them.
- * Half of an engine could not be left out, so elsewhere the failure stays.
+ * Only standalone shortcuts which add no interface can be left out. The three light padding hooks in the
+ * chunk system form one such mixin; the rest of the rewrite must stay together.
  */
 final class OverwrittenTargets {
     private static final Logger LOGGER = LoggerFactory.getLogger("C2ME Worldgen");
@@ -57,10 +57,15 @@ final class OverwrittenTargets {
 
     private OverwrittenTargets() {}
 
+    private static boolean optional(IMixinInfo mixin) {
+        String name = mixin.getClassName();
+        return name.startsWith(SHORTCUTS) || name.equals("com.ishland.c2me.rewrites.chunksystem.mixin.fixes.MixinLightStorage");
+    }
+
     /** Call before the mixins of the context are applied. */
     static void leaveOut(ITargetClassContext context) {
         final Set<IMixinInfo> mixins = mixins(context);
-        if (mixins == null || mixins.stream().noneMatch(mixin -> mixin.getClassName().startsWith(SHORTCUTS))) return;
+        if (mixins == null || mixins.stream().noneMatch(OverwrittenTargets::optional)) return;
 
         final ClassNode target = context.getClassNode();
         final List<Replacement> replaced = new ArrayList<>(0);
@@ -76,7 +81,7 @@ final class OverwrittenTargets {
 
         for (Iterator<IMixinInfo> iterator = mixins.iterator(); iterator.hasNext(); ) {
             final IMixinInfo mixin = iterator.next();
-            if (!mixin.getClassName().startsWith(SHORTCUTS)) continue;
+            if (!optional(mixin)) continue;
             final ClassNode node = mixin.getClassNode(ClassReader.SKIP_CODE);
             if (!node.interfaces.isEmpty()) continue;
             final Replacement replacement = injectsInto(node, replaced);
