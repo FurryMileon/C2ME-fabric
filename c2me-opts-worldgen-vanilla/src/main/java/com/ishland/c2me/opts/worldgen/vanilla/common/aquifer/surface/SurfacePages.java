@@ -21,8 +21,11 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.noise.SamplingRegion;
+import net.minecraft.world.gen.chunk.AquiferSampler;
 import net.minecraft.world.gen.densityfunction.DensityFunction;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
 import net.minecraft.world.gen.sampler.PooledSampleBuffer;
@@ -65,6 +68,9 @@ public final class SurfacePages implements Sampler {
     // every worker's neighbourhood. The full coordinates distinguish wrapped slots.
     private record Page(int x, int z, float[] values) {}
     private final AtomicReferenceArray<Page> pages = new AtomicReferenceArray<>(GRID * GRID);
+    private record Centre(long position, AquiferSampler.Config config, AquiferSampler.FluidLevelSampler picker,
+                          AquiferSampler.FluidLevel value) {}
+    private final AtomicReferenceArray<Centre> centres = new AtomicReferenceArray<>(4096);
 
     public SurfacePages(DensityFunction function, Sampler source) {
         this.function = function;
@@ -118,6 +124,24 @@ public final class SurfacePages implements Sampler {
             // The low two bits of each coordinate never affect the page
             // or its index: negative coordinates round down to a quart too.
             return MathHelper.floor(page.values[index(x, z)]);
+        }
+
+        /** Neighbours in the same noise configuration ask for the same
+         * centres. Only share positional levels for the same picker and
+         * aquifer graph. The packed coordinate is the original vanilla key. */
+        public AquiferSampler.FluidLevel centre(int x, int y, int z, AquiferSampler.Config config,
+                                                AquiferSampler.FluidLevelSampler picker,
+                                                Operation<AquiferSampler.FluidLevel> original) {
+            int hash = (x >> 4) * 0x9e3779b9 + Math.floorDiv(y, 12) * 0x137abcd + (z >> 4) * 0x3baa361;
+            int slot = hash & (source.centres.length() - 1);
+            long position = BlockPos.asLong(x, y, z);
+            Centre hit = source.centres.getAcquire(slot);
+            if (hit != null && hit.position == position && hit.config == config && hit.picker == picker) {
+                return hit.value;
+            }
+            AquiferSampler.FluidLevel value = original.call(x, y, z);
+            source.centres.setRelease(slot, new Centre(position, config, picker, value));
+            return value;
         }
 
         public int maximum(int minX, int minZ, int maxX, int maxZ) {

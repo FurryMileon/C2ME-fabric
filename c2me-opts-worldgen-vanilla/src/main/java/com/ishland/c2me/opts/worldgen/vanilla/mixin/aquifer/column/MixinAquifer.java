@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column;
 
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
+import com.ishland.c2me.opts.worldgen.vanilla.common.column.ColumnReuse;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -48,10 +49,11 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
     @Shadow @Final private Long2IntMap surfaceLevelCache;
     @Shadow @Final private Sampler.Contextual surfaceLevel;
+    @Shadow @Final private AquiferSampler.FluidLevelSampler fluidLevelSampler;
     @Shadow @Final private static int[][] CHUNK_POS_OFFSETS;
     @Unique private static final boolean c2me$hasNeighbors = c2me$containsNeighborhood();
     @Unique private int c2me$airFromY = Integer.MAX_VALUE;
-    @Unique private boolean c2me$groupLevels;
+    @Unique private AquiferSampler.Config c2me$levelConfig;
     @Unique private SurfacePages.Window c2me$surfaceWindow;
 
     @WrapMethod(method = "getMaxSurfaceLevel", require = 0, expect = 0)
@@ -67,6 +69,12 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
     private int c2me$surfacePoint(int x, int z, Operation<Integer> original) {
         if (c2me$surfaceWindow == null) return original.call(x, z);
         return c2me$surfaceWindow.level(x, z);
+    }
+
+    @WrapMethod(method = "generateFluidLevel", require = 0, expect = 0)
+    private AquiferSampler.FluidLevel c2me$centre(int x, int y, int z, Operation<AquiferSampler.FluidLevel> original) {
+        if (c2me$levelConfig == null) return original.call(x, y, z);
+        return c2me$surfaceWindow.centre(x, y, z, c2me$levelConfig, fluidLevelSampler, original);
     }
 
     @Unique private static boolean c2me$containsNeighborhood() {
@@ -104,11 +112,13 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
         // A grouped query can populate the level cache ahead of the individual
         // probes. SurfacePages certifies the surface and exclusion. For the
         // other three centre samplers require uncached point noise.
-        c2me$groupLevels = c2me$airFromY != Integer.MAX_VALUE && c2me$positionOnly()
+        if (ColumnReuse.GROUP_LEVELS && c2me$airFromY != Integer.MAX_VALUE && c2me$surfaceWindow != null
                 && picker.getFluidLevel(0, 0, 0).state() == Blocks.WATER.getDefaultState()
                 && c2me$plainNoise(config.fluidLevelFloodednessNoise())
                 && c2me$plainNoise(config.fluidLevelSpreadNoise())
-                && c2me$plainNoise(config.lavaNoise());
+                && c2me$plainNoise(config.lavaNoise())) {
+            c2me$levelConfig = config;
+        }
         return peak;
     }
 
@@ -119,7 +129,7 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
                 && noise.shiftZ().equals(DensityFunctionTypes.zero());
     }
 
-    @Override public boolean c2me$canGroupLevels() { return c2me$groupLevels; }
+    @Override public boolean c2me$canGroupLevels() { return c2me$levelConfig != null; }
 
     @Override public int c2me$columnAirFromY() { return c2me$airFromY; }
 
