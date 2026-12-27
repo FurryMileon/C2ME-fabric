@@ -39,8 +39,8 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.structure.rule.TagMatchRuleTest;
 import net.minecraft.util.collection.PackedIntegerArray;
-import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.Palette;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
 import net.minecraft.world.gen.feature.util.BlockReplacement;
@@ -103,8 +103,8 @@ final class RockSpans {
         PalettedContainer<BlockState> blocks = section.getBlockStateContainer();
         var data = SectionData.snapshot(blocks);
         if (data == null || !(data.storage() instanceof PackedIntegerArray bits) || bits.getClass() != PackedIntegerArray.class
-                || bits.getElementBits() != 4 || bits.getSize() != 4096 || data.palette().getClass() != ArrayPalette.class) return -1;
-        var palette = (ArrayPalette<BlockState>) data.palette();
+                || bits.getElementBits() != 4 || bits.getSize() != 4096 || !SectionData.local(data.palette())) return -1;
+        var palette = (Palette<BlockState>) data.palette();
         long[] words = bits.getData();
         int shift = x << 2;
 
@@ -142,7 +142,7 @@ final class RockSpans {
         // will install the new storage. Both states are dry, non-air and never tick, so counts stand.
         ContentVersion version = (Object) blocks instanceof ContentVersion counted ? counted : null;
         if (version != null) version.c2me$beginWrite();
-        int index = palette.index(output, (width, value) -> -1);
+        int index = SectionData.index4(palette, output);
         if (index < 0) {
             if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
             if (hits != (2 << to) - (1 << from)) return -1;

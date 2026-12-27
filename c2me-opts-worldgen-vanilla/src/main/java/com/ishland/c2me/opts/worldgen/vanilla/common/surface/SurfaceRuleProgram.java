@@ -361,7 +361,7 @@ public final class SurfaceRuleProgram {
                 if (!open(entry)) return bottom;
                 return openBottom(bottom, y);
             }
-            if (palette.getClass() != ArrayPalette.class || data.storage().getClass() != PackedIntegerArray.class
+            if (!SectionData.local(palette) || data.storage().getClass() != PackedIntegerArray.class
                     || palette.getSize() > Integer.SIZE) {
                 return y + 1;
             }

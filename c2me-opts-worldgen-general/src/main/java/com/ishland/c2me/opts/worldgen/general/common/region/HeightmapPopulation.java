@@ -89,7 +89,7 @@ public final class HeightmapPopulation {
             final Palette<BlockState> palette = (Palette<BlockState>) data.palette();
             final byte[] masks = new byte[1 << storage.getElementBits()];
             final int bottom = chunk.sectionIndexToCoord(s) << 4;
-            if (scanRows && storage.getElementBits() == 4 && palette.getClass() == ArrayPalette.class
+            if (scanRows && storage.getElementBits() == 4 && SectionData.local(palette)
                     && palette.get(0).is(Blocks.AIR)) {
                 columns -= scanColumns(heightmaps, remaining, palette, masks, storage.getData(), bottom);
                 continue;

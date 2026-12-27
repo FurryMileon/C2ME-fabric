@@ -40,15 +40,19 @@ public final class PaletteGrowth {
     private PaletteGrowth() {}
 
     public static <T> boolean copy(PalettedContainer.Data<T> destination, Palette<T> source, PaletteStorage storage) {
-        if (!PLAIN || source.getClass() != ArrayPalette.class || storage.getClass() != PackedIntegerArray.class
-                || destination.palette().getClass() != BiMapPalette.class || destination.storage().getClass() != PackedIntegerArray.class
+        if (!PLAIN || !SectionData.local(source) || storage.getClass() != PackedIntegerArray.class
+                || destination.storage().getClass() != PackedIntegerArray.class
                 || storage.getElementBits() != 4 || destination.storage().getElementBits() != 5
-                || storage.getSize() != 4096 || destination.storage().getSize() != 4096
-                || source.getSize() != 16 || destination.palette().getSize() != 0) return false;
+                || storage.getSize() != 4096 || destination.storage().getSize() != 4096) return false;
+        Palette<T> target = destination.palette();
+        if ((target.getClass() != BiMapPalette.class && target.getClass() != SectionData.LITHIUM_HASH)
+                || target.getSize() != 0) return false;
+        // Lithium inserts the triggering value before onResize. Its id (16) cannot
+        // occur in the four-bit source; onResize adds it after importing the cells.
+        if (source.getSize() != (source.getClass() == SectionData.LITHIUM_HASH ? 17 : 16)) return false;
 
         // Data.importFrom orders entries by first occurrence, skipping unused ids and coalescing identical
         // entries. At most sixteen ids can be assigned, so the entire remapping table fits in one long.
-        Palette<T> target = destination.palette();
         PaletteResizeListener<T> resize = PaletteResizeListener.throwing();
         long[] output = destination.storage().getData();
         long mapping = 0, packed = 0;

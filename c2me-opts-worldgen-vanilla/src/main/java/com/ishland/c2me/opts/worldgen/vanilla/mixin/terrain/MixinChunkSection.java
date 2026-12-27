@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain;
 
 import com.ishland.c2me.base.common.util.ContentVersion;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
+import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
 import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.FillableSection;
 import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.SectionWrites;
@@ -31,7 +32,6 @@ import net.minecraft.block.Blocks;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.util.collection.PackedIntegerArray;
 import net.minecraft.util.collection.PaletteStorage;
-import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.Palette;
 import net.minecraft.world.chunk.PalettedContainer;
@@ -55,7 +55,7 @@ public abstract class MixinChunkSection implements FillableSection {
                 ((BlockPaletteAccess) this.blockStateContainer).c2me$blockData();
         Palette<BlockState> palette = data.palette();
         PaletteStorage storage = data.storage();
-        if (palette.getClass() != ArrayPalette.class || storage.getClass() != PackedIntegerArray.class
+        if (!SectionData.local(palette) || storage.getClass() != PackedIntegerArray.class
                 || storage.getElementBits() != 4 || palette.get(0) != Blocks.AIR.getDefaultState()) return false;
         if (!SectionWrites.sameFlags(Blocks.AIR.getDefaultState(), state)
                 || !SectionWrites.unobserved((ChunkSection) (Object) this)) return false;
@@ -63,11 +63,11 @@ public abstract class MixinChunkSection implements FillableSection {
         boolean air = state.isAir();
         if (air && !state.is(Blocks.AIR) && !state.is(Blocks.CAVE_AIR) && !state.is(Blocks.VOID_AIR)) return false;
 
-        // index() already remembers the last state. Let it find or append the entry in
+        // Let the palette find or append the entry in
         // setBlockState order, reporting a full palette without resizing our storage.
         ContentVersion version = (Object) this.blockStateContainer instanceof ContentVersion counted ? counted : null;
         if (version != null) version.c2me$beginWrite();
-        int index = palette.index(state, (bits, added) -> -1);
+        int index = SectionData.index4(palette, state);
         if (index < 0) {
             if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
             return false;

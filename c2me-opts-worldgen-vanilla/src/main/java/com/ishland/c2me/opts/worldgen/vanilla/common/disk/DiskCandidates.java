@@ -40,7 +40,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.ChunkRegion;
 import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.gen.blockpredicate.BlockPredicate;
@@ -182,9 +181,10 @@ public final class DiskCandidates extends AbstractIterator<BlockPos> implements 
                 continue;
             }
             var data = SectionData.snapshot(section.getBlockStateContainer());
-            if (data == null || !(data.palette() instanceof ArrayPalette<?> palette) || palette.getClass() != ArrayPalette.class
+            if (data == null || !SectionData.local(data.palette())
                     || !(data.storage() instanceof PackedIntegerArray storage) || storage.getClass() != PackedIntegerArray.class
                     || storage.getElementBits() != 4 || storage.getSize() != 4096) return SCALAR;
+            var palette = data.palette();
             int size = palette.getSize();
             if (size < 1 || size > 16) return SCALAR;
             int ids = 0;

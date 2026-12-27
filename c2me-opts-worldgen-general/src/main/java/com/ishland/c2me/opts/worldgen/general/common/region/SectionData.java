@@ -40,6 +40,30 @@ public final class SectionData {
     private static final boolean PLAIN = WorldgenMixins.unmodified(PalettedContainer.Data.class, Palette.class, PaletteStorage.class)
             && WorldgenMixins.unmodified(PaletteProvider.class.getNestMembers());
 
+    static final Class<?> LITHIUM_HASH = lithiumHash();
+
+    private static Class<?> lithiumHash() {
+        try {
+            Class<?> type = Class.forName("net.caffeinemc.mods.lithium.common.world.chunk.LithiumHashPalette",
+                    false, SectionData.class.getClassLoader());
+            return WorldgenMixins.unmodifiedIncludingAdditions(type) ? type : null;
+        } catch (ClassNotFoundException | LinkageError unavailable) {
+            return null;
+        }
+    }
+
+    /** Local identity palette with stable dense ids; never a global registry palette. */
+    public static boolean local(Palette<?> palette) {
+        return palette.getClass() == ArrayPalette.class || palette.getClass() == LITHIUM_HASH;
+    }
+
+    /** Only for a local four-bit palette. Lithium inserts the overflowing entry BEFORE
+     * asking for a resize, so never try a speculative insertion on a full hash palette. */
+    public static <T> int index4(Palette<T> palette, T value) {
+        if (palette.getClass() == LITHIUM_HASH && palette.getSize() >= 16) return -1;
+        return palette.index(value, (bits, added) -> -1);
+    }
+
     public static PalettedContainer.Data<?> snapshot(PalettedContainer<?> states) {
         return PLAIN && states.getClass() == PalettedContainer.class ? ((BlockPaletteAccess) states).c2me$blockData() : null;
     }
@@ -51,6 +75,6 @@ public final class SectionData {
         Class<?> palette = data.palette().getClass();
         Class<?> storage = data.storage().getClass();
         return storage == EmptyPaletteStorage.class && palette == SingularPalette.class
-                || storage == PackedIntegerArray.class && (palette == ArrayPalette.class || palette == BiMapPalette.class);
+                || storage == PackedIntegerArray.class && (local(data.palette()) || palette == BiMapPalette.class);
     }
 }

@@ -39,7 +39,6 @@ import net.minecraft.world.ChunkRegion;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.StructureWorldAccess;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.BiMapPalette;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.PaletteProvider;
@@ -117,7 +116,7 @@ public final class WarmSurface {
         var palette = data.palette();
         var type = palette.getClass();
         if (!(type == SingularPalette.class && data.storage().getClass() == EmptyPaletteStorage.class
-                || (type == ArrayPalette.class || type == BiMapPalette.class) && data.storage().getClass() == PackedIntegerArray.class)) {
+                || (SectionData.local(palette) || type == BiMapPalette.class) && data.storage().getClass() == PackedIntegerArray.class)) {
             return false;
         }
         for (int i = 0, size = palette.getSize(); i < size; i++) {

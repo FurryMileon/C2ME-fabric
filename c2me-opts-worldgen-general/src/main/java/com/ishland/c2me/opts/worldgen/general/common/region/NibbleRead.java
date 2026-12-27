@@ -23,7 +23,6 @@ package com.ishland.c2me.opts.worldgen.general.common.region;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.util.collection.PackedIntegerArray;
-import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.ChunkSection;
 
 public final class NibbleRead {
@@ -33,10 +32,10 @@ public final class NibbleRead {
     public static BlockState read(ChunkSection section, int x, int y, int z) {
         var data = SectionData.snapshot(section.getBlockStateContainer());
         if (data != null && data.storage() instanceof PackedIntegerArray bits && bits.getClass() == PackedIntegerArray.class
-                && bits.getElementBits() == 4 && bits.getSize() == 4096 && data.palette() instanceof ArrayPalette<?> palette
-                && palette.getClass() == ArrayPalette.class && blockStrategy(section)) {
+                && bits.getElementBits() == 4 && bits.getSize() == 4096 && SectionData.local(data.palette())
+                && blockStrategy(section)) {
             int id = (int) (bits.getData()[(y << 4) | z] >>> (x << 2)) & 15;
-            return (BlockState) palette.get(id);
+            return (BlockState) data.palette().get(id);
         }
         return section.getBlockState(x, y, z);
     }

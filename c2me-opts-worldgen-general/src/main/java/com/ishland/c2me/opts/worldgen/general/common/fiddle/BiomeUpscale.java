@@ -23,6 +23,7 @@ package com.ishland.c2me.opts.worldgen.general.common.fiddle;
 
 import com.ishland.c2me.base.common.theinterface.INativeBiomeView;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
 import com.ishland.c2me.opts.worldgen.general.mixin.fiddle.BiomeAccessInvoker;
 import com.ishland.c2me.opts.worldgen.general.mixin.fiddle.ChunkBiomeSupplierAccess;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
@@ -250,7 +251,7 @@ public final class BiomeUpscale {
         final BlockPaletteAccess access = (BlockPaletteAccess) out;
         final var data = access.c2me$blockData();
         if (access.c2me$blockStrategy().getSideLength() != 16 || data.storage().getClass() != PackedIntegerArray.class
-                || (data.palette().getClass() != ArrayPalette.class && data.palette().getClass() != BiMapPalette.class)) {
+                || (!SectionData.local(data.palette()) && data.palette().getClass() != BiMapPalette.class)) {
             return null;
         }
         @SuppressWarnings("unchecked")
