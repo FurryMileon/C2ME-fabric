@@ -34,9 +34,7 @@ import com.ishland.flowsched.scheduler.KeyStatusPair;
 import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
 import com.ishland.flowsched.util.Assertions;
 import io.reactivex.rxjava3.core.Scheduler;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntMaps;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ChunkLevels;
@@ -71,7 +69,15 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
 
     private final Logger LOGGER;
 
-    private final Long2IntMap managedTickets = Long2IntMaps.synchronize(new Long2IntOpenHashMap());
+    // A VANILLA_LEVEL ticket pins this holder until we remove the ticket.
+    // Neighbouring levels often map to the same DEFERRED ticket: don't go
+    // back through FlowSched's shared holder table for every such change.
+    private static final class ManagedTicket {
+        int level = NewChunkStatus.vanillaLevelToStatus.length - 1;
+        NewChunkHolderVanillaInterface holder;
+    }
+
+    private final Long2ObjectOpenHashMap<ManagedTicket> managedTickets = new Long2ObjectOpenHashMap<>();
     private final SchedulingManager schedulingManager;
     private final ServerChunkLoadingManager tacs;
 
@@ -91,7 +97,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         this.tacs = tacs;
         this.schedulingManager =  ((IVanillaChunkManager) tacs).c2me$getSchedulingManager();
         this.LOGGER = LoggerFactory.getLogger("Chunk System of %s".formatted(((IThreadedAnvilChunkStorage) tacs).getWorld().getRegistryKey().getValue()));
-        managedTickets.defaultReturnValue(NewChunkStatus.vanillaLevelToStatus.length - 1);
+        this.managedTickets.defaultReturnValue(new ManagedTicket());
     }
 
     @Override
@@ -205,59 +211,44 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         final ChunkPos key = ChunkPos.fromLong(pos);
 
         synchronized (this.managedTickets) {
-            oldLevel = this.managedTickets.put(pos, level);
+            ManagedTicket ticket = this.managedTickets.computeIfAbsent(pos, ignored -> new ManagedTicket());
+            oldLevel = ticket.level;
+            ticket.level = level;
             NewChunkStatus oldStatus = c2me$getDeferredStatusFromVanillaLevel(oldLevel);
             NewChunkStatus newStatus = c2me$getDeferredStatusFromVanillaLevel(level);
-            if (oldStatus != newStatus) {
-                NewChunkHolderVanillaInterface vanillaHolder;
-                ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder;
-                boolean shouldReturnVanillaHolder;
-                if (newStatus != this.getUnloadedStatus()) {
-                    holder = this.addTicket(key, TicketTypeExtension.VANILLA_LEVEL, key, newStatus, null);
-                    shouldReturnVanillaHolder = true;
+            boolean changed = oldStatus != newStatus;
+            boolean loading = newStatus != this.getUnloadedStatus();
+
+            if (changed) {
+                if (loading) {
+                    ticket.holder = this.addTicket(key, TicketTypeExtension.VANILLA_LEVEL, key, newStatus, null).getUserData().get();
                 } else {
                     this.managedTickets.remove(pos);
-                    holder = this.getHolder(key);
-                    shouldReturnVanillaHolder = false;
-                }
-                Assertions.assertTrue(holder != null, "Holder should be managed by the vanilla interface");
-                assert holder != null;
-                vanillaHolder = holder.getUserData().get();
-                // The same holder can survive 31 -> no ticket -> 32 during I/O. Even
-                // when returning null to vanilla there may never be a physical downgrade.
-                if (Config.syncEntityManager && oldStatus == NewChunkStatus.ENTITY_TICKING) {
-                    vanillaHolder.cancelInitialActivation();
-                }
-                if (!Config.useLegacyScheduling) {
-                    vanillaHolder.updateDeferredStatus(NewChunkStatus.fromVanillaLevel(level));
-                }
-                vanillaHolder.setCompletedLevel(clampLevel(level));
-
-                if (oldStatus != this.getUnloadedStatus()) {
-                    this.removeTicket(key, TicketTypeExtension.VANILLA_LEVEL, key, oldStatus);
-                }
-                ret = shouldReturnVanillaHolder ? vanillaHolder : null;
-            } else {
-                final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder = this.getHolder(key);
-                NewChunkHolderVanillaInterface vanillaHolder;
-                if (holder != null) {
-                    vanillaHolder = holder.getUserData().get();
-
-                } else {
-                    vanillaHolder = null;
-                }
-                if (!Config.useLegacyScheduling && vanillaHolder != null) {
-                    vanillaHolder.updateDeferredStatus(NewChunkStatus.fromVanillaLevel(level));
-                }
-                if (vanillaHolder != null) {
-                    vanillaHolder.setCompletedLevel(clampLevel(level));
-                }
-                if (newStatus != this.getUnloadedStatus() && vanillaHolder != null) {
-                    ret = vanillaHolder;
-                } else {
-                    ret = null;
                 }
             }
+
+            NewChunkHolderVanillaInterface view = ticket.holder;
+            if (view == null) {
+                // A redundant unload can still have a holder pinned by a neighbour.
+                var holder = this.getHolder(key);
+                if (holder != null) view = holder.getUserData().get();
+            }
+            Assertions.assertTrue(!changed || view != null, "Holder should be managed by the vanilla interface");
+            if (view != null) {
+                // The same holder can survive 31 -> no ticket -> 32 during I/O. Even
+                // when returning null to vanilla there may never be a physical downgrade.
+                if (changed && Config.syncEntityManager && oldStatus == NewChunkStatus.ENTITY_TICKING) {
+                    view.cancelInitialActivation();
+                }
+                if (!Config.useLegacyScheduling) {
+                    view.updateDeferredStatus(NewChunkStatus.fromVanillaLevel(level));
+                }
+                view.setCompletedLevel(clampLevel(level));
+            }
+            if (changed && oldStatus != this.getUnloadedStatus()) {
+                this.removeTicket(key, TicketTypeExtension.VANILLA_LEVEL, key, oldStatus);
+            }
+            ret = loading ? view : null;
         }
 
         LifecycleEventInvoker.invokeChunkTicketLevelUpdated(((IThreadedAnvilChunkStorage) this.tacs).getWorld(), pos, oldLevel, level, ret);
@@ -284,6 +275,8 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
     }
 
     public int vanillaIf$getManagedLevel(long pos) {
-        return this.managedTickets.get(pos);
+        synchronized (this.managedTickets) {
+            return this.managedTickets.get(pos).level;
+        }
     }
 }
