@@ -41,6 +41,7 @@
     "sculk.MixinStateFaceSides",
     "sculk.MixinMultifaceSides",
     "snow.MatchingBlockTagPredicateAccess",
+    "snow.MixinFreezeTopLayerFeature",
     "snow.MixinEnvironmentScanPlacementModifier",
     "snow.OffsetPredicateAccess",
     "snow.SturdyAccess",

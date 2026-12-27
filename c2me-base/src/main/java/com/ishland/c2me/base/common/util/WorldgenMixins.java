@@ -426,6 +426,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.disk.DiskTargetAccess",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.snow.SturdyAccess",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.lichen.MixinMultifaceGrowthFeature",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.snow.MixinFreezeTopLayerFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.MixinOreFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.OreTagAccess",
                  "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinFeaturePlacer",
