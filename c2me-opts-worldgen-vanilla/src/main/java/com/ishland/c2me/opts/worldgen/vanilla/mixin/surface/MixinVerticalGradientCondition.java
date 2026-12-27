@@ -25,6 +25,7 @@ import com.ishland.c2me.opts.worldgen.vanilla.common.surface.ScalarSurfaceTests;
 import com.ishland.c2me.opts.worldgen.vanilla.common.surface.SurfaceRuleProgram;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.gen.surfacebuilder.BooleanSupplier;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 import net.minecraft.world.gen.surfacebuilder.VerticalGradientMaterialCondition;
@@ -35,11 +36,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MixinVerticalGradientCondition {
     @ModifyReturnValue(method = "getPredicate", at = @At("RETURN"), require = 0, expect = 0)
     private BooleanSupplier c2me$splitGradient(BooleanSupplier original, MaterialRuleContext context,
-                                                @Local(index = 2) int floor, @Local(index = 3) int ceiling) {
+                                                @Local(index = 2) int floor, @Local(index = 3) int ceiling,
+                                                @Local(index = 4) RandomSplitter splitter) {
         if (original == null || !original.getClass().getName().equals(VerticalGradientMaterialCondition.class.getName() + "$1")
                 || !SurfaceRuleProgram.unmodified(VerticalGradientMaterialCondition.class)
                 || !SurfaceRuleProgram.unmodified(original.getClass())
                 || !SurfaceRuleProgram.unmodified(MaterialRuleContext.FullLazyAbstractPredicate.class)) return original;
-        return new ScalarSurfaceTests.VerticalBand(context, floor, ceiling, original);
+        return ScalarSurfaceTests.VerticalBand.create(context, floor, ceiling, splitter, original);
     }
 }

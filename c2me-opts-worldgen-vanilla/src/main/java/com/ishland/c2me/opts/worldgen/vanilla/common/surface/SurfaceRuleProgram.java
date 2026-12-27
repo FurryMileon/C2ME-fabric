@@ -388,8 +388,10 @@ public final class SurfaceRuleProgram {
         // Where the surface rules cannot apply (below the preliminary surface, or too deep in the stone),
         // outside both gradients and away from veins only the deepslate split is left.
         @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
-            int bottom = Math.max(foundation.floor() + 1, foundation.ceiling());
-            if (y < bottom || (strataPrefix != null && biomeGates == null)
+            int bottom = foundation.uniformBottom(y);
+            if (bottom > y) return bottom;
+            if (foundation.at(y)) return bottom;
+            if ((strataPrefix != null && biomeGates == null)
                     || !(upper instanceof ScalarSurfaceTests.AboveSurface above)) {
                 return y + 1;
             }
@@ -398,19 +400,16 @@ public final class SurfaceRuleProgram {
                 bottom = surfaceGates.shutBottom(bottom, y, depthAbove, groundBottom);
                 if (bottom > y) return bottom;
             }
-            int plain = Math.max(gradient.floor() + 1, gradient.ceiling());
-            if (y >= plain) {
-                bottom = Math.max(bottom, plain);
-            } else if (y > gradient.floor()) {
-                return y + 1;
-            }
+            bottom = Math.max(bottom, gradient.uniformBottom(y));
+            if (bottom > y) return bottom;
             bottom = first.missBottom(second, bottom, y);
             if (biomeGates == null || bottom > y) return bottom;
             return biomeGates.shutBottom(Math.max(bottom, groundBottom), y);
         }
 
         @Override public BlockState uniformState(int y) {
-            return y > gradient.floor() ? fallbackState : gradientState;
+            if (foundation.at(y)) return foundationState;
+            return gradient.at(y) ? gradientState : fallbackState;
         }
 
         @Override public BlockState tryApply(int x, int y, int z) {
