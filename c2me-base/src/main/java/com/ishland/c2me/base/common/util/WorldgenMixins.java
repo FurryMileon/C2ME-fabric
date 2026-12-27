@@ -81,6 +81,36 @@ public final class WorldgenMixins {
         return unmodifiedExcept(WorldgenMixins::allowed, types);
     }
 
+    /**
+     * For shortcuts that change private storage. A foreign accessor or helper can observe it even
+     * when no original method calls that helper, so the normal behaviour check alone is not enough.
+     */
+    public static boolean unmodifiedIncludingAdditions(Class<?> type) {
+        if (!unmodified(type)) return false;
+        for (Method method : type.getDeclaredMethods()) {
+            MixinMerged origin = method.getDeclaredAnnotation(MixinMerged.class);
+            if (origin != null && !allowed(origin.mixin())) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A field can also escape through an access widener, without any new method. Check by type
+     * rather than source name, which is not necessarily the field's name in production.
+     */
+    public static boolean privateStorage(Class<?> owner, Class<?> fieldType) {
+        if (!unmodifiedIncludingAdditions(owner)) return false;
+        try {
+            for (var field : owner.getDeclaredFields()) {
+                if (field.getType() == fieldType && !Modifier.isPrivate(field.getModifiers())) return false;
+            }
+            return true;
+        } catch (LinkageError | SecurityException unavailable) {
+            // An optional mod may contribute a field whose type is not available.
+            return false;
+        }
+    }
+
     /** The same, trusting exactly the mixins that {@code trusted} accepts. */
     public static boolean unmodifiedExcept(Predicate<String> trusted, Class<?>... types) {
         for (Class<?> type : types) {
