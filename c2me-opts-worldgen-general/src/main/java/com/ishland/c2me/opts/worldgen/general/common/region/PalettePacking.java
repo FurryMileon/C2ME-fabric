@@ -49,8 +49,11 @@ import java.util.List;
 public final class PalettePacking {
     private PalettePacking() {}
 
-    private static final boolean PLAIN = WorldgenMixins.unmodified(PalettedContainer.class, "serialize", "repack",
-            "lock", "unlock")
+    private static final boolean ORIGINAL = WorldgenMixins.unmodified(PalettedContainer.class, "serialize");
+    private static final boolean PLAIN = (ORIGINAL || WorldgenMixins.unmodifiedExcept(
+            "net.caffeinemc.mods.lithium.mixin.chunk.serialization.PalettedContainerMixin"::equals,
+            PalettedContainer.class, "serialize"))
+            & WorldgenMixins.unmodified(PalettedContainer.class, "repack", "lock", "unlock")
             & WorldgenMixins.unmodified(PalettedContainer.Data.class, PaletteProvider.class, EmptyPaletteStorage.class,
             PackedIntegerArray.class, ArrayPalette.class, BiMapPalette.class, Int2ObjectBiMap.class,
             SingularPalette.class, PaletteStorage.class, Palette.class);
@@ -63,6 +66,12 @@ public final class PalettePacking {
 
     /** Null when the container is not a vanilla one with a small index palette. */
     public static <T> @Nullable DiskPalette<T> pack(PalettedContainer<T> container, PaletteProvider<T> provider) {
+        // Lithium's public Serialized result also differs in its optional bitsPerEntry
+        // metadata and list implementation. Only reproduce the two fields on disk.
+        return ORIGINAL ? forNbt(container, provider) : null;
+    }
+
+    static <T> @Nullable DiskPalette<T> forNbt(PalettedContainer<T> container, PaletteProvider<T> provider) {
         if (!PLAIN || container.getClass() != PalettedContainer.class) return null;
         container.lock();
         try {
@@ -85,7 +94,7 @@ public final class PalettePacking {
             return new DiskPalette<>(single, null, 0);
         }
         if (storage.getClass() != PackedIntegerArray.class
-                || (palette.getClass() != ArrayPalette.class && palette.getClass() != BiMapPalette.class)) return null;
+                || (!SectionData.local(palette) && palette.getClass() != BiMapPalette.class)) return null;
         int bits = storage.getElementBits();
         if (bits < 1 || bits > 8) return null;
         long[] source = storage.getData();
@@ -93,8 +102,16 @@ public final class PalettePacking {
         long[] stored = remap(source, bits, count, palette, entries);
         if (stored == null) return null;
 
-        int diskBits = ((PaletteProviderAccess) provider).c2me$typeFromSize(entries.size()).bitsInStorage();
+        var type = ((PaletteProviderAccess) provider).c2me$typeFromSize(entries.size());
+        int diskBits = type.bitsInStorage();
         if (diskBits == 0) return new DiskPalette<>(entries, null, 0);
+        // Lithium keeps original ids and padding if the full hash palette is still in
+        // use and needs no repack. Otherwise it compacts by first use, just as we did.
+        if (!ORIGINAL && palette.getClass() == SectionData.LITHIUM_HASH
+                && entries.size() == palette.getSize() && diskBits == bits && !type.shouldRepack()) {
+            for (int i = 0; i < entries.size(); i++) entries.set(i, palette.get(i));
+            System.arraycopy(source, 0, stored, 0, stored.length);
+        }
         if (diskBits != bits) stored = repack(stored, bits, diskBits, count);
         return new DiskPalette<>(entries, stored, diskBits);
     }

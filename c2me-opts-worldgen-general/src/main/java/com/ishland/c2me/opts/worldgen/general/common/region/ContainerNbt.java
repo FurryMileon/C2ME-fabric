@@ -40,8 +40,8 @@ import org.jetbrains.annotations.Nullable;
 public final class ContainerNbt {
     private ContainerNbt() {}
 
-    // Vanilla reaches these codecs through NbtCompound.put; both are bypassed.
-    private static final boolean PLAIN = WorldgenMixins.unmodified(PalettedContainer.class, "serialize",
+    // PalettePacking guards the serializer itself. We additionally bypass the codecs.
+    private static final boolean PLAIN = WorldgenMixins.unmodified(PalettedContainer.class,
             "createCodec", "createPalettedContainerCodec", "createReadableContainerCodec")
             & WorldgenMixins.unmodified(NbtCompound.class, "put")
             & WorldgenMixins.unmodified(PalettesFactory.class, NbtOps.class);
@@ -61,7 +61,7 @@ public final class ContainerNbt {
     private static <E> @Nullable NbtCompound encode(Codec<?> codec, PalettedContainer<E> container,
                                                     PaletteProvider<?> provider) {
         PaletteProvider<E> strategy = (PaletteProvider<E>) provider;
-        PalettePacking.DiskPalette<E> packed = PalettePacking.pack(container, strategy);
+        var packed = PalettePacking.forNbt(container, strategy);
         if (packed == null) return null;
         NbtList palette = new NbtList();
         for (E value : packed.entries()) {
