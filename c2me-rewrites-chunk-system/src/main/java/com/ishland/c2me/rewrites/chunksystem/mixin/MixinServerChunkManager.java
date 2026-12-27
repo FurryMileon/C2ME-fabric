@@ -21,9 +21,14 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin;
 
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
+import com.ishland.c2me.rewrites.chunksystem.common.Config;
+import com.ishland.c2me.rewrites.chunksystem.common.NewChunkHolderVanillaInterface;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
+import com.ishland.c2me.rewrites.chunksystem.common.statuses.ServerAccessible;
 import com.ishland.c2me.rewrites.chunksystem.common.structs.ChunkSystemExecutors;
+import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.structs.SimpleObjectPool;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -73,6 +78,31 @@ public abstract class MixinServerChunkManager {
             ArrayDeque::clear,
             4
     );
+
+    @Unique
+    private boolean c2me$useFullIndex;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void c2me$checkFullIndex(CallbackInfo ci) {
+        c2me$useFullIndex = !Config.delayFullChunkEvents && !Config.syncEntityManager
+                && ((Object) this).getClass() == ServerChunkManager.class && chunkLoadingManager.getClass() == ServerChunkLoadingManager.class
+                && WorldgenMixins.unmodified(ServerChunkManager.class, "getWorldChunk", "getChunkHolder")
+                && WorldgenMixins.unmodified(ServerChunkLoadingManager.class, "getChunkHolder", "getCurrentChunkHolder")
+                && WorldgenMixins.unmodified(ServerAccessible.class, NewChunkHolderVanillaInterface.class, ItemHolder.class);
+    }
+
+    // ServerAccessible adds a holder to the live map before publishing FULL, and
+    // removes it only after dropping below FULL. The reverse implication isn't
+    // true: leave getOrNull(FULL) and vanilla's four-entry cache exactly as-is.
+    // This avoids locking and reading tickets of chunks still being generated.
+    @WrapOperation(method = "getWorldChunk(II)Lnet/minecraft/world/chunk/WorldChunk;", require = 0,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerChunkManager;getChunkHolder(J)Lnet/minecraft/server/world/ChunkHolder;"))
+    private ChunkHolder c2me$findFullHolder(ServerChunkManager manager, long pos, Operation<ChunkHolder> original) {
+        if (c2me$useFullIndex && Thread.currentThread() == serverThread) {
+            return ((IThreadedAnvilChunkStorage) chunkLoadingManager).getCurrentChunkHolders().get(pos);
+        }
+        return original.call(manager, pos);
+    }
 
     @Inject(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/Chunk;", at = @At("HEAD"), cancellable = true)
     private void shortcutGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, CallbackInfoReturnable<Chunk> cir) {

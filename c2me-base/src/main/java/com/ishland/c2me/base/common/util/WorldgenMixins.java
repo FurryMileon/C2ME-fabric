@@ -438,6 +438,10 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.base.mixin.access.IChunkSection",
                  "com.ishland.c2me.base.mixin.access.IServerLightingProvider",
                  "com.ishland.c2me.threading.lighting.mixin.MixinServerLightingProvider",
+                 // Instruments the blocking getChunk overload, not getChunkNow.
+                 "com.ishland.c2me.base.mixin.instrumentation.MixinServerChunkManager",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerChunkManager",
+                 "com.ishland.c2me.rewrites.chunksystem.mixin.MixinThreadedAnvilChunkStorage",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinLevelPrioritizedQueue",
                  "com.ishland.c2me.rewrites.chunksystem.mixin.MixinServerLightingProvider" -> true;
             default -> false;
