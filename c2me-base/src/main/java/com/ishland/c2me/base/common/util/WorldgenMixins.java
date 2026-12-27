@@ -333,14 +333,21 @@ public final class WorldgenMixins {
             // palette and storage, not a presumed palette type for a given bit width.
             case "net.caffeinemc.mods.lithium.mixin.chunk.palette.StrategyMixin$Strategy1Mixin",
                  "net.caffeinemc.mods.lithium.mixin.chunk.palette.StrategyMixin$Strategy2Mixin" ->
-                    Set.of("getConfigurationForBitCount");
+                    Set.of("getConfigurationForBitCount", "createType");
             // Same integer coordinates, axis permutations and dimension bounds.
             case "net.caffeinemc.mods.lithium.mixin.math.fast_blockpos.BlockPosMixin" ->
                     Set.of("above", "below", "north", "east", "south", "west", "up", "down");
+            // The enum caches the three components of its constructor vector. The
+            // opposite lookup and the single bounded random draw use the same values.
+            case "net.caffeinemc.mods.lithium.mixin.math.fast_blockpos.DirectionMixin" ->
+                    Set.of("<init>", "getStepX", "getStepY", "getStepZ", "getOffsetX", "getOffsetY", "getOffsetZ");
+            case "net.caffeinemc.mods.lithium.mixin.math.fast_util.DirectionMixin" ->
+                    Set.of("getOpposite", "getRandom", "random");
             case "net.caffeinemc.mods.lithium.mixin.math.fast_util.AxisCycleDirectionMixin$ForwardMixin",
                  "net.caffeinemc.mods.lithium.mixin.math.fast_util.AxisCycleDirectionMixin$BackwardMixin" -> Set.of("cycle");
             case "net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin" ->
-                    Set.of("getHeight", "getMinY", "getMaxY", "isOutsideBuildHeight");
+                    Set.of("getHeight", "getMinY", "getMaxY", "isOutsideBuildHeight",
+                            "getBottomY", "getTopYInclusive", "isOutOfHeightLimit");
             // Lithium checks its compact table against every vanilla entry at startup.
             case "net.caffeinemc.mods.lithium.mixin.math.sine_lut.MthMixin" -> Set.of("sin", "cos");
             // Constant fluid property cached at construction; temperature computed without the position cache.
