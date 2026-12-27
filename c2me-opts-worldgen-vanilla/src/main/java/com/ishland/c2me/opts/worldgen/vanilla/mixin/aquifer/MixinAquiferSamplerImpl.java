@@ -180,6 +180,12 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
                 throw new AssertionError("Array initialization");
             }
         }
+        // The height search, the prepared columns and carving share the
+        // same boxes. A one-column structure query cannot amortise them.
+        if (this.cellCountX == 3 && this.cellCountZ == 3 && ColumnReuse.GROUP_LEVELS
+                && (Object) this instanceof ColumnAir air && air.c2me$canGroupLevels()) {
+            this.c2me$boxLimits = new int[this.waterLevels.length];
+        }
     }
 
     @Unique
@@ -219,6 +225,7 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
         // Other mods redirect this call inside apply. The column shortcut
         // steps back for them, but their injector runs before that guard.
         AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(blockX, blockY, blockZ);
+        if (this.c2me$usesBox(blockY)) return this.c2me$sampleBox(blockX, blockY, blockZ, density, true);
         return this.c2me$sampleWithLevel(blockX, blockY, blockZ, density, fluidLevel);
     }
 
@@ -230,10 +237,6 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
     @Override
     public void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,
                                 BlockState[] states, BitSet fluidUpdates) {
-        if (this.c2me$boxLimits == null && ColumnReuse.GROUP_LEVELS
-                && (Object) this instanceof ColumnAir air && air.c2me$canGroupLevels()) {
-            this.c2me$boxLimits = new int[this.waterLevels.length];
-        }
         if (this.c2me$boxLimits != null && top >= 63 && (Object) this instanceof INativeAquiferColumn kernel) {
             if (this.c2me$openings == null) this.c2me$openings = new long[(states.length + 63) >>> 6];
             if (kernel.c2me$openings(densities, offset, top + 1, this.c2me$openings)) {
@@ -263,7 +266,9 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
     @Unique
     private void c2me$fillOpening(int x, int z, int bottom, int top, int i, float density,
                                   BlockState[] states, BitSet fluidUpdates) {
-        BlockState state = this.c2me$sampleColumnOpening(x, bottom + i, z, density, i == top);
+        int y = bottom + i;
+        BlockState state = this.c2me$usesBox(y) ? this.c2me$sampleBox(x, y, z, density, i == top)
+                : this.c2me$sampleWithLevel(x, y, z, density, this.fluidLevelSampler.getFluidLevel(x, y, z));
         states[i] = state;
         if (state != VerticalBlockSample.AIR && state != VerticalBlockSample.GROUND && this.needsFluidTick) {
             fluidUpdates.set(i);
@@ -271,28 +276,30 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
     }
 
     @Unique
-    private BlockState c2me$sampleColumnOpening(int x, int y, int z, float density, boolean last) {
+    private boolean c2me$usesBox(int y) {
         // The bottom boundary has a special water-over-lava tick. The top
         // cutoff uses the global picker instead of any of the twelve levels.
-        if (this.c2me$boxLimits != null && y > -54 && y <= this.maxY) {
-            int base = this.index((x - 5) >> 4, Math.floorDiv(y + 1, 12) - 1, (z - 5) >> 4);
-            int limit = this.c2me$boxLimits[base];
-            if (limit == 0) limit = this.c2me$boxLimits[base] = this.c2me$boxLimit(base);
-            if (limit == Integer.MIN_VALUE) {
-                // Same status: every pair has zero pressure and no level change.
-                this.needsFluidTick = false;
-                return this.waterLevels[base].getBlockState(y);
-            }
-            // A dry result doesn't set a bit in the column's fluid mask. The
-            // final flag, unlike the intervening ones, must still be computed.
-            if (!last && y >= limit) return VerticalBlockSample.AIR;
-            return this.c2me$sampleMixedBox(x, y, z, density);
-        }
-        return this.c2me$sampleWithLevel(x, y, z, density, this.fluidLevelSampler.getFluidLevel(x, y, z));
+        return this.c2me$boxLimits != null && y > -54 && y <= this.maxY;
     }
 
     @Unique
-    private BlockState c2me$sampleMixedBox(int x, int y, int z, float density) {
+    private BlockState c2me$sampleBox(int x, int y, int z, double density, boolean needFlag) {
+        int base = this.index((x - 5) >> 4, Math.floorDiv(y + 1, 12) - 1, (z - 5) >> 4);
+        int limit = this.c2me$boxLimits[base];
+        if (limit == 0) limit = this.c2me$boxLimits[base] = this.c2me$boxLimit(base);
+        if (limit == Integer.MIN_VALUE) {
+            // Same status: every pair has zero pressure and no level change.
+            this.needsFluidTick = false;
+            return this.waterLevels[base].getBlockState(y);
+        }
+        // An interior dry result doesn't set a bit in the column's fluid
+        // mask. A public call or final probe must always set the flag.
+        if (!needFlag && y >= limit) return VerticalBlockSample.AIR;
+        return this.c2me$sampleMixedBox(x, y, z, density);
+    }
+
+    @Unique
+    private BlockState c2me$sampleMixedBox(int x, int y, int z, double density) {
         // Above the lava cutoff the generator picks water or air, and all
         // twelve levels are in the cache. Rank only the mixed boxes.
         this.aquiferExtracted$refreshDistPosIdx(x, y, z);
