@@ -67,32 +67,24 @@ public class SchedulingManager {
     }
 
     public void enqueue(AbstractPosAwarePrioritizedTask task) {
-        retry:
+        final long pos = task.getPos();
         while (true) {
-            final long pos = task.getPos();
-            final FreeableTaskList locks = this.pos2Tasks.computeIfAbsent(pos, unused -> new FreeableTaskList());
-            synchronized (locks) {
-                if (locks.freed) continue retry;
-                locks.add(task);
-            }
-            int priority = this.getPriority(pos);
-            task.addPostExec(() -> {
-                final FreeableTaskList tasks = this.pos2Tasks.get(task.getPos());
-                if (tasks != null) {
+            final FreeableTaskList tasks = this.pos2Tasks.computeIfAbsent(pos, unused -> new FreeableTaskList());
+            synchronized (tasks) {
+                if (tasks.freed) continue;
+                // A priority update can schedule the task as soon as it sees it, even before schedule().
+                task.addPostExec(() -> {
                     synchronized (tasks) {
-                        if (tasks.freed) return;
                         tasks.remove(task);
-                        if (tasks.isEmpty()) {
-                            tasks.freed = true;
-                        }
+                        if (!tasks.isEmpty()) return;
+                        tasks.freed = true;
                     }
-                    if (tasks.freed) {
-                        this.pos2Tasks.remove(task.getPos());
-                    }
-                }
-            });
-            GlobalExecutors.prioritizedScheduler.schedule(task, priority);
-            return;
+                    this.pos2Tasks.remove(pos, tasks);
+                });
+                tasks.add(task);
+                GlobalExecutors.prioritizedScheduler.schedule(task, this.getPriority(pos));
+                return;
+            }
         }
     }
 
