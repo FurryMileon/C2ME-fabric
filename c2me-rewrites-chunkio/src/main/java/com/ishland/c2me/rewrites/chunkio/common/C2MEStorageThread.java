@@ -200,6 +200,7 @@ public class C2MEStorageThread extends Thread {
     }
 
     public CompletableFuture<Void> setChunkData(long pos, CompletionStage<NbtCompound> nbtFuture) {
+        Objects.requireNonNull(nbtFuture);
         CompletableFuture<Void> future = new CompletableFuture<>();
         this.executor.execute(() -> {
             this.write0(pos, nbtFuture.thenApply(nbt -> nbt != null ? Either.left(nbt) : null));
@@ -209,6 +210,7 @@ public class C2MEStorageThread extends Thread {
     }
 
     public CompletableFuture<Void> setChunkDataRaw(long pos, CompletionStage<byte[]> dataFuture) {
+        Objects.requireNonNull(dataFuture);
         CompletableFuture<Void> future = new CompletableFuture<>();
         this.executor.execute(() -> {
             this.write0(pos, dataFuture.thenApply(data -> data != null ? Either.right(data) : null));
@@ -275,7 +277,12 @@ public class C2MEStorageThread extends Thread {
             } else {
                 cachedFuture.whenComplete((cached, throwable) -> { // mirror vanilla behavior: get the immediate result rather than latest
                     if (throwable != null) {
-                        future.completeExceptionally(throwable);
+                        this.executor.execute(() -> {
+                            LOGGER.warn("Retrying read of chunk {} because previous write to chunk threw an exception", ChunkPos.fromLong(pos));
+                            // The executor runs inline here. Retry against a newer write or disk, never this failed stage.
+                            this.cache.remove(pos, cachedFuture);
+                            this.read0(pos, future, scanner);
+                        });
                         return;
                     }
                     if (cached == null) {
@@ -389,8 +396,11 @@ public class C2MEStorageThread extends Thread {
     }
 
     private void writeChunk(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbtFuture) {
-        CompletionStage<Void> writeFuture1 = nbtFuture.thenAcceptAsync(nbt -> {
-            if (nbt == null) {
+        CompletionStage<Void> writeFuture1 = nbtFuture.handleAsync((nbt, failure) -> {
+            if (failure != null) {
+                // A failed write may have no readers. Never evict a newer write or delete the saved chunk.
+                this.cache.remove(pos, nbtFuture);
+            } else if (nbt == null) {
                 if (this.cache.get(pos) == nbtFuture) {
                     try {
                         final ChunkPos pos1 = ChunkPos.fromLong(pos);
@@ -440,6 +450,7 @@ public class C2MEStorageThread extends Thread {
                 }, this.executor);
                 this.writeFutures.add(future);
             }
+            return null;
         }, this.executor);
         this.writeFutures.add(writeFuture1.toCompletableFuture());
     }
