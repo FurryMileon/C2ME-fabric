@@ -60,19 +60,14 @@ public abstract class MixinChunkSection implements FillableSection {
         boolean air = state.isAir();
         if (air && !state.is(Blocks.AIR) && !state.is(Blocks.CAVE_AIR) && !state.is(Blocks.VOID_AIR)) return false;
 
-        int size = palette.getSize();
-        int index = 0;
-        while (index < size && palette.get(index) != state) index++;
-        // The palette and the words are written past the container's own methods, which count writes.
+        // index() already remembers the last state. Let it find or append the entry in
+        // setBlockState order, reporting a full palette without resizing our storage.
         ContentVersion version = (Object) this.blockStateContainer instanceof ContentVersion counted ? counted : null;
         if (version != null) version.c2me$beginWrite();
-        if (index == size) {
-            // Appends, or reports a full palette. The entry is the one setBlockState would add, at its place.
-            index = palette.index(state, (bits, added) -> -1);
-            if (index < 0) {
-                if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
-                return false;
-            }
+        int index = palette.index(state, (bits, added) -> -1);
+        if (index < 0) {
+            if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
+            return false;
         }
 
         // With 4 bits a word is one x row, so the span is one nibble in every sixteenth word.
