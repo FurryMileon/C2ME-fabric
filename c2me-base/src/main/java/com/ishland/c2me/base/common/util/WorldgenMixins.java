@@ -337,6 +337,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryColumn",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.surface.MixinChunkTerrainBuilder",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain.CarvingMaskAccess",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.carver.MixinNoiseChunkGenerator",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain.MixinChunkSection",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain.MixinSurfaceSampler",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.ColumnStates",

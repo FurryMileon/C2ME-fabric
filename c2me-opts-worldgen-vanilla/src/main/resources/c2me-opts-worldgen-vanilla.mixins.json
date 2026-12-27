@@ -53,6 +53,7 @@
     "ore.MixinHeightmapPeak",
     "carver.CarverRandomAccess",
     "carver.ChunkRandomAccess",
-    "carver.MixinCaveCarver"
+    "carver.MixinCaveCarver",
+    "carver.MixinNoiseChunkGenerator"
   ]
 }
