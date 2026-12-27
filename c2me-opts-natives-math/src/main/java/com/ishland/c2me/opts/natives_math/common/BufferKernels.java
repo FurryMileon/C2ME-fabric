@@ -23,8 +23,13 @@ package com.ishland.c2me.opts.natives_math.common;
 
 import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import net.minecraft.util.context.ContextParameterMap;
+import net.minecraft.world.gen.StructureWeightSampler;
+import net.minecraft.world.gen.sampler.BlendSampler;
 import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import net.minecraft.world.gen.sampler.SampleBuffer;
+import net.minecraft.world.gen.sampler.Sampler;
+import net.minecraft.world.gen.sampler.SamplingContext;
 
 import java.lang.foreign.MemorySegment;
 
@@ -47,6 +52,18 @@ public final class BufferKernels {
     public static boolean vanilla(SampleBuffer buffer) {
         Class<?> type = buffer.getClass();
         return (type == SampleBuffer.class || type == PooledSampleBuffer.class) && buffer instanceof INativeSampleBuffer;
+    }
+
+    private static final class Beard {
+        static final boolean PLAIN = WorldgenMixins.unmodified(BlendSampler.class, ContextParameterMap.class)
+                && WorldgenMixins.unmodified(SamplingContext.class, "get", "getNullable")
+                && WorldgenMixins.unmodified(StructureWeightSampler.class, "fill", "<init>", "<clinit>");
+    }
+
+    public static boolean emptyBeard(Sampler right, SamplingContext context) {
+        return right instanceof BlendSampler blend && context.getClass() == SamplingContext.class && Beard.PLAIN
+                && blend.key() == StructureWeightSampler.BEARDIFIER
+                && context.getNullable(StructureWeightSampler.BEARDIFIER) == StructureWeightSampler.EMPTY;
     }
 
     public static MemorySegment segment(SampleBuffer buffer) {

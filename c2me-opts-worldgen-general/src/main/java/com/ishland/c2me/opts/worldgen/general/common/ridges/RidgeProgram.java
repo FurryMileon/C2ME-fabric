@@ -23,14 +23,21 @@ package com.ishland.c2me.opts.worldgen.general.common.ridges;
 
 import com.ishland.c2me.base.common.density.VolumeBuffers;
 import com.ishland.c2me.base.common.theinterface.INativeSampleBuffer;
+import com.ishland.c2me.base.common.theinterface.ITerrainMinimum;
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.density.DensityKernels;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.Upscaler;
 import net.minecraft.world.gen.densityfunction.BinaryOperationDensityFunction;
+import net.minecraft.world.gen.densityfunction.ConstantDensityFunction;
+import net.minecraft.world.gen.densityfunction.RangeChoiceDensityFunction;
 import net.minecraft.world.gen.densityfunction.UnaryOperationDensityFunction;
 import net.minecraft.world.gen.densityfunction.UpscaleDensityFunction;
 import net.minecraft.world.gen.sampler.CachingSampler;
+import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import net.minecraft.world.gen.sampler.SampleBuffer;
+import net.minecraft.world.gen.sampler.SampleBufferPool;
 import net.minecraft.world.gen.sampler.Sampler;
 import net.minecraft.world.gen.sampler.SamplingContext;
 
@@ -49,6 +56,40 @@ public final class RidgeProgram {
 
     public static boolean run(SamplingContext context, SampleBuffer output, SamplingRegion v,
                               Sampler predicate, float lo, float hi, float flat, Sampler branch) {
+        return run(context, output, v, predicate, lo, hi, flat, branch, null, null, false);
+    }
+
+    private static final class Vanilla {
+        static final boolean RIDGES = DensityKernels.PLAIN_INTERPOLATION && WorldgenMixins.unmodified(
+                RangeChoiceDensityFunction.VariableSampler.class, ConstantDensityFunction.Sampler.class,
+                BinaryOperationDensityFunction.AddSampler.class, BinaryOperationDensityFunction.ScaleSampler.class,
+                BinaryOperationDensityFunction.InvertSampler.class, BinaryOperationDensityFunction.Max.class,
+                UnaryOperationDensityFunction.AbsSampler.class, SamplingRegion.class, SampleBuffer.class,
+                PooledSampleBuffer.class, SampleBufferPool.class)
+                && WorldgenMixins.unmodified(SamplingContext.class, "allocateBufferFor")
+                && WorldgenMixins.unmodified(MathHelper.class, "floorDiv", "isMultipleOf");
+        static final boolean MINIMUM = RIDGES && WorldgenMixins.unmodified(
+                BinaryOperationDensityFunction.Min.class, UnaryOperationDensityFunction.SqueezeSampler.class)
+                && WorldgenMixins.unmodified(MathHelper.class, "cube");
+    }
+
+    public static boolean minimum(BinaryOperationDensityFunction.Min min, SamplingContext context, SampleBuffer output,
+                                  SamplingRegion v, boolean addZero, ITerrainMinimum.Kernel kernel) {
+        if (v.sizeX() != 16 || v.sizeY() != 384 || v.sizeZ() != 16
+                || !(min.left() instanceof UnaryOperationDensityFunction.SqueezeSampler squeeze)
+                || !(squeeze.input() instanceof UpscaleDensityFunction.GeneralSampler terrain) || !linearCells(terrain)
+                || !(min.right() instanceof RangeChoiceDensityFunction.VariableSampler choice) || !Vanilla.MINIMUM
+                || !(choice.whenInRange() instanceof ConstantDensityFunction.Sampler constant)
+                || !(choice.input() instanceof UpscaleDensityFunction.GeneralSampler)
+                || !(choice.whenOutOfRange() instanceof BinaryOperationDensityFunction.AddSampler)) return false;
+        return run(context, output, v, choice.input(), choice.minInclusive(), choice.maxExclusive(), constant.value(),
+                choice.whenOutOfRange(), terrain, kernel, addZero);
+    }
+
+    private static boolean run(SamplingContext context, SampleBuffer output, SamplingRegion v, Sampler predicate,
+                               float lo, float hi, float flat, Sampler branch, UpscaleDensityFunction.GeneralSampler terrain,
+                               ITerrainMinimum.Kernel kernel, boolean addZero) {
+        if (!Vanilla.RIDGES) return false;
         // Only these aligned game samplers accept the destination in place of
         // their temporary predicate. Their own children still get scoped buffers.
         Sampler source = predicate instanceof CachingSampler cache ? cache.input() : predicate;
@@ -77,7 +118,11 @@ public final class RidgeProgram {
         if (predicate == selector && bias != null) {
             // No cache owns the expanded predicate. Keep only the knots until we know
             // which intervals need the expensive branch. No child is sampled twice.
-            try (var gate = context.allocateBufferFor(grid)) {
+            // Preserve left-to-right fill order, including every child cache write. Only
+            // expansion and pointwise arithmetic move past the other children.
+            try (var primary = terrain == null ? null : context.allocateBufferFor(grid);
+                 var gate = context.allocateBufferFor(grid)) {
+                if (terrain != null) terrain.input().fill(context, primary, grid);
                 selector.input().fill(context, gate, grid);
                 if (bounded(gate) && hasActiveKnot(grid, gate.getElems(), lo, hi)) {
                     try (var widths = context.allocateBufferFor(grid); var left = context.allocateBufferFor(grid);
@@ -86,28 +131,60 @@ public final class RidgeProgram {
                         a.input().fill(context, left, grid);
                         b.input().fill(context, right, grid);
                         if (bounded(left) && bounded(right) && bounded(widths)) {
-                            if (v.sizeX() == 16 && v.sizeY() == 384 && v.sizeZ() == 16
-                                    && Math.abs(factor) <= 16f && Float.isFinite(flat)
-                                    && output instanceof INativeSampleBuffer nativeOutput
-                                    && nativeOutput.c2me$ridge5x49x5(gate.getElems(), widths.getElems(), left.getElems(),
-                                    right.getElems(), dst, lo, hi, flat, factor)) return true;
-                            intervals(v, grid, dst, gate.getElems(), widths.getElems(),
-                                    left.getElems(), right.getElems(), lo, hi, flat, factor);
+                            boolean nativeSize = v.sizeX() == 16 && v.sizeY() == 384 && v.sizeZ() == 16
+                                    && Math.abs(factor) <= 16f && Float.isFinite(flat);
+                            if (nativeSize && primary != null && bounded(primary)
+                                    && kernel.fill(primary.getElems(), gate.getElems(), widths.getElems(), left.getElems(),
+                                    right.getElems(), dst, lo, hi, flat, factor, addZero ? 0f : -0f)) return true;
+                            if (!nativeSize || !(output instanceof INativeSampleBuffer nativeOutput)
+                                    || !nativeOutput.c2me$ridge5x49x5(gate.getElems(), widths.getElems(), left.getElems(),
+                                    right.getElems(), dst, lo, hi, flat, factor)) {
+                                intervals(v, grid, dst, gate.getElems(), widths.getElems(),
+                                        left.getElems(), right.getElems(), lo, hi, flat, factor);
+                            }
                         } else {
                             expand(selector, output, v, gate, grid);
                             dense(context, grid, v, dst, a, left, b, right, bias, widths, lo, hi, flat, factor);
                         }
-                        return true;
                     }
+                } else {
+                    expand(selector, output, v, gate, grid);
+                    finishExpanded(context, output, v, grid, bias, a, b, lo, hi, flat, factor);
                 }
-                expand(selector, output, v, gate, grid);
+                if (primary != null) mergePrimary(context, output, v, terrain, primary, grid, addZero);
+                return true;
             }
-        } else predicate.fill(context, output, v);
+        }
+        predicate.fill(context, output, v);
+        finishExpanded(context, output, v, grid, bias, a, b, lo, hi, flat, factor);
+        return true;
+    }
+
+    // A cold fallback after consuming the left child must use its actual samples, never repeat its fill.
+    private static void mergePrimary(SamplingContext context, SampleBuffer output, SamplingRegion v,
+                                     UpscaleDensityFunction.GeneralSampler terrain, SampleBuffer primary,
+                                     SamplingRegion grid, boolean addZero) {
+        try (var expanded = context.allocateBufferFor(v)) {
+            expand(terrain, expanded, v, primary, grid);
+            for (int i = 0; i < output.count(); i++) {
+                float c = Math.clamp(expanded.get(i), -1f, 1f);
+                float left = c / 2f - MathHelper.cube(c) / 24f;
+                float right = output.get(i);
+                float result = right < left ? right : left;
+                output.set(i, addZero ? result + 0f : result);
+            }
+        }
+    }
+
+    private static void finishExpanded(SamplingContext context, SampleBuffer output, SamplingRegion v, SamplingRegion grid,
+                                       UpscaleDensityFunction.GeneralSampler bias, UpscaleDensityFunction.GeneralSampler a,
+                                       UpscaleDensityFunction.GeneralSampler b, float lo, float hi, float flat, float factor) {
+        float[] dst = output.getElems();
         int i = 0;
         while (i < output.count() && dst[i] >= lo && dst[i] < hi) ++i;
         if (i == output.count()) {
             output.fill(flat);
-            return true;
+            return;
         }
         // Never sample a leaf twice, even on the cold fallback. The grid, origin, stride and
         // encounter order are precisely those of the aligned INTERPOLATE_LINEAR axis plans.
@@ -123,7 +200,6 @@ public final class RidgeProgram {
                         widths == null ? null : widths.getElems(), lo, hi, flat, factor);
             }
         }
-        return true;
     }
 
     private static void expand(UpscaleDensityFunction.GeneralSampler source, SampleBuffer dst, SamplingRegion v, SampleBuffer src, SamplingRegion grid) {
@@ -192,7 +268,9 @@ public final class RidgeProgram {
                 || ((v.minBlockX() | v.minBlockZ() | v.sizeX() | v.sizeZ()) & 3) != 0
                 || ((v.minBlockY() | v.sizeY()) & 7) != 0 || v.sizeX() < 4 || v.sizeY() < 8 || v.sizeZ() < 4
                 || v.sizeX() > 256 || v.sizeZ() > 256 || v.sizeY() > 4096) return false;
-        return VolumeBuffers.supported(context, out, v.getVolume());
+        // Axis.tryGetAxisPlan derives the last cell from the final block. If
+        // that addition wraps, a regular cell count is not equivalent.
+        return VolumeBuffers.validLayout(v) && VolumeBuffers.supported(context, out, v.getVolume());
     }
 
     private static boolean bounded(SampleBuffer src) {

@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.natives_math.mixin;
 
+import com.ishland.c2me.base.common.theinterface.ITerrainMinimum;
 import com.ishland.c2me.opts.natives_math.common.Bindings;
 import com.ishland.c2me.opts.natives_math.common.BufferKernels;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -49,7 +50,13 @@ public abstract class MixinAddSampler {
             original.call(context, output, volume);
             return;
         }
-        this.left.fill(context, output, volume);
+        boolean empty = this.left instanceof ITerrainMinimum && BufferKernels.emptyBeard(this.right, context);
+        if (this.left instanceof ITerrainMinimum minimum && Bindings.TERRAIN_MINIMUM != null
+                && minimum.c2me$fillMinimum(context, output, volume, empty, Bindings.TERRAIN_MINIMUM)) {
+            if (empty) return; // The kernel already did the +0.0f, including negative zero inputs.
+        } else {
+            this.left.fill(context, output, volume);
+        }
         try (PooledSampleBuffer other = context.allocateBufferFor(volume)) {
             this.right.fill(context, other, volume);
             int count = output.count();

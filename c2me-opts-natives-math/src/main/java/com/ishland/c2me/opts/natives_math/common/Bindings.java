@@ -22,6 +22,7 @@
 package com.ishland.c2me.opts.natives_math.common;
 
 import com.ishland.c2me.base.common.theinterface.INativeOreColumns;
+import com.ishland.c2me.base.common.theinterface.ITerrainMinimum;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -231,6 +232,30 @@ public class Bindings {
             RIDGE_5X49X5.invokeExact(MemorySegment.ofArray(p), MemorySegment.ofArray(w),
                     MemorySegment.ofArray(a), MemorySegment.ofArray(b), MemorySegment.ofArray(output),
                     lo, hi, flat, factor);
+            return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    private static final MethodHandle FINAL_DENSITY = NativeLoader.lookup
+            .find("c2me_natives_final_density" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT,
+                    ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT), Linker.Option.critical(true)))
+            .orElse(null);
+    public static final ITerrainMinimum.Kernel TERRAIN_MINIMUM = FINAL_DENSITY == null ? null : Bindings::finalDensity;
+
+    private static boolean finalDensity(float[] terrain, float[] gate, float[] width, float[] first, float[] second,
+                                        float[] output, float lo, float hi, float flat, float factor, float zero) {
+        if (terrain == output || gate == output || width == output || first == output || second == output
+                || terrain.length < 1225 || gate.length < 1225 || width.length < 1225
+                || first.length < 1225 || second.length < 1225 || output.length < 98304) return false;
+        try {
+            FINAL_DENSITY.invokeExact(MemorySegment.ofArray(terrain), MemorySegment.ofArray(gate),
+                    MemorySegment.ofArray(width), MemorySegment.ofArray(first), MemorySegment.ofArray(second),
+                    MemorySegment.ofArray(output), lo, hi, flat, factor, zero);
             return true;
         } catch (Throwable t) {
             throw new RuntimeException(t);

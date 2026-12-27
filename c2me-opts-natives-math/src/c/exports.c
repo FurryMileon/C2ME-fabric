@@ -187,42 +187,57 @@ static inline ridge_cell_t ridge_cell(const float *src) {
 }
 #endif
 
-static inline void ridge_emit(float *out, ridge_cell_t value, ridge_cell_t width, ridge_cell_t a, ridge_cell_t b,
-                              float lo, float hi, float flat, float factor) {
+static inline ridge_cell_t ridge_value(ridge_cell_t value, ridge_cell_t width, ridge_cell_t a, ridge_cell_t b,
+                                       float lo, float hi, float flat, float factor) {
     const ridge_cell_t left = __builtin_elementwise_abs(a);
     const ridge_cell_t right = __builtin_elementwise_abs(b);
     const ridge_cell_t peak = left >= right ? left : right;
-    const ridge_cell_t result = ((value >= lo) & (value < hi)) ? (ridge_cell_t)flat : width + peak * factor;
-    __builtin_memcpy(out, &result, sizeof(result));
+    return ((value >= lo) & (value < hi)) ? (ridge_cell_t)flat : width + peak * factor;
 }
 
-static inline void ridge_column(float *out, const float *gate, const float *width, const float *first,
-                                const float *second, float lo, float hi, float flat, float factor) {
+// Min keeps the terrain on a tie. The last add is +0 for the empty beardifier,
+// otherwise -0, the additive identity even for a finite negative zero.
+static inline ridge_cell_t terrain_min(ridge_cell_t density, ridge_cell_t ridge, float zero) {
+    const ridge_cell_t c = density < -1.f ? (ridge_cell_t)-1.f : density > 1.f ? (ridge_cell_t)1.f : density;
+    const ridge_cell_t left = c / 2.f - c * c * c / 24.f;
+    return (ridge < left ? ridge : left) + zero;
+}
+
+static inline __attribute__((always_inline)) void ridge_column(
+        float *out, const float *terrain, const float *gate, const float *width, const float *first,
+        const float *second, float lo, float hi, float flat, float factor, float zero) {
 #if defined(__AVX512F__)
     for (int y = 0; y < 48; y += 16) {
         const ridge_span_t g = ridge_span(gate + y), w = ridge_span(width + y);
         const ridge_span_t a = ridge_span(first + y), b = ridge_span(second + y);
+        ridge_span_t d;
+        if (terrain) d = ridge_span(terrain + y);
         __m512i cell = _mm512_setr_epi32(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1);
         for (int i = 0; i < 8; ++i) {
-            ridge_emit(out, ridge_cell(g, cell), ridge_cell(w, cell), ridge_cell(a, cell), ridge_cell(b, cell),
-                       lo, hi, flat, factor);
+            ridge_cell_t result = ridge_value(ridge_cell(g, cell), ridge_cell(w, cell), ridge_cell(a, cell),
+                                               ridge_cell(b, cell), lo, hi, flat, factor);
+            if (terrain) result = terrain_min(ridge_cell(d, cell), result, zero);
+            __builtin_memcpy(out, &result, sizeof(result));
             out += 16;
             cell = _mm512_add_epi32(cell, _mm512_set1_epi32(2));
         }
     }
 #else
     for (int y = 0; y < 48; ++y) {
-        ridge_emit(out, ridge_cell(gate + y), ridge_cell(width + y), ridge_cell(first + y), ridge_cell(second + y),
-                   lo, hi, flat, factor);
+        ridge_cell_t result = ridge_value(ridge_cell(gate + y), ridge_cell(width + y), ridge_cell(first + y),
+                                           ridge_cell(second + y), lo, hi, flat, factor);
+        if (terrain) result = terrain_min(ridge_cell(terrain + y), result, zero);
+        __builtin_memcpy(out, &result, sizeof(result));
         out += 8;
     }
 #endif
 }
 
-// All four grids are already sampled, finite and bounded. Expand one column
-// at a time, keeping the branch decision per lane, including exact ties.
-TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, const float *a, const float *b,
-           float *restrict out, float lo, float hi, float flat, float factor) {
+// All grids are already sampled, finite and bounded. Expand and combine one
+// column at a time so the only full-size volume written is the final result.
+static inline __attribute__((always_inline)) void ridge_grid(
+        const float *terrain, const float *p, const float *w, const float *a, const float *b,
+        float *restrict out, float lo, float hi, float flat, float factor, float zero) {
     for (int x = 0; x < 16; ++x) {
         const float fx = (float)(x & 3) * .25f;
         for (int z = 0; z < 16; ++z) {
@@ -232,14 +247,26 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
             float width[49];
             float first[49];
             float second[49];
+            float density[49];
+            if (terrain) ridge_knots(terrain + k, density, fx, fz);
             ridge_knots(p + k, gate, fx, fz);
             ridge_knots(w + k, width, fx, fz);
             ridge_knots(a + k, first, fx, fz);
             ridge_knots(b + k, second, fx, fz);
-            ridge_column(out, gate, width, first, second, lo, hi, flat, factor);
+            ridge_column(out, terrain ? density : NULL, gate, width, first, second, lo, hi, flat, factor, zero);
             out += 384;
         }
     }
+}
+
+TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, const float *a, const float *b,
+           float *restrict out, float lo, float hi, float flat, float factor) {
+    ridge_grid(NULL, p, w, a, b, out, lo, hi, flat, factor, -0.f);
+})
+
+TARGET_IMPL(c2me_natives_final_density, void, (const float *terrain, const float *p, const float *w,
+           const float *a, const float *b, float *restrict out, float lo, float hi, float flat, float factor, float zero) {
+    ridge_grid(terrain, p, w, a, b, out, lo, hi, flat, factor, zero);
 })
 #endif
 
