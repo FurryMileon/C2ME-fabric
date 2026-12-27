@@ -8,6 +8,7 @@
     "aquifer.MixinAquiferSamplerImpl",
     "tlcache.MixinBlock",
     "surface.MixinBiomeCondition",
+    "surface.MixinCaveBandNoise",
     "surface.MixinChunkTerrainBuilder",
     "surface.MixinConditionRule",
     "surface.MixinNotCondition",
