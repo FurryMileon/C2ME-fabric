@@ -421,6 +421,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.dungeon.MixinDungeonFeature",
                  "com.ishland.c2me.opts.allocs.mixin.predicates.MixinOffsetPredicate",
                  "com.ishland.c2me.opts.allocs.mixin.MixinUtil",
+                 "com.ishland.c2me.opts.chunkio.mixin.MixinAutosave",
                  "com.ishland.c2me.base.mixin.access.IWorld",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.MixinServerWorld",
                  "com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading_detections.random_instances.MixinWorld",

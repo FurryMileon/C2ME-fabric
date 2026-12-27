@@ -23,6 +23,7 @@ package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.google.common.base.Preconditions;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
+import com.ishland.c2me.base.common.util.PendingNbt;
 import com.ishland.c2me.base.common.util.ReadyNbt;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.scanner.NbtScanner;
@@ -65,6 +66,11 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
                 // The write of the tree reports the failure.
                 return this.backend.setChunkData(pos.toLong(), nbt).thenApply(Function.identity());
             }
+        }
+        if (nbtSupplier instanceof PendingNbt pending) {
+            // Keep the cache reservation in place while the original encoder runs.
+            // A second virtual thread waiting in join() adds no concurrency.
+            return this.backend.setChunkData(pos.toLong(), pending.future());
         }
         return this.backend.setChunkData(pos.toLong(), CompletableFuture.supplyAsync(nbtSupplier, Thread::startVirtualThread)); // nonblocking write
     }
