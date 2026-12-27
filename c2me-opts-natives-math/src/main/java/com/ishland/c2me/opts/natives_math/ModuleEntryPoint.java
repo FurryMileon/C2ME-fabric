@@ -28,13 +28,10 @@ public class ModuleEntryPoint {
     public static final boolean allowAVX512 = new ConfigSystem.ConfigAccessor()
             .key("vanillaWorldGenOptimizations.nativeAcceleration.allowAVX512")
             .comment("""
-                    Enable the use of AVX512 for native acceleration
-                    
-                    Currently, AVX512 implementation is generally slower than AVX2 implementations.
-                    If you ever decide to enable this, make sure you have verified that
-                    AVX512 implementations are faster on your machine.
+                    Allow AVX-512 on supported CPUs. Set to false to use at most AVX2
+                    if wide vectors slow down your processor.
                     """)
-            .getBoolean(false, false);
+            .getBoolean(true, false);
     private static final boolean enabled;
 
     static {

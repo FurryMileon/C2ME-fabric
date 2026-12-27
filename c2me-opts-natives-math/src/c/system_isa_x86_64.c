@@ -96,7 +96,7 @@ static int __os_has_avx512_support() {
 // __get_system_isa should return a value corresponding to one of the
 // Target::ISA enumerant values that gives the most capable ISA that the
 // current system can run.
-int32_t c2me_natives_get_system_isa() {
+int32_t c2me_natives_get_system_isa(_Bool allowAVX512) {
     int info[4];
     __cpuid(info, 1);
     UNUSED_ATTR int max_level = info[0];
@@ -142,7 +142,7 @@ int32_t c2me_natives_get_system_isa() {
 
     // NOTE: the values returned below must be the same as the
     // corresponding enumerant values in Target::ISA.
-    if (osxsave && avx2 && avx512_f && __os_has_avx512_support()) {
+    if (allowAVX512 && osxsave && avx2 && avx512_f && __os_has_avx512_support()) {
         // We need to verify that AVX2 is also available,
         // as well as AVX512, because our targets are supposed
         // to use both.
@@ -155,6 +155,7 @@ int32_t c2me_natives_get_system_isa() {
         int avx512_bw =           (info2[1] & (1 << 30)) != 0;
         int avx512_vl =           (info2[1] & (1 << 31)) != 0;
 #if !defined(MACOS)
+        int avx512_vbmi =         (info2[2] & (1 << 1))  != 0;
         int avx512_vbmi2 =        (info2[2] & (1 << 6))  != 0;
         int avx512_gfni =         (info2[2] & (1 << 8))  != 0;
         int avx512_vaes =         (info2[2] & (1 << 9))  != 0;
@@ -175,7 +176,7 @@ int32_t c2me_natives_get_system_isa() {
         // Skylake server:           SKX = F + DQ + CD + BW + VL
         // Cascade Lake server:      CLX = SKX + VNNI
         // Cooper Lake server:       CPX = CLX + BF16
-        // Ice Lake client & server: ICL = CLX + VBMI2 + GFNI + VAES + VPCLMULQDQ + BITALG + VPOPCNTDQ
+        // Ice Lake client & server: ICL = CLX + VBMI + VBMI2 + GFNI + VAES + VPCLMULQDQ + BITALG + VPOPCNTDQ
         // Tiger Lake:               TGL = ICL + VP2INTERSECT
         // Sapphire Rapids:          SPR = ICL + BF16 + AMX_BF16 + AMX_TILE + AMX_INT8 + AVX_VNNI + FP16
         // Granite Rapids:           GNR = SPR + AMX_FP16 + PREFETCHI
@@ -185,7 +186,7 @@ int32_t c2me_natives_get_system_isa() {
         int clx = skx && avx512_vnni;
         UNUSED_ATTR int cpx = clx && avx512_bf16;
         int icl =
-            clx && avx512_vbmi2 && avx512_gfni && avx512_vaes && avx512_vpclmulqdq && avx512_bitalg && avx512_vpopcntdq;
+            clx && avx512_vbmi && avx512_vbmi2 && avx512_gfni && avx512_vaes && avx512_vpclmulqdq && avx512_bitalg && avx512_vpopcntdq;
         // Server platforms
         UNUSED_ATTR int tgl = icl && avx512_vp2intersect;
         int spr =
@@ -238,7 +239,7 @@ int32_t c2me_natives_get_system_isa() {
     }
 
     if (osxsave && avx && __os_has_avx_support()) {
-        if (avx_vnni) {
+        if (avx2 && avx_vnni) {
             return AVX2VNNI;
         }
         if (avx_f16c && avx_rdrand) {
