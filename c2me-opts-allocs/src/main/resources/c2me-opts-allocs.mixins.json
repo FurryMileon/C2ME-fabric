@@ -11,6 +11,7 @@
     "MixinNbtCompound1",
     "MixinNbtList",
     "MixinUtil",
+    "object_pooling_caching.StructureStartsAccess",
     "object_pooling_caching.MixinChunkGenerator",
     "object_pooling_caching.MixinChunkNoiseSampler",
     "object_pooling_caching.MixinMaterialRuleContext",

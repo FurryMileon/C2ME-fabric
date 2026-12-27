@@ -327,6 +327,8 @@ public final class WorldgenMixins {
                  // disagree about to ChunkSection.setBlockState.
                  "net.fabricmc.fabric.mixin.block.LevelChunkSectionMixin",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.column.MixinColumnReuse",
+                 "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkGenerator",
+                 "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.StructureStartsAccess",
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkNoiseSampler",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryWrite",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.MixinBeardifier",
