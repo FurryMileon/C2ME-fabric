@@ -308,6 +308,8 @@ public final class SurfaceRuleProgram {
         private final int from, end;
         private final MaterialRuleContext context;
         private Class<?> provider;
+        private BlockState alternate;
+        private boolean useAlternate;
         private int allOpen = Integer.MIN_VALUE;
         // Direct holder sets are immutable. In a mixed section, usually one
         // cave and one ordinary biome alternate, in either palette order.
@@ -333,7 +335,8 @@ public final class SurfaceRuleProgram {
         }
 
         @SuppressWarnings("unchecked")
-        int shutBottom(int bottom, int y) {
+        int spanBottom(int bottom, int y) {
+            useAlternate = false;
             // A veto only sends us back to the ordinary rule, so it can be remembered.
             if (allOpen == (y >> 4) || chunk.isOutOfHeightLimit(y)) return y + 1;
             ChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
@@ -353,9 +356,10 @@ public final class SurfaceRuleProgram {
             var palette = (Palette<RegistryEntry<Biome>>) data.palette();
             bottom = Math.max(bottom, y & ~15);
             if (palette.getClass() == SingularPalette.class && data.storage().getClass() == EmptyPaletteStorage.class) {
-                if (!open(palette.get(0))) return bottom;
-                allOpen = y >> 4;
-                return y + 1;
+                var entry = palette.get(0);
+                if (entry.getClass() != RegistryEntry.Reference.class) return y + 1;
+                if (!open(entry)) return bottom;
+                return openBottom(bottom, y);
             }
             if (palette.getClass() != ArrayPalette.class || data.storage().getClass() != PackedIntegerArray.class
                     || palette.getSize() > Integer.SIZE) {
@@ -363,17 +367,20 @@ public final class SurfaceRuleProgram {
             }
             int active = 0;
             for (int i = 0; i < palette.getSize(); i++) {
-                if (open(palette.get(i))) active |= 1 << i;
+                var entry = palette.get(i);
+                if (entry.getClass() != RegistryEntry.Reference.class) return y + 1;
+                if (open(entry)) active |= 1 << i;
             }
             if (active == 0) return bottom;
-            if (Integer.bitCount(active) == palette.getSize()) {
-                allOpen = y >> 4;
-                return y + 1;
-            }
+            if (Integer.bitCount(active) == palette.getSize()) return openBottom(bottom, y);
 
             // A cave elsewhere in this section is irrelevant. Only stop at the
             // first matching biome in this column of the block-resolution grid.
             int column = (context.getBlockZ() & 15) << 4 | (context.getBlockX() & 15);
+            if (alternate != null && (active & (1 << data.storage().get((y & 15) << 8 | column))) != 0) {
+                useAlternate = true;
+                active = ~active;
+            }
             for (int at = y; at >= bottom; at--) {
                 int id = data.storage().get((at & 15) << 8 | column);
                 if ((active & (1 << id)) != 0) return at + 1;
@@ -381,9 +388,18 @@ public final class SurfaceRuleProgram {
             return bottom;
         }
 
+        private int openBottom(int bottom, int y) {
+            if (alternate != null) {
+                useAlternate = true;
+                return bottom;
+            }
+            allOpen = y >> 4;
+            return y + 1;
+        }
+
         private boolean open(RegistryEntry<Biome> entry) {
             if (entry == rejected) return false;
-            if (entry == accepted || entry.getClass() != RegistryEntry.Reference.class) return true;
+            if (entry == accepted) return true;
             for (int pc = from; pc < end; pc = steps[pc].onFalse) {
                 if (((ScalarSurfaceTests.DirectBiome) steps[pc].test).contains(entry)) {
                     accepted = entry;
@@ -480,7 +496,9 @@ public final class SurfaceRuleProgram {
                     BlockState state = constantState(linked.steps[tail].callback);
                     if (state == null) return null;
                     BiomeGates gates = BiomeGates.of(biomes, linked.steps, pc + 1, tail, context);
-                    return gates == null ? null : new Cover(water, depth, gates, state);
+                    if (gates == null) return null;
+                    gates.alternate = commonCover(linked.steps, pc + 1, tail, context);
+                    return new Cover(water, depth, gates, state);
                 }
                 if (water != null || !(step.test instanceof ScalarSurfaceTests.WaterHeight check)
                         || check.context() != context || !check.addStoneDepth() || step.callback != null) return null;
@@ -490,13 +508,35 @@ public final class SurfaceRuleProgram {
             return null;
         }
 
-        int bottom(int y, int depthAbove, int fluidHeight, int lower) {
+        // Distinct biome guards can select the same material. A branch may
+        // have a different ceiling block: keep that last block out of the proof.
+        private static BlockState commonCover(Step[] steps, int from, int end, MaterialRuleContext context) {
+            BlockState common = null;
+            for (int pc = from; pc < end; pc = steps[pc].onFalse) {
+                Step step = steps[pc];
+                BlockState state = constantState(step.callback);
+                if (state == null && step.onFalse == pc + 3 && steps[pc + 2].test == null
+                        && steps[pc + 1].onFalse == pc + 2
+                        && steps[pc + 1].test instanceof ScalarSurfaceTests.StoneDepth ceiling
+                        && ceiling.context() == context && ceiling.ceiling() && ceiling.offset() == 0
+                        && !ceiling.addSurfaceDepth() && ceiling.secondaryDepthRange() == 0) {
+                    state = constantState(steps[pc + 2].callback);
+                }
+                if (state == null || common != null && state != common) return null;
+                common = state;
+            }
+            return common;
+        }
+
+        int bottom(int y, int depthAbove, int fluidHeight, int lower, int groundBottom) {
             // y + depthAbove does not change while descending through this run.
             if (water != null && !water.matches(fluidHeight, y + depthAbove)) return y + 1;
             int limit = depth.limit();
             if (depthAbove > limit) return y + 1;
             int bottom = (int) Math.max(lower, (long) y + depthAbove - limit);
-            return exceptions == null ? bottom : exceptions.shutBottom(bottom, y);
+            if (exceptions == null) return bottom;
+            if (exceptions.alternate != null) bottom = Math.max(bottom, groundBottom + 1);
+            return bottom > y ? bottom : exceptions.spanBottom(bottom, y);
         }
     }
 
@@ -518,7 +558,7 @@ public final class SurfaceRuleProgram {
             int preliminary = above.context().estimateSurfaceHeight();
             if (y >= preliminary) {
                 if (cover != null && depthAbove > 1) {
-                    int start = cover.bottom(y, depthAbove, fluidHeight, Math.max(groundBottom, Math.max(bottom, preliminary)));
+                    int start = cover.bottom(y, depthAbove, fluidHeight, Math.max(bottom, preliminary), groundBottom);
                     if (start <= y) {
                         int low = first.missBottom(second, start, y);
                         cover.selected = true;
@@ -532,14 +572,16 @@ public final class SurfaceRuleProgram {
             bottom = Math.max(bottom, gradient.uniformBottom(y));
             if (bottom > y) return bottom;
             bottom = first.missBottom(second, bottom, y);
-            if (biomeGates != null && bottom <= y) bottom = biomeGates.shutBottom(Math.max(bottom, groundBottom), y);
+            if (biomeGates != null && bottom <= y) bottom = biomeGates.spanBottom(Math.max(bottom, groundBottom), y);
             if (cover != null) cover.selected = false;
             return bottom;
         }
 
         @Override public BlockState uniformState(int y) {
             if (foundation.at(y)) return foundationState;
-            if (cover != null && cover.selected) return cover.state;
+            if (cover != null && cover.selected) {
+                return cover.exceptions != null && cover.exceptions.useAlternate ? cover.exceptions.alternate : cover.state;
+            }
             return gradient.at(y) ? gradientState : fallbackState;
         }
 
