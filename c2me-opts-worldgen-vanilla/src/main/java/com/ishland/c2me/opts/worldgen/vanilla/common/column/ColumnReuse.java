@@ -45,6 +45,9 @@ public final class ColumnReuse {
     public static final boolean DIRECT = SUPPORTED && ColumnAir.SUPPORTED
             && WorldgenMixins.unmodified(SamplingRegion.class, SampleBuffer.class, PooledSampleBuffer.class);
 
+    public static final boolean GROUP_LEVELS = DIRECT && ColumnAir.DIRECT_PAGES
+            && WorldgenMixins.unmodified(BlockState.class, "is", "isAir");
+
     /** Fill the column after the game has prepared its height, slopes and fluid mask. */
     public interface Aquifer {
         void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,

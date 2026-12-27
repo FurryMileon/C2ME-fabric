@@ -27,10 +27,15 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import net.minecraft.block.Blocks;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.gen.densityfunction.DensityFunctionVisitor;
+import net.minecraft.world.gen.densityfunction.NoiseDensityFunction;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
 import net.minecraft.world.gen.sampler.Sampler;
 import org.spongepowered.asm.mixin.Final;
@@ -46,6 +51,7 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
     @Shadow @Final private static int[][] CHUNK_POS_OFFSETS;
     @Unique private static final boolean c2me$hasNeighbors = c2me$containsNeighborhood();
     @Unique private int c2me$airFromY = Integer.MAX_VALUE;
+    @Unique private boolean c2me$groupLevels;
     @Unique private SurfacePages.Window c2me$surfaceWindow;
 
     @WrapMethod(method = "getMaxSurfaceLevel", require = 0, expect = 0)
@@ -95,8 +101,25 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
             }
         }
         c2me$airFromY = ColumnAir.limit(surface, samplers, config, random, volume, picker);
+        // A grouped query can populate the level cache ahead of the individual
+        // probes. SurfacePages certifies the surface and exclusion. For the
+        // other three centre samplers require uncached point noise.
+        c2me$groupLevels = c2me$airFromY != Integer.MAX_VALUE && c2me$positionOnly()
+                && picker.getFluidLevel(0, 0, 0).state() == Blocks.WATER.getDefaultState()
+                && c2me$plainNoise(config.fluidLevelFloodednessNoise())
+                && c2me$plainNoise(config.fluidLevelSpreadNoise())
+                && c2me$plainNoise(config.lavaNoise());
         return peak;
     }
+
+    @Unique private static boolean c2me$plainNoise(DensityFunction function) {
+        return DensityFunctionVisitor.INLINING.visit(function) instanceof NoiseDensityFunction noise
+                && noise.shiftX().equals(DensityFunctionTypes.zero())
+                && noise.shiftY().equals(DensityFunctionTypes.zero())
+                && noise.shiftZ().equals(DensityFunctionTypes.zero());
+    }
+
+    @Override public boolean c2me$canGroupLevels() { return c2me$groupLevels; }
 
     @Override public int c2me$columnAirFromY() { return c2me$airFromY; }
 

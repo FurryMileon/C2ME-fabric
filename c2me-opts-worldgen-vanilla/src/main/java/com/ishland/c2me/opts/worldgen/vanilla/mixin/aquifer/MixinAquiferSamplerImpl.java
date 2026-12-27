@@ -221,19 +221,25 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
         return this.c2me$sampleWithLevel(blockX, blockY, blockZ, density, fluidLevel);
     }
 
+    // One entry per possible lower corner of a 2x3x2 candidate box.
+    // Zero: unknown. MIN_VALUE: all twelve levels agree. Otherwise an air bound.
+    @Unique private int[] c2me$boxLimits;
+
     @Override
     public void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,
                                 BlockState[] states, BitSet fluidUpdates) {
-        // Positive density is ground, including where the preceding column had air or liquid.
-        // Keep every other probe (including NaNs) in the original bottom-up order. The last
-        // probe's flag is observable even when it is ground and the column needs no update.
+        if (this.c2me$boxLimits == null && ColumnReuse.GROUP_LEVELS
+                && (Object) this instanceof ColumnAir air && air.c2me$canGroupLevels()) {
+            this.c2me$boxLimits = new int[this.waterLevels.length];
+        }
+        // The last probe's flag is observable even when the column needs no update.
         for (int i = 0; i <= top; i++) {
             float density = densities[offset + i];
             if (density > 0.0f) {
                 states[i] = VerticalBlockSample.GROUND;
                 this.needsFluidTick = false;
             } else {
-                BlockState state = this.c2me$sampleOpening(x, bottom + i, z, density);
+                BlockState state = this.c2me$sampleColumnOpening(x, bottom + i, z, density, i == top);
                 states[i] = state;
                 if (state != VerticalBlockSample.AIR && state != VerticalBlockSample.GROUND && this.needsFluidTick) {
                     fluidUpdates.set(i);
@@ -243,9 +249,47 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
     }
 
     @Unique
-    private BlockState c2me$sampleOpening(int blockX, int blockY, int blockZ, double density) {
-        AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(blockX, blockY, blockZ);
-        return this.c2me$sampleWithLevel(blockX, blockY, blockZ, density, fluidLevel);
+    private BlockState c2me$sampleColumnOpening(int x, int y, int z, float density, boolean last) {
+        // The bottom boundary has a special water-over-lava tick. The top
+        // cutoff uses the global picker instead of any of the twelve levels.
+        if (this.c2me$boxLimits != null && y > -54 && y <= this.maxY) {
+            int base = this.index((x - 5) >> 4, Math.floorDiv(y + 1, 12) - 1, (z - 5) >> 4);
+            int limit = this.c2me$boxLimits[base];
+            if (limit == 0) limit = this.c2me$boxLimits[base] = this.c2me$boxLimit(base);
+            if (limit == Integer.MIN_VALUE) {
+                // Same status: every pair has zero pressure and no level change.
+                this.needsFluidTick = false;
+                return this.waterLevels[base].getBlockState(y);
+            }
+            // A dry result doesn't set a bit in the column's fluid mask. The
+            // final flag, unlike the intervening ones, must still be computed.
+            if (!last && y >= limit) return VerticalBlockSample.AIR;
+        }
+        return this.c2me$sampleWithLevel(x, y, z, density, this.fluidLevelSampler.getFluidLevel(x, y, z));
+    }
+
+    @Unique
+    private int c2me$boxLimit(int base) {
+        AquiferSampler.FluidLevel first = this.getWaterLevel(base);
+        int low = first.y, high = first.y;
+        boolean sameState = true;
+        int width = this.cellCountX, stride = width * this.cellCountZ;
+        for (int dy = 0; dy < 3; dy++) {
+            for (int dz = 0; dz < 2; dz++) {
+                int row = base + dy * stride + dz * width;
+                for (int index = row; index <= row + 1; index++) {
+                    AquiferSampler.FluidLevel level = this.getWaterLevel(index);
+                    low = Math.min(low, level.y);
+                    high = Math.max(high, level.y);
+                    sameState &= first.state == level.state;
+                }
+            }
+        }
+        if (sameState && low == high) return Integer.MIN_VALUE;
+        // As in ColumnAir.limit, y >= high + 5 implies q <= -2.2 for
+        // unequal levels. Preserve the scalar path for overflowing sums.
+        if (low < -0x1000000 || high > 0x1000000) return Integer.MAX_VALUE;
+        return high == -5 ? 1 : high + 5;
     }
 
     @Unique

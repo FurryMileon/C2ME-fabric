@@ -49,6 +49,7 @@ import java.lang.reflect.Modifier;
 /** A lower bound on Y where non-positive density is enough to prove air in the height search. */
 public interface ColumnAir {
     int c2me$columnAirFromY();
+    boolean c2me$canGroupLevels();
 
     interface Positional {
         /** Every aquifer sampler is a vanilla function of the position, without blending. */
