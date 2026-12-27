@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.region;
 
+import com.ishland.c2me.base.common.NibblePacker;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.mixin.palette.PaletteProviderAccess;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
@@ -107,6 +108,25 @@ public final class PalettePacking {
         int words = (count + perWord - 1) / perWord;
         int size = palette.getSize();
         if (source.length != words || size <= 0 || size > Math.min(1 << bits, MAX_IDS)) return null;
+        if (bits == 4 && count == 4096) {
+            NibblePacker packer = NibblePacker.provider;
+            if (packer != null) {
+                byte[] order = new byte[16];
+                long[] stored = new long[words];
+                int used = packer.pack(source, stored, order);
+                for (int i = 0; i < used; i++) {
+                    int id = order[i];
+                    if (id >= size) return null;
+                    if (indexOfSame(entries, palette.get(id)) != i) {
+                        // The kernel maps distinct ids, but vanilla merges duplicate
+                        // palette entries by identity. Let the word path merge them.
+                        entries.clear();
+                        break;
+                    }
+                }
+                if (entries.size() == used) return stored;
+            }
+        }
         // The lowest and the highest bit of every lane, and the bits of all lanes of a full and the last word.
         long low = Long.divideUnsigned(-1L >>> (64 - perWord * bits), (1L << bits) - 1);
         long high = low << (bits - 1);

@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.natives_math.common;
 
+import com.ishland.c2me.base.common.NibblePacker;
 import com.ishland.c2me.opts.natives_math.ModuleEntryPoint;
 import io.netty.util.internal.SystemPropertyUtil;
 import org.slf4j.Logger;
@@ -65,6 +66,10 @@ public class NativeLoader {
                 while (!target.isNativelySupported()) target = (ISATarget) ISATarget.getInstance().getEnumConstants()[target.ordinal() - 1];
                 currentMachineTarget = target;
                 LOGGER.info("Detected maximum supported ISA target: {}", currentMachineTarget);
+                lookup.find("c2me_natives_pack_nibbles" + currentMachineTarget.getSuffix()).ifPresent(address ->
+                        NibblePacker.provider = new NibblePacker(linker.downcallHandle(address,
+                                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                                        ValueLayout.ADDRESS), Linker.Option.critical(true))));
                 try {
                     var compressors = new NativeRegionDeflater.Pool(lookup, linker);
                     com.ishland.c2me.base.common.RegionDeflater.provider = compressors::acquire;
