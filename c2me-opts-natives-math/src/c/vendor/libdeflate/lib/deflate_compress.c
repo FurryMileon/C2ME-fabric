@@ -90,7 +90,7 @@
  * being ended normally before then.  Increasing/decreasing this value will
  * increase/decrease per-compressor memory usage linearly.
  */
-#define SEQ_STORE_LENGTH	50000
+#define SEQ_STORE_LENGTH	16384
 
 /*
  * For deflate_compress_fastest(): This is the soft maximum block length.
@@ -2731,7 +2731,7 @@ deflate_compress_fastest(struct libdeflate_compressor * restrict c,
  * output.
  */
 #define GREEDY_MULTI_HOP	false
-#define LAZY_MULTI_HOP		true
+#define LAZY_MULTI_HOP		false
 
 /*
  * This is the "greedy" DEFLATE compressor. It always chooses the longest match.
@@ -4182,8 +4182,8 @@ c2me_init_level5(struct libdeflate_compressor *c)
 	c->compression_level = 5;
 	c->max_passthrough_size = 55 - (5 * 4);
 	c->impl = deflate_compress_lazy;
-	c->max_search_depth = 16;
-	c->nice_match_length = 30;
+	c->max_search_depth = 10;
+	c->nice_match_length = 24;
 	deflate_init_static_codes(c);
 }
 

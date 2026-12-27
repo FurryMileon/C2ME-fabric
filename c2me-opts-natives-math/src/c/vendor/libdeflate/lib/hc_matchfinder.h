@@ -114,8 +114,9 @@
 
 #include "matchfinder_common.h"
 
-#define HC_MATCHFINDER_HASH3_ORDER	15
-#define HC_MATCHFINDER_HASH4_ORDER	16
+/* C2ME: a fresh pair of tables for each chunk, not one per region. */
+#define HC_MATCHFINDER_HASH3_ORDER	11
+#define HC_MATCHFINDER_HASH4_ORDER	13
 
 #define HC_MATCHFINDER_TOTAL_HASH_SIZE			\
 	(((1UL << HC_MATCHFINDER_HASH3_ORDER) +		\
@@ -502,52 +503,6 @@ out:
 }
 
 /*
- * C2ME: inside a run of one byte value, what hc_matchfinder_skip_bytes() stores
- * is known in advance.  If the eight bytes at 'in_next - 4' are equal, the last
- * five positions up to 'in_next' have the same hash codes, so the link of
- * 'cur_pos' is the four positions before it.  Insert all following positions
- * for which this still holds, up to 'max', and return how many there were.
- * The caller provides 'cur_pos >= 4' and 5 readable bytes at 'in_next + max'.
- */
-static forceinline u32
-hc_matchfinder_skip_run(struct hc_matchfinder * const mf, const u8 * const in_next,
-			const u32 cur_pos, const u32 max,
-			const u32 hash3, const u32 hash4)
-{
-	const u64 pattern = 0x0101010101010101ULL * in_next[-4];
-	/* Position 'i' qualifies if the run goes on through 'in_next + i + 3'. */
-	const u8 * const limit = in_next + max + 3;
-	const u8 *end = in_next + 4;
-	hc_link_t link;
-	u32 n, i;
-
-	if (load_u64_unaligned(in_next - 4) != pattern)
-		return 0;
-	while ((in_next + max + 5) - end >= 8) {
-		const u64 diff = load_u64_unaligned(end) ^ pattern;
-
-		if (diff != 0) {
-			end += bsf64(diff) >> 3;
-			break;
-		}
-		end += 8;
-	}
-	while (end < limit && *end == in_next[-4])
-		end++;
-	n = MIN(end - (in_next + 3), max);
-	link = (hc_link_t)(u16)(cur_pos - 1) |
-	       (hc_link_t)(u16)(cur_pos - 2) << 16 |
-	       (hc_link_t)(u16)(cur_pos - 3) << 32 |
-	       (hc_link_t)(u16)(cur_pos - 4) << 48;
-	/* No field exceeds the window size, so nothing carries into the next one. */
-	for (i = 0; i < n; i++, link += 0x0001000100010001ULL)
-		mf->next_tab.multi_hop[cur_pos + i] = link;
-	mf->hash3_tab[hash3] = cur_pos + n - 1;
-	mf->hash4_tab[hash4] = cur_pos + n - 1;
-	return n;
-}
-
-/*
  * Advance the matchfinder, but don't search for matches.
  *
  * @mf
@@ -589,49 +544,41 @@ hc_matchfinder_skip_bytes(struct hc_matchfinder * const mf,
 	cur_pos = in_next - *in_base_p;
 	hash3 = next_hashes[0];
 	hash4 = next_hashes[1];
-	do {
-		u32 step = remaining;
 
-		/* C2ME: try to skip a run at the start and then every 16 bytes. */
-		if (multi_hop && remaining >= 16) {
-			step = 16;
-			if (cur_pos >= 4 && cur_pos < MATCHFINDER_WINDOW_SIZE) {
-				u32 n = hc_matchfinder_skip_run(mf, in_next, cur_pos,
-						MIN(remaining, MATCHFINDER_WINDOW_SIZE - cur_pos),
-						hash3, hash4);
-				if (n != 0) {
-					in_next += n;
-					cur_pos += n;
-					remaining -= n;
-					next_hashseq = get_unaligned_le32(in_next);
-					hash3 = lz_hash(next_hashseq & 0xFFFFFF,
-							HC_MATCHFINDER_HASH3_ORDER);
-					hash4 = lz_hash(next_hashseq,
-							HC_MATCHFINDER_HASH4_ORDER);
-					step = MIN(remaining, 16);
-					if (step == 0)
-						break;
-				}
-			}
+	/*
+	 * C2ME: long matches in section data are often solid spans or light
+	 * arrays. Index only their last eight positions. Skipped positions
+	 * never enter a chain; slide the window even when the gap crosses it.
+	 */
+	if (count > 32) {
+		remaining = 8;
+		in_next += count - remaining;
+		cur_pos += count - remaining;
+		if (cur_pos >= MATCHFINDER_WINDOW_SIZE) {
+			hc_matchfinder_slide_window(mf, multi_hop);
+			*in_base_p += MATCHFINDER_WINDOW_SIZE;
+			cur_pos -= MATCHFINDER_WINDOW_SIZE;
 		}
-		remaining -= step;
-		do {
-			if (unlikely(cur_pos == MATCHFINDER_WINDOW_SIZE)) {
-				hc_matchfinder_slide_window(mf, multi_hop);
-				*in_base_p += MATCHFINDER_WINDOW_SIZE;
-				cur_pos = 0;
-			}
-			mf->hash3_tab[hash3] = cur_pos;
-			hc_matchfinder_prepend(mf, cur_pos, mf->hash4_tab[hash4],
-					       multi_hop);
-			mf->hash4_tab[hash4] = cur_pos;
+		next_hashseq = get_unaligned_le32(in_next);
+		hash3 = lz_hash(next_hashseq & 0xFFFFFF, HC_MATCHFINDER_HASH3_ORDER);
+		hash4 = lz_hash(next_hashseq, HC_MATCHFINDER_HASH4_ORDER);
+	}
+	do {
+		if (unlikely(cur_pos == MATCHFINDER_WINDOW_SIZE)) {
+			hc_matchfinder_slide_window(mf, multi_hop);
+			*in_base_p += MATCHFINDER_WINDOW_SIZE;
+			cur_pos = 0;
+		}
+		mf->hash3_tab[hash3] = cur_pos;
+		hc_matchfinder_prepend(mf, cur_pos, mf->hash4_tab[hash4],
+				       multi_hop);
+		mf->hash4_tab[hash4] = cur_pos;
 
-			next_hashseq = get_unaligned_le32(++in_next);
-			hash3 = lz_hash(next_hashseq & 0xFFFFFF, HC_MATCHFINDER_HASH3_ORDER);
-			hash4 = lz_hash(next_hashseq, HC_MATCHFINDER_HASH4_ORDER);
-			cur_pos++;
-		} while (--step);
-	} while (remaining);
+		next_hashseq = get_unaligned_le32(++in_next);
+		hash3 = lz_hash(next_hashseq & 0xFFFFFF, HC_MATCHFINDER_HASH3_ORDER);
+		hash4 = lz_hash(next_hashseq, HC_MATCHFINDER_HASH4_ORDER);
+		cur_pos++;
+	} while (--remaining);
 
 	prefetchw(&mf->hash3_tab[hash3]);
 	prefetchw(&mf->hash4_tab[hash4]);
