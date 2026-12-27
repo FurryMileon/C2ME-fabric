@@ -58,7 +58,11 @@ public final class WarmSurface {
             & WorldgenMixins.unmodified(ProtoChunk.class, "getBiome", "sampleHeightmap", "hasHeightmap", "getOrPopulateHeightmap")
             & WorldgenMixins.unmodified(ChunkSection.class, "getBiome", "getBiomeContainer")
             & WorldgenMixins.unmodified(Heightmap.class, "get", "toIndex")
-            & WorldgenMixins.unmodified(Biome.class, "canSetIce", "canSetSnow", "doesNotSnow", "getTemperature",
+            // The fluid read Lithium shares with the block read is below the cold check.
+            // This shortcut proves that check fails before skipping the method.
+            & WorldgenMixins.unmodifiedExcept("net.caffeinemc.mods.lithium.mixin.world.chunk_ticking.spread_ice.BiomeMixin"::equals,
+                    Biome.class, "canSetIce")
+            & WorldgenMixins.unmodified(Biome.class, "canSetSnow", "doesNotSnow", "getTemperature",
                     "computeTemperature", "getPrecipitation", "hasPrecipitation", "isCold", "<clinit>")
             & WorldgenMixins.unmodified(Biome.TemperatureModifier.class, Biome.TemperatureModifier.NONE.getClass(),
                     Biome.TemperatureModifier.FROZEN.getClass(), NoiseSampler.class, SimplexNoiseSampler.class,
