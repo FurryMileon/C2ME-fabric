@@ -325,6 +325,30 @@ public final class WorldgenMixins {
                     Set.of("acquire", "release", "lock", "unlock");
             // The four-argument setter delegates to the unlocked setter, as generation does.
             case "net.caffeinemc.mods.lithium.mixin.chunk.no_locking.LevelChunkSectionMixin" -> Set.of("setBlockState");
+            // Generation works with valid indices and values. Neither storage layout changes.
+            case "net.caffeinemc.mods.lithium.mixin.chunk.no_validation.SimpleBitStorageMixin",
+                 "net.caffeinemc.mods.lithium.mixin.chunk.no_validation.ZeroBitStorageMixin" ->
+                    Set.of("get", "set", "getAndSet", "swap");
+            // Only the palette factory changes. Raw reads/writes check the installed
+            // palette and storage, not a presumed palette type for a given bit width.
+            case "net.caffeinemc.mods.lithium.mixin.chunk.palette.StrategyMixin$Strategy1Mixin",
+                 "net.caffeinemc.mods.lithium.mixin.chunk.palette.StrategyMixin$Strategy2Mixin" ->
+                    Set.of("getConfigurationForBitCount");
+            // Same integer coordinates, axis permutations and dimension bounds.
+            case "net.caffeinemc.mods.lithium.mixin.math.fast_blockpos.BlockPosMixin" ->
+                    Set.of("above", "below", "north", "east", "south", "west", "up", "down");
+            case "net.caffeinemc.mods.lithium.mixin.math.fast_util.AxisCycleDirectionMixin$ForwardMixin",
+                 "net.caffeinemc.mods.lithium.mixin.math.fast_util.AxisCycleDirectionMixin$BackwardMixin" -> Set.of("cycle");
+            case "net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin" ->
+                    Set.of("getHeight", "getMinY", "getMaxY", "isOutsideBuildHeight");
+            // Lithium checks its compact table against every vanilla entry at startup.
+            case "net.caffeinemc.mods.lithium.mixin.math.sine_lut.MthMixin" -> Set.of("sin", "cos");
+            // Constant fluid property cached at construction; temperature computed without the position cache.
+            case "net.caffeinemc.mods.lithium.mixin.block.flatten_states.FluidStateMixin" -> Set.of("isEmpty");
+            case "net.caffeinemc.mods.lithium.mixin.world.temperature_cache.BiomeMixin" -> Set.of("getTemperature");
+            // FerriteCore's property transitions use a shared table and its size accessors read the same fields.
+            case "malte0811.ferritecore.mixin.fastmap.FastMapStateHolderMixin" -> Set.of("setValueInternal");
+            case "malte0811.ferritecore.mixin.accessors.DiscreteVSAccess" -> Set.of("getXSize", "getYSize", "getZSize");
             // Both turn the mod's own changes of leaves off while vanilla's code runs.
             case "snownee.passablefoliage.mixin.MultifaceBlockMixin" -> Set.of("canAttachTo");
             case "snownee.passablefoliage.mixin.BlockStateMixin" -> Set.of("getBlockSupportShape");
