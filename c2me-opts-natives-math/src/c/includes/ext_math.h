@@ -759,11 +759,19 @@ __attribute__((aligned(64))) noise_perlin_gradient_codes[16] = {
     /* ( 0, -1, -1) */ ( 0 + 1) | ((-1 + 1) << 2) | ((-1 + 1) << 4),
 };
 
+// Each pair holds only two six-bit codes. Save 512 bytes in the Win64
+// VBMI frame; elsewhere the 32-bit entries permit direct vector gathers.
+#if defined(_WIN32) && defined(__AVX512VBMI__)
+typedef uint16_t perlin_pair_t;
+#else
+typedef uint32_t perlin_pair_t;
+#endif
+
 // Build pairs[n] = {additive code of perm[n], additive code of perm[(n+1) & 255]}
 // by decoding the permutation bytes of the fused table; done once per fill and
 // only when the run-cached cell path is used
 static inline void noise_perlin_build_pairs(const uint32_t *restrict table,
-                                            uint32_t *restrict pairs) {
+                                            perlin_pair_t *restrict pairs) {
     pairs = __builtin_assume_aligned(pairs, 64);
     __builtin_assume_separate_storage(table, pairs);
 #pragma clang loop vectorize(enable)
@@ -815,7 +823,7 @@ static inline void noise_perlin_prepare(const uint32_t *restrict packed,
 }
 
 static inline void noise_perlin_cell_prepare(
-    const uint32_t *restrict pairs, uint32_t q00, uint32_t q10, uint32_t q01,
+    const perlin_pair_t *restrict pairs, uint32_t q00, uint32_t q10, uint32_t q01,
     uint32_t q11, uint32_t pz, float fx0, float fx1, float fz0, float fz1,
     float *restrict ca, float *restrict cb, float *restrict cc) {
     const uint32_t p00 = pairs[(q00 + pz) & 255u];
@@ -1009,6 +1017,24 @@ static inline __attribute__((always_inline)) __m512i c2me_perlin_lookup(const c2
     return _mm512_mask_blend_epi8(_mm512_movepi8_mask(i), low, high);
 }
 
+/* After the X/Y permutations, only four hash bits per corner still matter.
+ * Pack both Z neighbours into one byte so all eight corners of sixteen cells
+ * take a single lookup. Indices 1..64 pull the next quarter's first byte,
+ * including the wrap from entry 255 back to zero. */
+static inline __attribute__((always_inline)) c2me_perlin_perm c2me_perlin_z_pairs(const c2me_perlin_perm *perm) {
+    c2me_perlin_perm pairs;
+    const __m512i next = _mm512_setr_epi32(
+        0x04030201, 0x08070605, 0x0c0b0a09, 0x100f0e0d, 0x14131211, 0x18171615, 0x1c1b1a19, 0x201f1e1d,
+        0x24232221, 0x28272625, 0x2c2b2a29, 0x302f2e2d, 0x34333231, 0x38373635, 0x3c3b3a39, 0x403f3e3d);
+    for (unsigned n = 0; n < 4; ++n) {
+        const __m512i a = perm->quarter[n];
+        const __m512i b = _mm512_permutex2var_epi8(a, next, perm->quarter[(n + 1) & 3]);
+        pairs.quarter[n] = _mm512_and_si512(a, _mm512_set1_epi8(15)) |
+                           _mm512_and_si512(_mm512_slli_epi16(b, 4), _mm512_set1_epi8(-16));
+    }
+    return pairs;
+}
+
 /* Byte n of lane j in edges[] is the Z hash index of edge n at Y sample j:
  * perm[px] + py, perm[px + 1] + py, and the same two at py + 1. */
 static inline __attribute__((always_inline)) void c2me_perlin_column_edges(
@@ -1023,18 +1049,23 @@ static inline __attribute__((always_inline)) void c2me_perlin_column_edges(
     }
 }
 
+// Keep vector spills out of the paired-area frame in the freestanding DLL.
+#ifdef _WIN32
+static __attribute__((noinline)) void c2me_perlin_column(
+#else
 static inline __attribute__((always_inline)) void c2me_perlin_column(
-    const c2me_perlin_perm *perm, const __m512i *edges, uint32_t count, uint32_t pz,
+#endif
+    const c2me_perlin_perm *pairs, const __m512i *edges, uint32_t count, uint32_t pz,
     float fx0, float fx1, float dx, const float *yf0, const float *yd, float fz0,
     float fz1, float dz, bool legacy, float *out, float outputScale) {
     const __m512 x0z0 = c2me_perlin_xz(fx0, fz0), x1z0 = c2me_perlin_xz(fx1, fz0);
     const __m512 x0z1 = c2me_perlin_xz(fx0, fz1), x1z1 = c2me_perlin_xz(fx1, fz1);
     const __m512 tx = _mm512_set1_ps(dx), tz = _mm512_set1_ps(dz), scale = _mm512_set1_ps(outputScale);
-    const __m512i z0 = _mm512_set1_epi8((char)pz), z1 = _mm512_set1_epi8((char)(pz + 1u));
+    const __m512i z0 = _mm512_set1_epi8((char)pz);
     for (uint32_t j = 0; j < count; j += 16) {
         const __mmask16 live = count - j >= 16 ? 0xffff : (__mmask16)((1u << (count - j)) - 1u);
-        const __m512i near = c2me_perlin_lookup(perm, _mm512_add_epi8(edges[j / 16], z0));
-        const __m512i far = c2me_perlin_lookup(perm, _mm512_add_epi8(edges[j / 16], z1));
+        const __m512i near = c2me_perlin_lookup(pairs, _mm512_add_epi8(edges[j / 16], z0));
+        const __m512i far = _mm512_srli_epi32(near, 4);
         const __m512 value = c2me_perlin_block(x0z0, x1z0, x0z1, x1z1, tx, tz,
                 _mm512_maskz_loadu_ps(live, yf0 + j), _mm512_maskz_loadu_ps(live, yd + j),
                 near, _mm512_srli_epi32(near, 8), _mm512_srli_epi32(near, 16), _mm512_srli_epi32(near, 24),
@@ -1046,13 +1077,15 @@ static inline __attribute__((always_inline)) void c2me_perlin_column(
 
 /* One corner of noise_perlin_dot for sixteen independent samples; hashes in the low nibbles. */
 static inline __attribute__((always_inline)) __m512 c2me_perlin_corner(__m512i hashes, __m512 x, __m512 y, __m512 z) {
-    const __m512i codes = _mm512_setr_epi32(3, 11, 19, 27, 1, 9, 17, 25, 0, 8, 16, 24, 4, 8, 20, 24);
-    const __m512i code = _mm512_permutexvar_epi32(hashes, codes);
-    const __m512 u = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(1)), y, x);
-    const __m512 xz = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(4)), z, x);
-    const __m512 v = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(2)), xz, y);
-    const __m512i su = _mm512_slli_epi32(_mm512_and_si512(code, _mm512_set1_epi32(8)), 28);
-    const __m512i sv = _mm512_slli_epi32(_mm512_and_si512(code, _mm512_set1_epi32(16)), 27);
+    // Every gradient has two terms. Pick Y or X with bit 0, Z or X with
+    // bit 1, and place their two signs (bits 2 and 3) next to the sign bit.
+    const __m512i codes = _mm512_setr_epi32(1, 9, 5, 13, 2, 6, 10, 14, 3, 7, 11, 15, 1, 7, 9, 15);
+    const __m512i code = _mm512_permutexvar_epi32(hashes, _mm512_slli_epi32(codes, 28));
+    const __m512 u = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(1 << 28)), x, y);
+    const __m512 v = _mm512_mask_blend_ps(_mm512_test_epi32_mask(code, _mm512_set1_epi32(1 << 29)), x, z);
+    const __m512i sign = _mm512_set1_epi32(INT32_MIN);
+    const __m512i su = _mm512_and_si512(_mm512_slli_epi32(code, 1), sign);
+    const __m512i sv = _mm512_and_si512(code, sign);
     return _mm512_add_ps(_mm512_castsi512_ps(_mm512_xor_si512(_mm512_castps_si512(u), su)),
                          _mm512_castsi512_ps(_mm512_xor_si512(_mm512_castps_si512(v), sv)));
 }
@@ -1286,7 +1319,7 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
     __builtin_assume_dereferenceable(table, 256 * sizeof(uint32_t));
     // table = __builtin_assume_aligned(table, 64);
     __builtin_assume_dereferenceable(output, sizeof(float));
-    __attribute__((aligned(64))) uint32_t pairs[256];
+    __attribute__((aligned(64))) perlin_pair_t pairs[256];
     __builtin_assume_separate_storage(table, pairs);
     __builtin_assume_separate_storage(pairs, output);
     __attribute__((aligned(64))) uint32_t py[__MATH_PERLIN_MAX_Y],
@@ -1324,6 +1357,7 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
                 ++end;
             run_begin[runs] = (uint16_t) begin;
             run_end[runs++] = (uint16_t) end;
+            if (runs * 8u > count) break; // No suffix can meet the cache threshold now.
             longest = max(longest, end - begin);
             begin = end;
         }
@@ -1333,9 +1367,10 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
         }
 #if defined(__AVX512VBMI__)
         const bool wide = !cached && count >= 16u;
-        c2me_perlin_perm perm;
+        c2me_perlin_perm perm, zPairs;
         if (wide) {
             perm = c2me_perlin_load_perm(table);
+            zPairs = c2me_perlin_z_pairs(&perm);
         }
 #endif
         for (uint32_t zBase = 0; zBase < region.sizeZ;) {
@@ -1399,7 +1434,7 @@ noise_perlin_area_paired_core(const uint32_t *restrict table,
                             ((size_t) ix * region.sizeZ + (zBase + iz)) * region.sizeY + yBase;
 #if defined(__AVX512VBMI__)
                     if (columns) {
-                        c2me_perlin_column(&perm, edges, count, pz, fx0, fx1, dx, yf0, yd,
+                        c2me_perlin_column(&zPairs, edges, count, pz, fx0, fx1, dx, yf0, yd,
                                            fz0, fz1, dz, legacy, out, outputScale);
                         continue;
                     }
@@ -1468,6 +1503,15 @@ noise_perlin_area_unshifted(const uint32_t *restrict table,
                             double yScale, bool legacy, float *restrict output,
                             sampling_region_t region, double scaleXz,
                             double scaleY, float outputScale) {
+#if defined(__AVX512VBMI__) && !defined(_WIN32)
+    // Overworld lattice, including neighbouring-face crops. A constant height
+    // lets the compiler peel the one-lane tail from the three full vectors.
+    if (region.sizeY == 49u && region.sizeZ <= 5u && region.sizeX <= 5u) {
+        noise_perlin_area_paired_core(table, originX, originY, originZ, yScale, legacy,
+                                      output, region, scaleXz, scaleY, outputScale);
+        return;
+    }
+#endif
     if (region.sizeY < 16u)
         noise_perlin_area_unshifted_direct(table, originX, originY, originZ,
                                            yScale, legacy, output, region, scaleXz,
