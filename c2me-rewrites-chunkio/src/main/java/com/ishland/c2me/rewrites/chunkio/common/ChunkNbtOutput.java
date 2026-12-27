@@ -115,10 +115,11 @@ final class ChunkNbtOutput extends OutputStream implements DataOutput {
             long[] values = ((NbtLongArray) element).getLongArray();
             writeInt(values.length);
             ensure(values.length * Long.BYTES);
-            for (long value : values) {
-                LONG.set(bytes, pos, value);
-                pos += Long.BYTES;
+            int start = pos;
+            for (int i = 0; i < values.length; i++) {
+                LONG.set(bytes, start + i * Long.BYTES, values[i]);
             }
+            pos += values.length * Long.BYTES;
         } else {
             try {
                 element.write(this);
@@ -130,11 +131,19 @@ final class ChunkNbtOutput extends OutputStream implements DataOutput {
 
     private void entry(String key, NbtElement value) {
         byte type = value.getType();
-        put(type);
-        if (type != 0) {
-            writeText(key);
-            element(value);
+        if (type == 0) {
+            put(0);
+            return;
         }
+        // Tick records use six one-letter keys. Type, modified UTF length
+        // and a nonzero ASCII character fit in one big-endian store.
+        if (key.length() == 1 && key.charAt(0) > 0 && key.charAt(0) <= 127) {
+            writeInt(type << 24 | 1 << 8 | key.charAt(0));
+        } else {
+            put(type);
+            writeText(key);
+        }
+        element(value);
     }
 
     // NbtList.write: a list of mixed types is stored as compounds, wrapping every other element.
