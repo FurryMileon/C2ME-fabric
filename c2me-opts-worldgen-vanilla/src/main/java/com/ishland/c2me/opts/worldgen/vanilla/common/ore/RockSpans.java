@@ -26,6 +26,7 @@ import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
 import com.ishland.c2me.opts.worldgen.general.common.region.FeatureReads;
 import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
+import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.SectionWrites;
 import com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.OreTagAccess;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
@@ -56,7 +57,7 @@ final class RockSpans {
             & WorldgenMixins.unmodified(BlockState.class, "hasRandomTicks", "getOpacity", "getLuminance", "hasSidedTransparency")
             & WorldgenMixins.unmodified(ChunkLightProvider.class, "needsLightUpdate")
             & WorldgenMixins.unmodified(PillarBlock.class, "getRegistryEntry")
-            & WorldgenMixins.unmodified(ChunkSection.class, "setBlockState")
+            & SectionWrites.SUPPORTED
             & WorldgenMixins.unmodified(PalettedContainer.class, "swap", "swapUnsafe", "fillUnsafe", "onResize", "getCompatibleData");
 
     // Within one placement the output is fixed. Remember only a successful, light-neutral rock replacement.
@@ -130,10 +131,12 @@ final class RockSpans {
                         sourceTags = tags;
                     }
                 }
+                if (!SectionWrites.sameFlags(state, output)) return -1;
             }
             if (matches) hits |= 1 << y;
         }
         if (hits == 0) return 0;
+        if (!SectionWrites.unobserved(section)) return -1;
 
         // Adding the output happens at the first actual write. Decline a resize: the regular setter
         // will install the new storage. Both states are dry, non-air and never tick, so counts stand.

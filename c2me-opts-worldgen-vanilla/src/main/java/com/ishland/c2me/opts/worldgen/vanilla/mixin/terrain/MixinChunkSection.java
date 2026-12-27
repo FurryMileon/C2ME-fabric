@@ -25,6 +25,7 @@ import com.ishland.c2me.base.common.util.ContentVersion;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
 import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
 import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.FillableSection;
+import com.ishland.c2me.opts.worldgen.vanilla.common.terrain.SectionWrites;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.fluid.FluidState;
@@ -56,6 +57,8 @@ public abstract class MixinChunkSection implements FillableSection {
         PaletteStorage storage = data.storage();
         if (palette.getClass() != ArrayPalette.class || storage.getClass() != PackedIntegerArray.class
                 || storage.getElementBits() != 4 || palette.get(0) != Blocks.AIR.getDefaultState()) return false;
+        if (!SectionWrites.sameFlags(Blocks.AIR.getDefaultState(), state)
+                || !SectionWrites.unobserved((ChunkSection) (Object) this)) return false;
         // Fabric API counts air by identity where vanilla asks isAir(); leave what they disagree about to them.
         boolean air = state.isAir();
         if (air && !state.is(Blocks.AIR) && !state.is(Blocks.CAVE_AIR) && !state.is(Blocks.VOID_AIR)) return false;

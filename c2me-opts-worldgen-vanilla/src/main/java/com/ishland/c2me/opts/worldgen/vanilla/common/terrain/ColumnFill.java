@@ -64,7 +64,8 @@ public final class ColumnFill {
             & WorldgenMixins.unmodified(ProtoChunk.class, "getHeightLimitView", "getBottomY", "getHeight",
             "getTopYInclusive", "getSection", "getSectionArray", "getSectionIndex", "getBottomSectionCoord")
             // A span stands for ChunkSection.setBlockState: the container swap and the counting of each block.
-            & WorldgenMixins.unmodified(ChunkSection.class, "setBlockState", "getBlockStateContainer")
+            & SectionWrites.SUPPORTED
+            & WorldgenMixins.unmodified(ChunkSection.class, "getBlockStateContainer")
             & WorldgenMixins.unmodified(PalettedContainer.class, "swap", "swapUnsafe", "lock", "unlock")
             & WorldgenMixins.unmodified(BlockState.class, "isAir", "hasRandomTicks", "getFluidState")
             & WorldgenMixins.unmodified(FluidState.class, "isEmpty", "hasRandomTicks")
