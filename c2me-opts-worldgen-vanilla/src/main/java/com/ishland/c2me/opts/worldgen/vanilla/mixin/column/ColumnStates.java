@@ -26,8 +26,13 @@ import net.minecraft.world.gen.chunk.VerticalBlockSample;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+import java.util.BitSet;
+
 @Mixin(VerticalBlockSample.class)
 public interface ColumnStates {
     @Accessor("states")
     BlockState[] c2me$states();
+
+    @Accessor("fluidUpdates")
+    BitSet c2me$fluidUpdates();
 }

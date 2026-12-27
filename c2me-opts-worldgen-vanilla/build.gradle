@@ -3,3 +3,8 @@ moduleDependencies(project, [
         "c2me-opts-worldgen-general",
 ])
 
+test {
+    // Test mixins may only be loaded by the mixin transformer.
+    exclude '**/testmixin/**'
+}
+

@@ -24,6 +24,7 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer;
 import com.ishland.c2me.base.common.theinterface.INativeAquiferColumn;
 import com.ishland.c2me.opts.worldgen.general.common.random_instances.RandomUtils;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
+import com.ishland.c2me.opts.worldgen.vanilla.common.column.ColumnReuse;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -32,6 +33,7 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.gen.chunk.VerticalBlockSample;
 import net.minecraft.world.gen.sampler.Sampler;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jetbrains.annotations.Nullable;
@@ -44,8 +46,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.BitSet;
+
 @Mixin(AquiferSampler.Impl.class)
-public abstract class MixinAquiferSamplerImpl {
+public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
 
     @Shadow
     @Final
@@ -210,19 +214,53 @@ public abstract class MixinAquiferSamplerImpl {
         if (density > 0.0) {
             this.needsFluidTick = false;
             return null;
-        } else {
-            AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(blockX, blockY, blockZ);
-            if (blockY > this.maxY) {
+        }
+        // Other mods redirect this call inside apply. The column shortcut
+        // steps back for them, but their injector runs before that guard.
+        AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(blockX, blockY, blockZ);
+        return this.c2me$sampleWithLevel(blockX, blockY, blockZ, density, fluidLevel);
+    }
+
+    @Override
+    public void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,
+                                BlockState[] states, BitSet fluidUpdates) {
+        // Positive density is ground, including where the preceding column had air or liquid.
+        // Keep every other probe (including NaNs) in the original bottom-up order. The last
+        // probe's flag is observable even when it is ground and the column needs no update.
+        for (int i = 0; i <= top; i++) {
+            float density = densities[offset + i];
+            if (density > 0.0f) {
+                states[i] = VerticalBlockSample.GROUND;
                 this.needsFluidTick = false;
-                return fluidLevel.getBlockState(blockY);
-            } if (fluidLevel.getBlockState(blockY).is(Blocks.LAVA)) {
-                this.needsFluidTick = false;
-                return Blocks.LAVA.getDefaultState();
             } else {
-                aquiferExtracted$refreshDistPosIdx(blockX, blockY, blockZ);
-                return aquiferExtracted$applyPost(density, blockX, blockY, blockZ);
+                BlockState state = this.c2me$sampleOpening(x, bottom + i, z, density);
+                states[i] = state;
+                if (state != VerticalBlockSample.AIR && state != VerticalBlockSample.GROUND && this.needsFluidTick) {
+                    fluidUpdates.set(i);
+                }
             }
         }
+    }
+
+    @Unique
+    private BlockState c2me$sampleOpening(int blockX, int blockY, int blockZ, double density) {
+        AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(blockX, blockY, blockZ);
+        return this.c2me$sampleWithLevel(blockX, blockY, blockZ, density, fluidLevel);
+    }
+
+    @Unique
+    private BlockState c2me$sampleWithLevel(int blockX, int blockY, int blockZ, double density,
+                                            AquiferSampler.FluidLevel fluidLevel) {
+        if (blockY > this.maxY) {
+            this.needsFluidTick = false;
+            return fluidLevel.getBlockState(blockY);
+        }
+        if (fluidLevel.getBlockState(blockY).is(Blocks.LAVA)) {
+            this.needsFluidTick = false;
+            return Blocks.LAVA.getDefaultState();
+        }
+        aquiferExtracted$refreshDistPosIdx(blockX, blockY, blockZ);
+        return aquiferExtracted$applyPost(density, blockX, blockY, blockZ);
     }
 
     @Unique

@@ -22,8 +22,15 @@
 package com.ishland.c2me.opts.worldgen.vanilla.common.column;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
 import net.minecraft.world.gen.chunk.VerticalBlockSample;
+import net.minecraft.world.gen.sampler.PooledSampleBuffer;
+import net.minecraft.world.gen.sampler.SampleBuffer;
+
+import java.util.BitSet;
 
 /** Partial column clearing needs every writer of the column to be known. */
 public final class ColumnReuse {
@@ -34,6 +41,15 @@ public final class ColumnReuse {
             VerticalBlockSample.class)
             // Clearing assumes the column loop ends at getMaxY's plain table entry.
             && WorldgenMixins.unmodified(ChunkNoiseSampler.class, "getColumnSample", "getMaxY");
+
+    public static final boolean DIRECT = SUPPORTED && ColumnAir.SUPPORTED
+            && WorldgenMixins.unmodified(SamplingRegion.class, SampleBuffer.class, PooledSampleBuffer.class);
+
+    /** Fill the column after the game has prepared its height, slopes and fluid mask. */
+    public interface Aquifer {
+        void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,
+                             BlockState[] states, BitSet fluidUpdates);
+    }
 
     private static boolean knownMixin(String name) {
         return switch (name) {

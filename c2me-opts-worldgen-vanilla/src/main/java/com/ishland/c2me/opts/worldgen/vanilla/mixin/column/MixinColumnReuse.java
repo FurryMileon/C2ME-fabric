@@ -27,13 +27,17 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.noise.SamplingRegion;
+import net.minecraft.world.gen.chunk.AquiferSampler;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
 import net.minecraft.world.gen.chunk.VerticalBlockSample;
+import net.minecraft.world.gen.sampler.PooledSampleBuffer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Arrays;
 
@@ -46,6 +50,8 @@ public abstract class MixinColumnReuse {
     @Shadow @Final private VerticalBlockSample verticalBlockSample;
     @Shadow @Final private SamplingRegion region;
     @Shadow @Final private int[] maxYs;
+    @Shadow @Final private AquiferSampler aquiferSampler;
+    @Shadow @Final private PooledSampleBuffer densityBuffer;
     // Index of the block the column loop is at.
     @Unique private int c2me$columnY;
 
@@ -60,6 +66,21 @@ public abstract class MixinColumnReuse {
         int from = this.maxYs[x + z * this.region.sizeX()] + 1;
         int to = this.verticalBlockSample.getMaxSetIndex() + 1;
         if (from < to) Arrays.fill(states, from, to, air);
+    }
+
+    @Inject(method = "getColumnSample", cancellable = true, require = 0, expect = 0,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/noise/SamplingRegion;getIndex(III)I"))
+    private void c2me$fillFromDensity(int x, int z, CallbackInfoReturnable<VerticalBlockSample> ci) {
+        if (!ColumnReuse.DIRECT || this.region.stepBlockY() != 1 || this.densityBuffer.getClass() != PooledSampleBuffer.class
+                || this.verticalBlockSample.getClass() != VerticalBlockSample.class
+                || this.aquiferSampler.getClass() != AquiferSampler.Impl.class
+                || !(this.aquiferSampler instanceof ColumnReuse.Aquifer aquifer)) return;
+        VerticalBlockSample column = this.verticalBlockSample;
+        ColumnStates data = (ColumnStates) column;
+        aquifer.c2me$fillColumn(this.region.translateX(x), this.region.translateZ(z), this.region.minBlockY(),
+                column.getMaxSetIndex(), this.densityBuffer.getElems(), this.region.getIndex(x, 0, z),
+                data.c2me$states(), data.c2me$fluidUpdates());
+        ci.setReturnValue(column);
     }
 
     // Not a wrapped call: that boxes the arguments of every block whenever the loop is not fully inlined.
