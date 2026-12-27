@@ -429,6 +429,8 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.snow.MixinFreezeTopLayerFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.MixinOreFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.ore.OreTagAccess",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinDecoration",
+                 "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinDecorationState",
                  "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinFeaturePlacer",
                  "com.ishland.c2me.opts.worldgen.general.mixin.placement.MixinPlacedFeature",
                  "com.ishland.c2me.opts.worldgen.general.mixin.temperature.MixinBiomeTemperature",

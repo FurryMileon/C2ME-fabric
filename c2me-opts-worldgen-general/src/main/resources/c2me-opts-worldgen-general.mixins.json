@@ -35,6 +35,8 @@
     "region.BlockPaletteAccess",
     "region.HeightOwner",
     "region.MixinChunkRegion",
+    "placement.MixinDecoration",
+    "placement.MixinDecorationState",
     "placement.MixinFeaturePlacer",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
