@@ -46,10 +46,13 @@ public class ModuleEntryPoint {
                     max(
                         1,
                         min(
-                            if( is_smt_probably_enabled,
-                                cores,
-                                max((cores * 0.75) - 1, cores - 4)
-                            )  - if(is_client, 1, 0),
+                            if( has_scalablelux * (1 - is_client),
+                                cpus * 0.875,
+                                if( is_smt_probably_enabled,
+                                    cores,
+                                    max((cores * 0.75) - 1, cores - 4)
+                                ) - if(is_client, 1, 0)
+                            ),
                             ( ( mem_gb - (if(is_client, 1.0, 0.5)) ) * 3.0 )
                         )
                     )
@@ -61,7 +64,9 @@ public class ModuleEntryPoint {
 
                     The expression for the default value of global executor parallelism.\s
                     This is used when the parallelism isn't overridden.
-                    Available variables: is_windows, is_j9vm, is_client, cpus, mem_gb, cores, is_smt_probably_enabled
+                    On dedicated servers with ScalableLux, parallel lighting can use SMT threads.
+                    The default reserves one eighth of logical CPUs for ticks, storage and GC.
+                    Available variables: is_windows, is_j9vm, is_client, cpus, mem_gb, cores, is_smt_probably_enabled, has_scalablelux
                     """.indent(1))
             .getString(DEFAULT_EXPRESSION, DEFAULT_EXPRESSION);
 
@@ -182,7 +187,7 @@ public class ModuleEntryPoint {
         LOGGER.info("Detected {} available physical CPUs, {} available logical CPUs", coreCount, availableProcessors);
         return (int) Math.max(1,
                 new ExpressionBuilder(expression)
-                        .variables("is_windows", "is_j9vm", "is_client", "cpus", "mem_gb", "cpus", "cores", "is_smt_probably_enabled")
+                        .variables("is_windows", "is_j9vm", "is_client", "cpus", "mem_gb", "cores", "is_smt_probably_enabled", "has_scalablelux")
                         .function(new Function("max", 2) {
                             @Override
                             public double apply(double... args) {
@@ -205,6 +210,7 @@ public class ModuleEntryPoint {
                         .setVariable("is_windows", PlatformDependent.isWindows() ? 1 : 0)
                         .setVariable("is_j9vm", PlatformDependent.isJ9Jvm() ? 1 : 0)
                         .setVariable("is_client", FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT ? 1 : 0)
+                        .setVariable("has_scalablelux", FabricLoader.getInstance().isModLoaded("scalablelux") ? 1 : 0)
                         .setVariable("cpus", availableProcessors)
                         .setVariable("cores", coreCount)
                         .setVariable("is_smt_probably_enabled", availableProcessors > coreCount ? 1 : 0)
