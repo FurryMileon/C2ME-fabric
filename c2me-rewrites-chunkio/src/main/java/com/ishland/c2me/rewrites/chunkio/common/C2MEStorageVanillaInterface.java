@@ -59,9 +59,7 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
         if (nbtSupplier instanceof ReadyNbt(NbtCompound nbt) && nbt != null) {
             // Encode here, while the tree is still in this core's cache.
             try {
-                byte[] data = RegionRecord.toBytes(nbt);
-                return this.backend.setChunkDataRaw(pos.toLong(), CompletableFuture.completedFuture(data))
-                        .thenApply(Function.identity());
+                return RegionRecord.submit(this.backend, pos.toLong(), nbt);
             } catch (Exception e) {
                 // The write of the tree reports the failure.
                 return this.backend.setChunkData(pos.toLong(), nbt).thenApply(Function.identity());

@@ -28,12 +28,15 @@ import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.rewrites.chunkio.ModuleEntryPoint;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.storage.ChunkCompressionFormat;
+import net.minecraft.world.storage.RegionBasedStorage;
+import net.minecraft.world.storage.RegionFile;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
 
 /** Builds one region file record: length, format id, compressed NBT. The NBT is completed in memory first. */
 final class RegionRecord {
@@ -42,6 +45,9 @@ final class RegionRecord {
     // Vanilla's buffer size. zlib-ng takes longer when handed a whole record at once.
     private static final int SLICE = 8192;
     private static final boolean PLAIN = WorldgenMixins.unmodified(ChunkCompressionFormat.class);
+    private static final boolean VANILLA_FORMAT = PLAIN
+            && WorldgenMixins.unmodified(RegionBasedStorage.class, "getRegionFile")
+            && WorldgenMixins.unmodified(RegionFile.class, "<init>");
     private static final ThreadLocal<ChunkNbtOutput> NBT = ThreadLocal.withInitial(ChunkNbtOutput::new);
     private static volatile boolean reportedNative;
 
@@ -59,11 +65,17 @@ final class RegionRecord {
         }
     }
 
-    static byte[] toBytes(NbtCompound compound) throws IOException {
+    static CompletableFuture<Void> submit(C2MEStorageThread storage, long pos, NbtCompound compound) throws IOException {
         ChunkNbtOutput nbt = output();
         try {
             byte[] data = nbt.writeCompound(compound);
-            return Arrays.copyOf(data, nbt.length());
+            // Inline records carry their own format id. Keep large chunks on the
+            // region-selected path: an external .mcc uses the file's format instead.
+            if (VANILLA_FORMAT && nbt.length() <= RegionDeflater.MAX_INPUT
+                    && ChunkCompressionFormat.getCurrentFormat() == ChunkCompressionFormat.DEFLATE) {
+                return storage.setRegionRecord(pos, compress(ChunkCompressionFormat.DEFLATE, data, nbt.length()));
+            }
+            return storage.setChunkData(pos, Arrays.copyOf(data, nbt.length()));
         } finally {
             nbt.trim();
         }

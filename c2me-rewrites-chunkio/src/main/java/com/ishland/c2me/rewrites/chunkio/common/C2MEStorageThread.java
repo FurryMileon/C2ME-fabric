@@ -44,6 +44,7 @@ import org.slf4j.LoggerFactory;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Queue;
@@ -178,6 +179,16 @@ public class C2MEStorageThread extends Thread {
 //        });
         return future
                 .thenApply(Function.identity());
+    }
+
+    // A ready record needs neither a cache entry nor a round trip to the worker pool.
+    // Reads and writes are ordered here; older encoders still check their cache identity.
+    CompletableFuture<Void> setRegionRecord(long pos, ByteBuffer record) {
+        return CompletableFuture.runAsync(() -> {
+            this.writeBacklog.remove(pos);
+            this.cache.remove(pos);
+            writeRecord(pos, record);
+        }, this.executor).copy(); // Cancelling the returned stage must not cancel the save.
     }
 
     public CompletableFuture<Void> setChunkData(long pos, @Nullable NbtCompound nbt) {
@@ -379,6 +390,16 @@ public class C2MEStorageThread extends Thread {
         }
     }
 
+    private void writeRecord(long pos, ByteBuffer record) {
+        try {
+            ChunkPos chunkPos = ChunkPos.fromLong(pos);
+            RegionFile regionFile = ((IRegionBasedStorage) this.storage).invokeGetRegionFile(chunkPos, true);
+            ((IRegionFile) regionFile).invokeWriteChunk(chunkPos, record);
+        } catch (IOException e) {
+            SneakyThrow.sneaky(e);
+        }
+    }
+
     private void writeChunk(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbtFuture) {
         CompletionStage<Void> writeFuture1 = nbtFuture.handleAsync((nbt, failure) -> {
             if (failure != null) {
@@ -417,13 +438,7 @@ public class C2MEStorageThread extends Thread {
                     }
                 }, GlobalExecutors.prioritizedScheduler.executor(16)).thenAcceptAsync(record -> { // still use priority 16 for writes
                     if (this.cache.remove(pos, nbtFuture)) { // only write if match to avoid overwrites
-                        try {
-                            final ChunkPos pos1 = ChunkPos.fromLong(pos);
-                            final RegionFile regionFile = Objects.requireNonNull(((IRegionBasedStorage) this.storage).invokeGetRegionFile(pos1, true));
-                            ((IRegionFile) regionFile).invokeWriteChunk(pos1, record);
-                        } catch (Throwable t) {
-                            SneakyThrow.sneaky(t);
-                        }
+                        writeRecord(pos, record);
                     }
                 }, this.executor).handleAsync((unused, throwable) -> {
                     if (throwable != null)
