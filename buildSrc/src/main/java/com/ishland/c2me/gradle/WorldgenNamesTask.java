@@ -43,13 +43,13 @@ import java.util.stream.Stream;
 import java.util.zip.ZipFile;
 
 /**
- * Translates the method names given to {@code WorldgenMixins.unmodified} and {@code onlyWrapped} into runtime names, and fails on a
+ * Translates the method names given to {@code WorldgenMixins} checks into runtime names, and fails on a
  * name the class does not have. The sources are written with other names than the game runs with, and the
  * remapper does not touch strings.
  */
 public abstract class WorldgenNamesTask extends DefaultTask {
     private static final String OWNER = "com/ishland/c2me/base/common/util/WorldgenMixins";
-    private static final String DESCRIPTOR = "(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/String;)Z";
+    private static final String PARAMETERS = "Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/String;)Z";
     private static final Pattern TYPE = Pattern.compile("L([^;]+);");
 
     /** The compiled classes of the module. */
@@ -181,8 +181,10 @@ public abstract class WorldgenNamesTask extends DefaultTask {
             }
             for (int i = 0; i < instructions.size(); i++) {
                 if (instructions.get(i) instanceof InvokeInstruction invoke && invoke.owner().asInternalName().equals(OWNER)
-                        && (invoke.name().equalsString("unmodified") || invoke.name().equalsString("onlyWrapped"))
-                        && invoke.type().equalsString(DESCRIPTOR)) {
+                        && ((invoke.name().equalsString("unmodified") || invoke.name().equalsString("onlyWrapped"))
+                                && invoke.type().equalsString("(" + PARAMETERS)
+                            || invoke.name().equalsString("unmodifiedExcept")
+                                && invoke.type().equalsString("(Ljava/util/function/Predicate;" + PARAMETERS))) {
                     collect(model.thisClass().asInternalName(), instructions, i, requested);
                 }
             }

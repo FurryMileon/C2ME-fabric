@@ -53,6 +53,15 @@ class WorldgenMixinsTest {
     }
 
     @Test
+    void acceptingOneWrapperDoesNotHideAnotherOnTheSameMethod() {
+        String known = "com.ishland.c2me.base.testmixin.ForeignChanges";
+        assertTrue(WorldgenMixins.unmodifiedExcept(known::equals, TARGET, "wrapped"));
+        assertFalse(WorldgenMixins.unmodifiedExcept(known::equals, TARGET, "wrappedTwice"));
+        assertFalse(WorldgenMixins.unmodifiedExcept(known::equals, TARGET, "wrapped", "wrappedTwice"));
+        assertFalse(WorldgenMixins.unmodified(TARGET, "wrapped"));
+    }
+
+    @Test
     void codeInsideABodyIsSeenThroughAWrapper() {
         new ObservedTarget().wrappedAndInjected();
         for (String name : Arrays.asList("wrappedAndInjected", "injected", "returned", "calls", "overwritten",

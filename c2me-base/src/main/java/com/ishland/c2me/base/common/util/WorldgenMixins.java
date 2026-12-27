@@ -124,7 +124,12 @@ public final class WorldgenMixins {
      * including overrides a mod adds, and those it inherits.
      */
     public static boolean unmodified(Class<?> type, String method, String... methods) {
-        return check(type, false, method, methods);
+        return check(type, WorldgenMixins::allowed, false, method, methods);
+    }
+
+    /** For a shortcut that preserves a particular mixin's behaviour on just these methods. */
+    public static boolean unmodifiedExcept(Predicate<String> compatible, Class<?> type, String method, String... methods) {
+        return check(type, name -> allowed(name) || compatible.test(name), false, method, methods);
     }
 
     /**
@@ -132,10 +137,10 @@ public final class WorldgenMixins {
      * their bodies are the original ones: for a path that replaces the body and keeps calling the method.
      */
     public static boolean onlyWrapped(Class<?> type, String method, String... methods) {
-        return check(type, true, method, methods);
+        return check(type, WorldgenMixins::allowed, true, method, methods);
     }
 
-    private static boolean check(Class<?> type, boolean bodies, String method, String[] methods) {
+    private static boolean check(Class<?> type, Predicate<String> trusted, boolean bodies, String method, String[] methods) {
         final Set<String> names = new HashSet<>();
         if (!runtimeNames(type, method, names)) return false;
         for (String other : methods) {
@@ -148,7 +153,7 @@ public final class WorldgenMixins {
         while (!pending.isEmpty()) {
             final Class<?> next = pending.removeLast();
             if (next == null || next == Object.class || !seen.add(next)) continue;
-            unmodified &= check(next, WorldgenMixins::allowed, names, bodies);
+            unmodified &= check(next, trusted, names, bodies);
             // Initialisers are only named for what the class itself sets up.
             names.removeIf(name -> name.startsWith("<"));
             pending.add(next.getSuperclass());
@@ -162,7 +167,9 @@ public final class WorldgenMixins {
         final Changes changes = CHANGES.get(type);
         for (var entry : (bodies ? changes.bodies() : changes.methods()).entrySet()) {
             final String mixin = entry.getKey();
-            if (trusted.test(mixin)) continue;
+            // A method-specific exception needs evidence about the target, not a class
+            // transformed before the observer was installed.
+            if (trusted.test(mixin) && (names == null || !entry.getValue().contains(EVERYTHING) || allowed(mixin))) continue;
             final Set<String> changed = new TreeSet<>(entry.getValue());
             if (names != null && !changed.contains(EVERYTHING)) changed.retainAll(names);
             changed.removeAll(harmless(mixin));
