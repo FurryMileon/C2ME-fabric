@@ -22,9 +22,8 @@
 package com.ishland.c2me.rewrites.chunksystem.mixin;
 
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.TicketDistanceLevelPropagatorExtension;
+import com.ishland.c2me.rewrites.chunksystem.common.structs.TicketLevels;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.server.world.TicketDistanceLevelPropagator;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,16 +40,16 @@ public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements Tic
     @Shadow @Final private static int UNLOADED;
 
     @Unique
-    private Long2IntMap c2me$levels;
+    private TicketLevels c2me$levels;
 
     @Unique
     private Long2IntLinkedOpenHashMap c2me$ticketLevelUpdates;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void postInit(CallbackInfo ci) {
-        this.c2me$levels = new Long2IntOpenHashMap();
-        this.c2me$levels.defaultReturnValue(UNLOADED + 1);
-        this.c2me$ticketLevelUpdates = new Long2IntLinkedOpenHashMap();
+        this.c2me$levels = new TicketLevels(UNLOADED);
+        // Keep room for a wave of changes instead of shrinking to 16 after each drain.
+        this.c2me$ticketLevelUpdates = new Long2IntLinkedOpenHashMap(256);
     }
 
     /**
@@ -68,11 +67,7 @@ public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements Tic
      */
     @Overwrite
     protected void setLevel(long id, int level) {
-        if (level >= UNLOADED) {
-            this.c2me$levels.remove(id);
-        } else {
-            this.c2me$levels.put(id, level);
-        }
+        this.c2me$levels.set(id, level);
         this.c2me$ticketLevelUpdates.putAndMoveToLast(id, level);
     }
 
