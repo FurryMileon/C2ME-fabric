@@ -264,8 +264,42 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
             // A dry result doesn't set a bit in the column's fluid mask. The
             // final flag, unlike the intervening ones, must still be computed.
             if (!last && y >= limit) return VerticalBlockSample.AIR;
+            return this.c2me$sampleMixedBox(x, y, z, density);
         }
         return this.c2me$sampleWithLevel(x, y, z, density, this.fluidLevelSampler.getFluidLevel(x, y, z));
+    }
+
+    @Unique
+    private BlockState c2me$sampleMixedBox(int x, int y, int z, float density) {
+        // Above the lava cutoff the generator picks water or air, and all
+        // twelve levels are in the cache. Rank only the mixed boxes.
+        this.aquiferExtracted$refreshDistPosIdx(x, y, z);
+        var levels = this.waterLevels;
+        var first = levels[c2me$unpackPackedPosIdx(this.c2me$packed1)];
+        int d1 = c2me$unpackPackedDist(this.c2me$packed1);
+        int d2 = c2me$unpackPackedDist(this.c2me$packed2);
+        // similarity = 1 - gap/25. A positive value needs gap < 25;
+        // the inclusive flow threshold is the gap 12² - 10² = 44.
+        if (d2 - d1 >= 25) {
+            this.needsFluidTick = d2 - d1 <= 44 && !first.equals(levels[c2me$unpackPackedPosIdx(this.c2me$packed2)]);
+            return first.getBlockState(y);
+        }
+
+        var second = levels[c2me$unpackPackedPosIdx(this.c2me$packed2)];
+        var third = levels[c2me$unpackPackedPosIdx(this.c2me$packed3)];
+        int d3 = c2me$unpackPackedDist(this.c2me$packed3);
+        if (first.y != second.y || first.state != second.state
+                || (d3 - d2 < 25 && (second.y != third.y || second.state != third.state))) {
+            return this.aquiferExtracted$applyPost(density, x, y, z);
+        }
+
+        // First and second agree, and the third agrees or is too far
+        // from either to contribute pressure. A 1-3 tick implies a 2-3
+        // tick; a 1-4 gap within the limit also bounds the 1-3 gap.
+        this.needsFluidTick = (d3 - d2 <= 44 && !second.equals(third))
+                || (c2me$unpackPackedDist(this.c2me$packed4) - d1 <= 44
+                && !first.equals(levels[c2me$unpackPackedPosIdx(this.c2me$packed4)]));
+        return first.getBlockState(y);
     }
 
     @Unique
