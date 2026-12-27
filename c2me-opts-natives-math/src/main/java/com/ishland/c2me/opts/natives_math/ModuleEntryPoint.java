@@ -32,6 +32,14 @@ public class ModuleEntryPoint {
                     if wide vectors slow down your processor.
                     """)
             .getBoolean(true, false);
+    public static final boolean fastDeflate = new ConfigSystem.ConfigAccessor()
+            .key("ioSystem.fastDeflate")
+            .comment("""
+                    Trade larger region files for faster saves with the native zlib encoder.
+                    Uses libdeflate's fastest parser instead of level 5. Files remain readable by vanilla.
+                    Only applies when ioSystem.nativeDeflate and native acceleration are enabled.
+                    """)
+            .getBoolean(false, false);
     private static final boolean enabled;
 
     static {

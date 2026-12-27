@@ -22,6 +22,7 @@
 package com.ishland.c2me.opts.natives_math.common;
 
 import com.ishland.c2me.base.common.RegionDeflater;
+import com.ishland.c2me.opts.natives_math.ModuleEntryPoint;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -50,7 +51,7 @@ final class NativeRegionDeflater extends RegionDeflater {
             MethodHandle size = linker.downcallHandle(library.find("c2me_zlib_size").orElseThrow(),
                     FunctionDescriptor.of(JAVA_INT));
             init = linker.downcallHandle(library.find("c2me_zlib_init").orElseThrow(),
-                    FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT));
+                    FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT));
             compress = linker.downcallHandle(library.find("c2me_zlib_compress").orElseThrow(),
                     FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
             bytes = (int) size.invokeExact();
@@ -82,7 +83,8 @@ final class NativeRegionDeflater extends RegionDeflater {
         state = arena.allocate(pool.bytes, 64);
         input = arena.allocate(MAX_INPUT, 64);
         output = arena.allocate(MAX_OUTPUT, 64);
-        if ((int) pool.init.invokeExact(state, pool.bytes) != 1) throw new IllegalStateException("zlib init failed");
+        int level = ModuleEntryPoint.fastDeflate ? 1 : 5;
+        if ((int) pool.init.invokeExact(state, pool.bytes, level) != 1) throw new IllegalStateException("zlib init failed");
     }
 
     @Override public byte[] compress(byte[] data, int length, int header) {

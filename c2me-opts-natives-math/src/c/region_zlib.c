@@ -27,10 +27,16 @@ static inline bool valid_workspace(const void *workspace) {
     return workspace && ((uintptr_t)workspace & (WORKSPACE_ALIGNMENT - 1)) == 0;
 }
 
-int c2me_zlib_init(void *workspace, int size) {
-    if (!valid_workspace(workspace) || size < c2me_zlib_size()) return 0;
-    // On chunk records level 5 is faster than zlib's level 6 and its output is still slightly smaller.
-    c2me_init_level5(workspace);
+int c2me_zlib_init(void *workspace, int size, int level) {
+    if (!valid_workspace(workspace) || size < c2me_zlib_size() || (level != 1 && level != 5)) return 0;
+    Compressor *c = workspace;
+    c2me_init_level5(c);
+    if (level == 1) {
+        c->impl = deflate_compress_fastest;
+        c->compression_level = 1;
+        c->max_passthrough_size = 51;
+        c->nice_match_length = 32;
+    }
     return 1;
 }
 
@@ -46,6 +52,7 @@ int c2me_zlib_compress(void *workspace, const unsigned char *in, int length,
         overlap(workspace, sizeof(Compressor), in, length) ||
         overlap(workspace, sizeof(Compressor), out, capacity)) return 0;
     Compressor *c = workspace;
-    if (c->impl != deflate_compress_lazy || c->compression_level != 5) return 0;
+    if (!(c->impl == deflate_compress_lazy && c->compression_level == 5) &&
+        !(c->impl == deflate_compress_fastest && c->compression_level == 1)) return 0;
     return (int)libdeflate_zlib_compress(c, in, (size_t)length, out, (size_t)capacity);
 }
