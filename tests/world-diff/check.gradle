@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: LGPL-3.0-only
+// Opt in with -I; the release check must not add any libraries or mixins to ordinary builds.
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    if (root.name != 'c2me') return
+    def output = root.file('tests/world-diff/build')
+    def candidate = root.tasks.named('remapJar')
+    root.tasks.register('worldDiff', Exec) {
+        group = 'verification'
+        description = 'Compare ordered vanilla and packaged C2ME generation on the official dedicated server.'
+        dependsOn candidate
+        workingDir root.rootDir
+        doFirst {
+            if (root.findProperty('acceptMinecraftEula') != 'true') {
+                throw new GradleException('Review https://aka.ms/MinecraftEULA and pass -PacceptMinecraftEula=true if you agree.')
+            }
+            // Loom already verified the official bundler. Use its production libraries, not Gradle's
+            // development Minecraft jar, project classes, test mods or access wideners.
+            def loader = root.sourceSets.main.runtimeClasspath.files.find {
+                it.name == "fabric-loader-${root.loader_version}.jar"
+            }
+            if (!loader) throw new GradleException("Cannot find Fabric Loader ${root.loader_version}")
+            def libraries = root.configurations.loaderLibraries.files.findAll {
+                it.name.startsWith('asm-') || it.name.startsWith('sponge-mixin-')
+            }
+            environment 'WORLD_DIFF_EULA', 'true'
+            commandLine 'python3', '-B', root.file('tests/world-diff/check.py'),
+                    System.getProperty('java.home'), root.minecraft_version,
+                    root.extensions.getByName('loom').minecraftProvider.minecraftServerJar,
+                    candidate.get().archiveFile.get().asFile, output, loader
+            args libraries
+        }
+    }
+}
