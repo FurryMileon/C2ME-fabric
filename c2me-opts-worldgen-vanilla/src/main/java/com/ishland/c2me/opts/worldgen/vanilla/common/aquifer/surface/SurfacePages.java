@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.densityfunction.DensityFunction;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
@@ -89,14 +90,52 @@ public final class SurfacePages implements Sampler {
     @Override
     public float sample(SamplingContext context, int x, int y, int z) {
         if (y != 0 || ((x | z) & 3) != 0) return this.source.sample(context, x, y, z);
-        return this.page(Math.floorDiv(x, SPAN), Math.floorDiv(z, SPAN))[(x >> 2 & SIDE - 1) * SIDE + (z >> 2 & SIDE - 1)];
+        return this.page(Math.floorDiv(x, SPAN), Math.floorDiv(z, SPAN)).values[index(x, z)];
+    }
+
+    private static int index(int x, int z) {
+        return (x >> 2 & (SIDE - 1)) * SIDE + (z >> 2 & (SIDE - 1));
+    }
+
+    /** One aquifer's surface levels. The chunk's prefill and its jittered
+     * centres' neighbours cover at most 4 by 3 pages. Check coordinates
+     * on each hit so larger volumes can reuse the same slots. */
+    public static final class Window {
+        private final SurfacePages source;
+        private final Page[] local = new Page[16];
+
+        public Window(SurfacePages source) {
+            this.source = source;
+        }
+
+        public int level(int x, int z) {
+            int px = Math.floorDiv(x, SPAN), pz = Math.floorDiv(z, SPAN);
+            int slot = (px & 3) * 4 + (pz & 3);
+            Page page = local[slot];
+            if (page == null || page.x != px || page.z != pz) {
+                local[slot] = page = source.page(px, pz);
+            }
+            // The low two bits of each coordinate never affect the page
+            // or its index: negative coordinates round down to a quart too.
+            return MathHelper.floor(page.values[index(x, z)]);
+        }
+
+        public int maximum(int minX, int minZ, int maxX, int maxZ) {
+            int peak = Integer.MIN_VALUE;
+            for (int x = minX >> 2; x <= maxX >> 2; x++) {
+                for (int z = minZ >> 2; z <= maxZ >> 2; z++) {
+                    peak = Math.max(peak, level(x << 2, z << 2));
+                }
+            }
+            return peak;
+        }
     }
 
     // Threads which miss the same page compute equal values, and either copy may stay.
-    private float[] page(int pageX, int pageZ) {
+    private Page page(int pageX, int pageZ) {
         int slot = (pageX & (GRID - 1)) * GRID + (pageZ & (GRID - 1));
         Page hit = this.pages.getAcquire(slot);
-        if (hit != null && hit.x == pageX && hit.z == pageZ) return hit.values;
+        if (hit != null && hit.x == pageX && hit.z == pageZ) return hit;
 
         SamplingContext context = SamplingContext.builder().cached().build();
         SamplingRegion region = new SamplingRegion(SIDE, 1, SIDE, pageX * SPAN, 0, pageZ * SPAN, 4, 1, 4);
@@ -111,7 +150,8 @@ public final class SurfacePages implements Sampler {
         } finally {
             context.clearCaches();
         }
-        this.pages.setRelease(slot, new Page(pageX, pageZ, page));
-        return page;
+        Page filled = new Page(pageX, pageZ, page);
+        this.pages.setRelease(slot, filled);
+        return filled;
     }
 }

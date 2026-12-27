@@ -21,20 +21,30 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column;
 
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import net.minecraft.SharedConstants;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Interval;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.util.math.random.CheckedRandom;
 import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.util.math.random.Xoroshiro128PlusPlusRandom;
+import net.minecraft.world.biome.source.BiomeCoords;
 import net.minecraft.world.gen.chunk.AquiferSampler;
 import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
 import net.minecraft.world.gen.chunk.NoiseChunkGenerator;
 import net.minecraft.world.gen.noise.NoiseConfig;
 import net.minecraft.world.gen.sampler.ContextualSamplerProvider;
-import com.ishland.c2me.base.common.util.WorldgenMixins;
+import net.minecraft.world.gen.sampler.PooledSampleBuffer;
+import net.minecraft.world.gen.sampler.SampleBuffer;
+import net.minecraft.world.gen.sampler.SampleBufferPool;
+import net.minecraft.world.gen.sampler.Sampler;
+import net.minecraft.world.gen.sampler.SamplingContext;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
+
+import java.lang.reflect.Modifier;
 
 /** A lower bound on Y where non-positive density is enough to prove air in the height search. */
 public interface ColumnAir {
@@ -51,6 +61,35 @@ public interface ColumnAir {
             && WorldgenMixins.unmodified(ChunkNoiseSampler.class, "findMaxY")
             && WorldgenMixins.unmodified(NoiseChunkGenerator.class, "<init>", "createFluidLevelSampler")
             && compatible(AquiferSampler.FluidLevel.class);
+
+    // Neither skipped map entries nor eagerly populated water levels may
+    // be observable through access wideners or methods added by other mods.
+    boolean DIRECT_PAGES = SUPPORTED && privateCaches()
+            && WorldgenMixins.unmodified(NoiseConfig.class, "getOrCompile", "contextToSampleProvider")
+            && WorldgenMixins.unmodified(ChunkPos.class, "toLong")
+            && WorldgenMixins.unmodified(BiomeCoords.class, SamplingRegion.class, Sampler.Contextual.class,
+            SampleBuffer.class, PooledSampleBuffer.class, SampleBufferPool.class)
+            && WorldgenMixins.unmodified(SamplingContext.class, "allocateBufferFor");
+
+    private static boolean privateCaches() {
+        try {
+            boolean levels = false, surface = false;
+            for (var field : AquiferSampler.Impl.class.getDeclaredFields()) {
+                if (field.getType() == AquiferSampler.FluidLevel[].class) levels = true;
+                else if (field.getType() == Long2IntMap.class) surface = true;
+                else continue;
+                if (!Modifier.isPrivate(field.getModifiers())) return false;
+            }
+            if (!levels || !surface) return false;
+            for (var method : AquiferSampler.Impl.class.getDeclaredMethods()) {
+                var origin = method.getDeclaredAnnotation(MixinMerged.class);
+                if (origin != null && !knownMixin(origin.mixin())) return false;
+            }
+            return true;
+        } catch (LinkageError | TypeNotPresentException unavailable) {
+            return false;
+        }
+    }
 
     private static boolean compatible(Class<?> type) {
         // Require the upstream mixin to be active: this also respects its config and mod exclusions.

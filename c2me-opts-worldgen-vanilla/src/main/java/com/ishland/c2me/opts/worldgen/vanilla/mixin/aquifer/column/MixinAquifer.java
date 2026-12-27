@@ -24,6 +24,8 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.noise.SamplingRegion;
@@ -44,6 +46,22 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
     @Shadow @Final private static int[][] CHUNK_POS_OFFSETS;
     @Unique private static final boolean c2me$hasNeighbors = c2me$containsNeighborhood();
     @Unique private int c2me$airFromY = Integer.MAX_VALUE;
+    @Unique private SurfacePages.Window c2me$surfaceWindow;
+
+    @WrapMethod(method = "getMaxSurfaceLevel", require = 0, expect = 0)
+    private int c2me$surfacePeak(int minX, int minZ, int maxX, int maxZ, Operation<Integer> original) {
+        if (!ColumnAir.DIRECT_PAGES || !(surfaceLevel.sampler() instanceof SurfacePages pages)) {
+            return original.call(minX, minZ, maxX, maxZ);
+        }
+        c2me$surfaceWindow = new SurfacePages.Window(pages);
+        return c2me$surfaceWindow.maximum(minX, minZ, maxX, maxZ);
+    }
+
+    @WrapMethod(method = "getSurfaceLevel", require = 0, expect = 0)
+    private int c2me$surfacePoint(int x, int z, Operation<Integer> original) {
+        if (c2me$surfaceWindow == null) return original.call(x, z);
+        return c2me$surfaceWindow.level(x, z);
+    }
 
     @Unique private static boolean c2me$containsNeighborhood() {
         int bits = 0;
@@ -69,7 +87,9 @@ public abstract class MixinAquifer implements ColumnAir, ColumnAir.Positional {
             surface = Integer.MIN_VALUE;
             for (int x = 0; x <= 8; x += 4) {
                 for (int z = 0; z <= 8; z += 4) {
-                    int h = surfaceLevelCache.getOrDefault(ChunkPos.toLong(x0 + x, z0 + z), peak);
+                    int h = c2me$surfaceWindow == null
+                            ? surfaceLevelCache.getOrDefault(ChunkPos.toLong(x0 + x, z0 + z), peak)
+                            : c2me$surfaceWindow.level(x0 + x, z0 + z);
                     surface = Math.max(surface, h);
                 }
             }
