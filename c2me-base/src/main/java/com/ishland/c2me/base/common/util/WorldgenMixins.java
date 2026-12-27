@@ -332,6 +332,8 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.allocs.mixin.object_pooling_caching.MixinChunkNoiseSampler",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryWrite",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.MixinBeardifier",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.BeardContributions",
+                 "com.ishland.c2me.base.mixin.access.IStructureWeightSampler",
                  "com.ishland.c2me.opts.worldgen.general.mixin.fluid.MixinDryColumn",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.surface.MixinChunkTerrainBuilder",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.terrain.CarvingMaskAccess",

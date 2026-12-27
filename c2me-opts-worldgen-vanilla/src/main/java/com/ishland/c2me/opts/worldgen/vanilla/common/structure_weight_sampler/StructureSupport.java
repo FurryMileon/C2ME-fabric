@@ -25,6 +25,7 @@ import com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler.Bea
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import net.minecraft.structure.JigsawJunction;
 import net.minecraft.util.math.BlockBox;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.noise.SamplingRegion;
 import net.minecraft.world.gen.StructureTerrainAdaptation;
 import net.minecraft.world.gen.StructureWeightSampler;
@@ -50,6 +51,10 @@ public final class StructureSupport {
             && WorldgenMixins.onlyWrapped(StructureWeightSampler.class, "sample")
             && WorldgenMixins.unmodified(StructureWeightSampler.class, "getMagnitudeWeight", "getStructureWeight",
             "<clinit>");
+    // Only cache calls to the original numeric helpers. A foreign accessor may expose the
+    // weight table for mutation even if no vanilla method was replaced.
+    private static final boolean TABLES = DIRECT && WorldgenMixins.unmodifiedIncludingAdditions(StructureWeightSampler.class)
+            && WorldgenMixins.unmodified(MathHelper.class, "squaredMagnitude", "fastInverseSqrt", "sqrt");
     private static final ThreadLocal<float[]> SPARE = new ThreadLocal<>();
 
     private static boolean snapshot(List<?> list) {
@@ -138,6 +143,42 @@ public final class StructureSupport {
         return true;
     }
 
+    private static final class Weights {
+        // Keep the game's rounded, scaled contributions, not sums. Each clipped
+        // column is then a contiguous vector addition, still in encounter order.
+        static final float[] JUNCTION = new float[24 * 24 * 24];
+        static final float[] THIN = new float[12 * 12 * 24];
+        static final float[] BURY = new float[6 * 6 * 24];
+        static final float[] SHELL = new float[12 * 12 * 12];
+        static final byte[] RADIUS = new byte[144];
+
+        static {
+            for (int x = -12; x < 12; x++) {
+                for (int z = -12; z < 12; z++) {
+                    for (int y = -12; y < 12; y++) {
+                        float beard = BeardContributions.beard(x, y, z, y);
+                        JUNCTION[((x + 12) * 24 + z + 12) * 24 + y + 12] = beard * 0.4f;
+                        if (x < 0 || z < 0) continue;
+                        THIN[(x * 12 + z) * 24 + y + 12] = beard * 0.8f;
+                        if (x < 6 && z < 6) BURY[(x * 6 + z) * 24 + y + 12] = BeardContributions.bury(x, y * 0.5f, z);
+                        if (y >= 0) SHELL[(x * 12 + z) * 12 + y] =
+                                BeardContributions.bury(x * 0.5f, y * 0.5f, z * 0.5f) * 0.8f;
+                    }
+                }
+            }
+            // In half-block units the strict support test is horizontal² + dy² < 144.
+            for (int r2 = 0; r2 < 144; r2++) RADIUS[r2] = (byte) Math.sqrt(143 - r2);
+        }
+    }
+
+    private static void addSpan(float[] dst, int offset, float[] weights, int start, int count) {
+        if (count == 24) {
+            for (int i = 0; i < 24; i++) dst[offset + i] += weights[start + i];
+        } else {
+            for (int i = 0; i < count; i++) dst[offset + i] += weights[start + i];
+        }
+    }
+
     // Adds to values that are +0, in the order vanilla adds at each position.
     private static void accumulate(float[] dst, SamplingRegion v, BlockBox box,
                                    List<StructureWeightSampler.Piece> pieces, List<JigsawJunction> junctions) {
@@ -166,8 +207,29 @@ public final class StructureSupport {
                 int dx = distance(b.getMinX(), x, b.getMaxX());
                 for (int z = Math.max(z0, b.getMinZ() - r); z <= endZ; z++) {
                     int dz = distance(b.getMinZ(), z, b.getMaxZ());
-                    int index = v.getIndex(x - v.minBlockX(), from - v.minBlockY(), z - v.minBlockZ());
-                    for (int y = from; y <= to; ++y) {
+                    int start = from, end = to;
+                    if (TABLES && (bury || type == StructureTerrainAdaptation.ENCAPSULATE)) {
+                        int horizontal = dx * dx + dz * dz;
+                        if (bury) horizontal *= 4;
+                        if (horizontal >= 144) continue;
+                        int radius = Weights.RADIUS[horizontal];
+                        start = Math.max(start, floor - radius);
+                        end = Math.min(end, roof + radius);
+                        if (start > end) continue;
+                    }
+                    int index = v.getIndex(x - v.minBlockX(), start - v.minBlockY(), z - v.minBlockZ());
+                    if (TABLES && (thin || bury)) {
+                        int column = dx * (thin ? 12 : 6) + dz;
+                        addSpan(dst, index, thin ? Weights.THIN : Weights.BURY,
+                                column * 24 + start - ground + 12, end - start + 1);
+                        continue;
+                    }
+                    if (TABLES && type == StructureTerrainAdaptation.ENCAPSULATE) {
+                        int column = (dx * 12 + dz) * 12;
+                        for (int y = start; y <= end; y++) dst[index++] += Weights.SHELL[column + distance(floor, y, roof)];
+                        continue;
+                    }
+                    for (int y = start; y <= end; ++y) {
                         int h = y - ground;
                         int dy = thin || bury ? h : distance(floor, y, roof);
                         float weight = switch (type) {
@@ -189,8 +251,13 @@ public final class StructureSupport {
             for (int x = Math.max(x0, cx - 12); x <= Math.min(x1, cx + 11); ++x) {
                 for (int z = Math.max(z0, cz - 12); z <= Math.min(z1, cz + 11); ++z) {
                     int index = v.getIndex(x - v.minBlockX(), from - v.minBlockY(), z - v.minBlockZ());
-                    for (int y = from; y <= to; ++y) {
-                        dst[index++] += BeardContributions.beard(x - cx, y - cy, z - cz, y - cy) * 0.4f;
+                    if (TABLES) {
+                        int column = (x - cx + 12) * 24 + z - cz + 12;
+                        addSpan(dst, index, Weights.JUNCTION, column * 24 + from - cy + 12, to - from + 1);
+                    } else {
+                        for (int y = from; y <= to; ++y) {
+                            dst[index++] += BeardContributions.beard(x - cx, y - cy, z - cz, y - cy) * 0.4f;
+                        }
                     }
                 }
             }
