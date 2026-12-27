@@ -264,6 +264,12 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     }
 
     @Override
+    public boolean hasUniqueDependencyKeys() {
+        // A square (or a filtered subset) visits each position once. Batch only large, temporary requests.
+        return aboveStarts != null && Reuse.SUPPORTED;
+    }
+
+    @Override
     public KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] getDependencies(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
         final Chunk chunk = holder.getItem().get().chunk();
         if (chunk == null) return genDeps;
