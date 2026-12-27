@@ -110,18 +110,30 @@ public final class OreKernel {
     private static double prepareSpheres(double[] data, int size, Random random, double startX, double endX,
                                          double startZ, double endZ, double startY, double endY) {
         Steps steps = Steps.BY_SIZE[size];
-        double maxRadius = 0.0;
+        double minRadius = Double.POSITIVE_INFINITY, maxRadius = 0.0;
         for (int i = 0; i < size; i++) {
             double sample = random.nextDouble() * size / 16.0;
             double radius = (steps.sineFactors[i] * sample + 1.0) / 2.0;
             data[i * 4 + 3] = radius;
+            minRadius = Math.min(minRadius, radius);
             maxRadius = Math.max(maxRadius, radius);
         }
 
         // The arguments arrive as X/Z/Y, but vanilla sums squares in X/Y/Z order.
         // The strict containment test does not need any of the interpolated centers.
         double stepDist = MathHelper.magnitude(endX - startX, endY - startY, endZ - startZ) / size;
-        removeContained(data, size, stepDist, maxRadius);
+        if (!(stepDist >= maxRadius - minRadius)) {
+            long survivors = minRadius >= 0.5 && maxRadius <= 4.5 ? outerSpheres(data, size, stepDist) : 0;
+            if (survivors == 0) {
+                removeContained(data, size, stepDist, maxRadius);
+            } else {
+                long removed = ~survivors & (-1L >>> (Long.SIZE - size));
+                while (removed != 0) {
+                    data[Long.numberOfTrailingZeros(removed) * 4 + 3] = -1.0;
+                    removed &= removed - 1;
+                }
+            }
+        }
         for (int i = 0; i < size; i++) {
             if (data[i * 4 + 3] < 0.0) continue;
             float step = steps.fractions[i];
@@ -148,6 +160,36 @@ public final class OreKernel {
             }
             return result;
         }
+    }
+
+    /**
+     * Vanilla tests containment on a line, at constant distance per step. Keep the surviving
+     * suffix in index order. If the nearest survivor and i do not contain one another, neither
+     * can any farther survivor and i: the two strict radius-difference bounds add. Likewise,
+     * a removed sphere stays covered if its covering sphere is removed later.
+     *
+     * Use these implications only with a strict margin. Radii are in [0.5, 4.5], step < 4
+     * and distance < 256; each subtraction/product in the gap rounds by less than 2^-44.
+     * A gap beyond 2^-36 therefore keeps its sign even in vanilla's squared comparison,
+     * and the margin can only grow when adding bounds. Near ties need vanilla's exact
+     * pair order: return zero before touching the radii.
+     */
+    private static long outerSpheres(double[] data, int size, double stepDist) {
+        long live = 0;
+        next: for (int i = size - 1; i >= 0; i--) {
+            double radius = data[i * 4 + 3];
+            while (live != 0) {
+                int j = Long.numberOfTrailingZeros(live);
+                double delta = radius - data[j * 4 + 3];
+                double gap = Math.abs(delta) - (j - i) * stepDist;
+                if (gap < -0x1.0p-36) break;
+                if (!(gap > 0x1.0p-36)) return 0;
+                if (delta < 0.0) continue next;
+                live &= live - 1;
+            }
+            live |= 1L << i;
+        }
+        return live;
     }
 
     private static void removeContained(double[] data, int size, double stepDist, double maxRadius) {
