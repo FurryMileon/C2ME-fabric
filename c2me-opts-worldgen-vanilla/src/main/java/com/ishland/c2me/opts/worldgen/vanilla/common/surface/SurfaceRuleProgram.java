@@ -22,7 +22,22 @@
 package com.ishland.c2me.opts.worldgen.vanilla.common.surface;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
+import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
 import net.minecraft.block.BlockState;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.util.collection.EmptyPaletteStorage;
+import net.minecraft.util.collection.PackedIntegerArray;
+import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.world.BiomeView;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.ArrayPalette;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.chunk.Palette;
+import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.chunk.ProtoChunk;
+import net.minecraft.world.chunk.SingularPalette;
 import net.minecraft.world.gen.surfacebuilder.BlockMaterialRule;
 import net.minecraft.world.gen.surfacebuilder.BlockStateRule;
 import net.minecraft.world.gen.surfacebuilder.BooleanSupplier;
@@ -31,6 +46,7 @@ import net.minecraft.world.gen.surfacebuilder.MaterialRule;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 import net.minecraft.world.gen.surfacebuilder.SequenceMaterialRule;
 import net.minecraft.world.gen.surfacebuilder.StoneDepthMaterialCondition;
+import net.minecraft.world.gen.surfacebuilder.SurfaceSampler;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 import java.util.LinkedHashSet;
@@ -182,13 +198,13 @@ public final class SurfaceRuleProgram {
         return multiple ? new Sequence(children, end, count) : first;
     }
 
-    public static BlockStateRule link(BlockStateRule root) {
+    public static BlockStateRule link(BlockStateRule root, BiomeView biomes, MaterialRuleContext context) {
         if (root instanceof Sequence sequence && sequence.children.length == 6 && sequence.end == 6) {
             BlockStateRule[] nodes = sequence.children;
             if (nodes[0] instanceof Guard foundation && nodes[1] instanceof OreWitness a
                     && nodes[2] instanceof OreWitness b && a.matchesGrid(b) && nodes[3] instanceof Guard upper) {
                 BlockStateRule surface = linear(upper.followup);
-                BlockStateRule height = heightLayers(foundation, a, b, upper.test, surface, nodes[4], nodes[5]);
+                BlockStateRule height = heightLayers(foundation, a, b, upper.test, surface, nodes[4], nodes[5], biomes, context);
                 return height != null ? height
                         : new Layers(foundation, a, b, upper.test, surface, linear(nodes[4]), nodes[5]);
             }
@@ -199,7 +215,8 @@ public final class SurfaceRuleProgram {
 
     private static BlockStateRule heightLayers(Guard foundation, OreWitness first, OreWitness second,
                                               BooleanSupplier upper, BlockStateRule surface,
-                                              BlockStateRule strata, BlockStateRule fallback) {
+                                              BlockStateRule strata, BlockStateRule fallback,
+                                              BiomeView biomes, MaterialRuleContext context) {
         if (!(foundation.test instanceof ScalarSurfaceTests.VerticalBand foundationBand)) return null;
         BlockState foundationState = constantState(foundation.followup);
         BlockState fallbackState = constantState(fallback);
@@ -218,13 +235,104 @@ public final class SurfaceRuleProgram {
         if (gradientState == null) return null;
 
         BlockStateRule strataPrefix = null;
+        BiomeGates biomeGates = null;
         if (sequence != null) {
             Step[] steps = new Step[sequence.count - gradient.count];
             sequence.emit(steps, 0, tail);
             strataPrefix = new Linked(steps);
+            biomeGates = BiomeGates.of(biomes, steps, context);
         }
         return new HeightLayers(foundationBand, foundationState, first, second, upper, surface, DepthGates.of(surface),
-                strataPrefix, gradientBand, gradientState, fallbackState);
+                strataPrefix, biomeGates, gradientBand, gradientState, fallbackState);
+    }
+
+    /** A cave biome elsewhere in the chunk need not disable spans in this section.
+     * Every top-level branch preceding the deep stone gradient must be biome guarded. */
+    private static final class BiomeGates {
+        private static final boolean PLAIN = WorldgenMixins.unmodified(SurfaceSampler.class, "<init>")
+                && WorldgenMixins.unmodified(MaterialRuleContext.class, "<init>", "getCurrentBiome", "getBlockX", "getBlockZ")
+                && WorldgenMixins.unmodified(ProtoChunk.class, "getBiome", "getSection", "getSectionIndex",
+                "isOutOfHeightLimit", "getBottomY", "getTopYInclusive", "getMaxStatus")
+                && WorldgenMixins.unmodified(ChunkSection.class, "getBiome", "getBiomeContainer")
+                && WorldgenMixins.unmodified(PalettedContainer.class, "get")
+                && WorldgenMixins.unmodified(ChunkSectionPos.class, "getLocalCoord")
+                && WorldgenMixins.unmodified(ArrayPalette.class, SingularPalette.class, PackedIntegerArray.class, EmptyPaletteStorage.class);
+
+        private final ProtoChunk chunk;
+        private final Step[] steps;
+        private final MaterialRuleContext context;
+        private int allOpen = Integer.MIN_VALUE;
+        // Direct holder sets are immutable. In a mixed section, usually one
+        // cave and one ordinary biome alternate, in either palette order.
+        private RegistryEntry<Biome> accepted;
+        private RegistryEntry<Biome> rejected;
+
+        private BiomeGates(ProtoChunk chunk, Step[] steps, MaterialRuleContext context) {
+            this.chunk = chunk;
+            this.steps = steps;
+            this.context = context;
+        }
+
+        static BiomeGates of(BiomeView view, Step[] steps, MaterialRuleContext context) {
+            if (!PLAIN || !(view instanceof ProtoChunk chunk) || chunk.getClass() != ProtoChunk.class
+                    || !chunk.getMaxStatus().isAtLeast(ChunkStatus.BIOMES)) return null;
+            for (int pc = 0; pc < steps.length; pc = steps[pc].onFalse) {
+                if (!(steps[pc].test instanceof ScalarSurfaceTests.DirectBiome test) || test.context != context) return null;
+            }
+            return new BiomeGates(chunk, steps, context);
+        }
+
+        @SuppressWarnings("unchecked")
+        int shutBottom(int bottom, int y) {
+            // A veto only sends us back to the ordinary rule, so it can be remembered.
+            if (allOpen == (y >> 4) || chunk.isOutOfHeightLimit(y)) return y + 1;
+            ChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+            if (section.getClass() != ChunkSection.class) return y + 1;
+            var biomes = section.getBiomeContainer();
+            if (biomes.getClass() != PalettedContainer.class) return y + 1;
+            // A callback in an earlier column may have changed either the palette or
+            // its storage. Do not retain the mask or the snapshot across a rule call.
+            var data = SectionData.snapshot((PalettedContainer<?>) biomes);
+            if (data == null) return y + 1;
+            var palette = (Palette<RegistryEntry<Biome>>) data.palette();
+            bottom = Math.max(bottom, y & ~15);
+            if (palette.getClass() == SingularPalette.class && data.storage().getClass() == EmptyPaletteStorage.class) {
+                if (!open(palette.get(0))) return bottom;
+                allOpen = y >> 4;
+                return y + 1;
+            }
+            if (palette.getClass() != ArrayPalette.class || data.storage().getClass() != PackedIntegerArray.class
+                    || palette.getSize() > Integer.SIZE || ((BlockPaletteAccess) biomes).c2me$blockStrategy().getSideLength() != 16) {
+                return y + 1;
+            }
+            int active = 0;
+            for (int i = 0; i < palette.getSize(); i++) {
+                if (open(palette.get(i))) active |= 1 << i;
+            }
+            if (active == 0) return bottom;
+
+            // A cave elsewhere in this section is irrelevant. Only stop at the
+            // first matching biome in this column of the block-resolution grid.
+            int column = (context.getBlockZ() & 15) << 4 | (context.getBlockX() & 15);
+            for (int at = y; at >= bottom; at--) {
+                int id = data.storage().get((at & 15) << 8 | column);
+                if ((active & (1 << id)) != 0) return at + 1;
+            }
+            return bottom;
+        }
+
+        private boolean open(RegistryEntry<Biome> entry) {
+            if (entry == rejected) return false;
+            if (entry == accepted || entry.getClass() != RegistryEntry.Reference.class) return true;
+            for (int pc = 0; pc < steps.length; pc = steps[pc].onFalse) {
+                if (((ScalarSurfaceTests.DirectBiome) steps[pc].test).contains(entry)) {
+                    accepted = entry;
+                    return true;
+                }
+            }
+            rejected = entry;
+            return false;
+        }
     }
 
     /** Stone depth tests of which one has to pass before a program can produce anything. */
@@ -274,14 +382,15 @@ public final class SurfaceRuleProgram {
 
     private record HeightLayers(ScalarSurfaceTests.VerticalBand foundation, BlockState foundationState,
                                 OreWitness first, OreWitness second, BooleanSupplier upper,
-                                BlockStateRule surface, DepthGates surfaceGates, BlockStateRule strataPrefix,
+                                BlockStateRule surface, DepthGates surfaceGates, BlockStateRule strataPrefix, BiomeGates biomeGates,
                                 ScalarSurfaceTests.VerticalBand gradient, BlockState gradientState,
                                 BlockState fallbackState) implements UniformRule {
         // Where the surface rules cannot apply (below the preliminary surface, or too deep in the stone),
         // outside both gradients and away from veins only the deepslate split is left.
         @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
             int bottom = Math.max(foundation.floor() + 1, foundation.ceiling());
-            if (y < bottom || strataPrefix != null || !(upper instanceof ScalarSurfaceTests.AboveSurface above)) {
+            if (y < bottom || (strataPrefix != null && biomeGates == null)
+                    || !(upper instanceof ScalarSurfaceTests.AboveSurface above)) {
                 return y + 1;
             }
             if (y >= above.context().estimateSurfaceHeight()) {
@@ -295,7 +404,9 @@ public final class SurfaceRuleProgram {
             } else if (y > gradient.floor()) {
                 return y + 1;
             }
-            return first.missBottom(second, bottom, y);
+            bottom = first.missBottom(second, bottom, y);
+            if (biomeGates == null || bottom > y) return bottom;
+            return biomeGates.shutBottom(Math.max(bottom, groundBottom), y);
         }
 
         @Override public BlockState uniformState(int y) {
@@ -403,6 +514,13 @@ public final class SurfaceRuleProgram {
     }
 
     private record Step(BooleanSupplier test, int onFalse, BlockStateRule callback) {
+        // Let the two frequent column tests inline even when the same program
+        // also visits arbitrary water, noise, temperature and mod predicates.
+        private boolean matches() {
+            if (test instanceof ScalarSurfaceTests.DirectBiome biome) return biome.get();
+            if (test instanceof ScalarSurfaceTests.StoneDepth depth) return depth.get();
+            return test == null || test.get();
+        }
     }
 
     private record Linked(Step[] steps) implements BlockStateRule {
@@ -411,7 +529,7 @@ public final class SurfaceRuleProgram {
             Step[] steps = this.steps;
             for (int pc = 0; pc < steps.length; ) {
                 Step step = steps[pc];
-                if (step.test != null && !step.test.get()) {
+                if (!step.matches()) {
                     pc = step.onFalse;
                     continue;
                 }

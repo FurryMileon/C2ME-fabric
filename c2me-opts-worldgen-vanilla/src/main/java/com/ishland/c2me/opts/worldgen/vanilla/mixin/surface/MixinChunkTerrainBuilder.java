@@ -23,15 +23,22 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.surface;
 
 import com.ishland.c2me.opts.worldgen.vanilla.common.surface.SurfaceRuleProgram;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.world.BiomeView;
 import net.minecraft.world.gen.surfacebuilder.BlockStateRule;
+import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 import net.minecraft.world.gen.surfacebuilder.SurfaceSampler;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = SurfaceSampler.class, priority = 1000)
 public abstract class MixinChunkTerrainBuilder {
+    @Shadow @Final private MaterialRuleContext materialRuleContext;
+
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/surfacebuilder/MaterialRule;getBlockStateRule(Lnet/minecraft/world/gen/surfacebuilder/MaterialRuleContext;)Lnet/minecraft/world/gen/surfacebuilder/BlockStateRule;"))
-    private BlockStateRule c2me$linkProgram(BlockStateRule compiled) {
-        return SurfaceRuleProgram.link(compiled);
+    private BlockStateRule c2me$linkProgram(BlockStateRule compiled, @Local(argsOnly = true) BiomeView biomes) {
+        return SurfaceRuleProgram.link(compiled, biomes, this.materialRuleContext);
     }
 }
