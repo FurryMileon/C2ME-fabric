@@ -3,6 +3,7 @@
   "package": "com.ishland.c2me.opts.worldgen.general.testmixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ForeignClimateSearch"
+    "ForeignClimateSearch",
+    "ForeignJitterAccess"
   ]
 }

@@ -58,14 +58,18 @@ import java.util.Arrays;
 public final class BiomeUpscale {
     public static final boolean PLAIN = WorldgenMixins.unmodified(PalettedContainer.class, "get", "setUnsafe", "setInternal",
             "onResize", "fillUnsafe", "recreate")
-            & WorldgenMixins.unmodified(GenerationBiomeView.class, PaletteProvider.class, PackedIntegerArray.class,
+            & WorldgenMixins.privateStorage(GenerationBiomeView.class, double[].class)
+            & WorldgenMixins.unmodified(PaletteProvider.class, PackedIntegerArray.class,
             ArrayPalette.class, BiMapPalette.class, Int2ObjectBiMap.class, SingularPalette.class,
-            ChunkBiomeSupplier.class, RegistryEntry.Reference.class);
+            ChunkBiomeSupplier.class, RegistryEntry.Reference.class)
+            & WorldgenMixins.unmodified(BiomeAccess.class, "mixSeed1", "mixSeed2", "latticePointJitter");
     private static final VarHandle BYTES_AS_LONG = MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
     private static final VarHandle BYTES_AS_INT = MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.LITTLE_ENDIAN);
     private static final VarHandle BYTES_AS_SHORT = MethodHandles.byteArrayViewVarHandle(short[].class, ByteOrder.LITTLE_ENDIAN);
     private static final int ID = 63;
-    private static final int JITTERED = 64;
+    // Four noise layers plus a neighbour on each side, just like the horizontal axes.
+    private static final int STRIDE = 6;
+    public static final int JITTER_COUNT = 3 * 6 * 6 * STRIDE;
 
     private final RegistryEntry<Biome>[] biomes;
     private final double[] jitters;
@@ -75,7 +79,8 @@ public final class BiomeUpscale {
     private final int baseZ;
     private final long seed;
     private final INativeBiomeView kernel;
-    private final byte[] cells; // per noise cell: index into table, plus JITTERED
+    private final byte[] cells; // per noise cell: index into table
+    private final boolean[] jittered = new boolean[6 * 6 * STRIDE];
     private final long[] layers; // per noise y: set of table indices
     @SuppressWarnings("unchecked")
     private final RegistryEntry<Biome>[] table = new RegistryEntry[ID + 1];
@@ -100,18 +105,12 @@ public final class BiomeUpscale {
         this.layers = new long[height];
     }
 
-    /** Number the cells of a view that vanilla has already generated, jitter included. */
-    public void scan() {
-        for (int column = 0; column < this.biomes.length; column += this.height) {
-            for (int y = 0; y < this.height; y++) {
-                this.number(column + y, y, this.biomes[column + y]);
-                this.cells[column + y] |= JITTERED;
-            }
+    /** A view may be generated again with a different supplier. Keep vanilla's x,z,y order for arbitrary lookups. */
+    public void read(BiomeSupplier lookup) {
+        if (!(lookup instanceof NeighborBiomes neighbors)) {
+            this.readCells(lookup, 0, 6, 0, 6);
+            return;
         }
-    }
-
-    /** Replaces GenerationBiomeView.generate, reading whole neighbour sections where they hold one biome. */
-    public void read(NeighborBiomes neighbors) {
         final int chunkX = (this.baseX + 1) >> 2;
         final int chunkZ = (this.baseZ + 1) >> 2;
         for (int dx = -1; dx <= 1; dx++) {
@@ -145,6 +144,11 @@ public final class BiomeUpscale {
                 return;
             }
         }
+        this.readCells(source, minX, sizeX, minZ, sizeZ);
+    }
+
+    private void readCells(BiomeSupplier source, int minX, int sizeX, int minZ, int sizeZ) {
+        final int height = this.height;
         for (int x = minX; x < minX + sizeX; x++) {
             for (int z = minZ; z < minZ + sizeZ; z++) {
                 for (int y = 0; y < height; y++) {
@@ -197,10 +201,6 @@ public final class BiomeUpscale {
 
     private void put(int index, int y, RegistryEntry<Biome> biome) {
         this.biomes[index] = biome;
-        this.number(index, y, biome);
-    }
-
-    private void number(int index, int y, RegistryEntry<Biome> biome) {
         final int id = this.id(biome);
         if (id >= 0) {
             this.cells[index] = (byte) id;
@@ -209,6 +209,10 @@ public final class BiomeUpscale {
     }
 
     private int id(RegistryEntry<Biome> biome) {
+        if (biome == null) {
+            this.usable = false;
+            return -1;
+        }
         if (biome == this.last) return this.lastId;
         int id = 0;
         while (id < this.count && this.table[id] != biome) id++;
@@ -236,7 +240,7 @@ public final class BiomeUpscale {
         long present = 0;
         for (int y = first - 1; y <= first + 4; y++) present |= this.layers[y];
         final int biomeCount = Long.bitCount(present);
-        final int initial = this.cells[7 * this.height + first] & ID;
+        final int initial = this.cells[7 * this.height + first];
         final PalettedContainer<RegistryEntry<Biome>> out = (PalettedContainer<RegistryEntry<Biome>>)
                 template.recreate(this.table[initial], MathHelper.ceilLog2(biomeCount));
         if (biomeCount == 1) return out;
@@ -262,6 +266,7 @@ public final class BiomeUpscale {
         final byte[] out = this.section;
         final int[] ids = this.paletteIds;
         Arrays.fill(ids, -1);
+        Arrays.fill(this.jittered, false);
         ids[initial] = 0;
         final int height = this.height;
         final int xStride = 6 * height;
@@ -278,11 +283,11 @@ public final class BiomeUpscale {
                     final int maxY = Math.min(qy * 4 + 2, 16);
                     final int cellY = first - 1 + qy;
                     final int base = (qx * 6 + qz) * height + cellY;
-                    final int id = cells[base] & ID;
-                    if (id == (cells[base + 1] & ID) && id == (cells[base + height] & ID)
-                            && id == (cells[base + height + 1] & ID) && id == (cells[base + xStride] & ID)
-                            && id == (cells[base + xStride + 1] & ID) && id == (cells[base + xStride + height] & ID)
-                            && id == (cells[base + xStride + height + 1] & ID)) {
+                    final int id = cells[base];
+                    if (id == cells[base + 1] && id == cells[base + height]
+                            && id == cells[base + height + 1] && id == cells[base + xStride]
+                            && id == cells[base + xStride + 1] && id == cells[base + xStride + height]
+                            && id == cells[base + xStride + height + 1]) {
                         // Rows along x are two or four blocks wide.
                         final int value = this.paletteId(palette, owner, id) * 0x01010101;
                         for (int y = minY; y < maxY; y++) {
@@ -294,16 +299,23 @@ public final class BiomeUpscale {
                         }
                         continue;
                     }
+                    // The biome table spans the view. Jitter coordinates are local to this section;
+                    // the Java and native kernels only read these eight corners before we move on.
+                    final int jitterBase = (qx * 6 + qz) * STRIDE + qy;
                     long known = 0; // palette id of each corner's biome, 0xFF while it has none
                     for (int corner = 0; corner < 8; corner++) {
-                        this.jitter(qx + (corner >> 2), cellY + ((corner >> 1) & 1), qz + (corner & 1));
-                        final int local = cells[base + (corner >> 2) * xStride + ((corner >> 1) & 1)
-                                + (corner & 1) * height] & ID;
+                        final int dy = (corner >> 1) & 1;
+                        final int index = jitterBase + (corner >> 2) * (6 * STRIDE) + (corner & 1) * STRIDE + dy;
+                        if (!this.jittered[index]) {
+                            this.jitter(index, qx + (corner >> 2), cellY + dy, qz + (corner & 1));
+                            this.jittered[index] = true;
+                        }
+                        final int local = cells[base + (corner >> 2) * xStride + dy + (corner & 1) * height];
                         known |= (long) (ids[local] & 0xFF) << (corner * 8);
                     }
                     final double dy = ((minY - 2) & 3) * 0.25;
                     // The kernel cannot hand out ids in vanilla's order; the loop below redoes such a cell.
-                    if (this.kernel != null && this.kernel.c2me$fiddleCell(this.jitters, base, height, out,
+                    if (this.kernel != null && this.kernel.c2me$fiddleCell(this.jitters, jitterBase, STRIDE, out,
                             minY << 8 | minZ << 4 | minX, known, ((minX - 2) & 3) * 0.25, dy, ((minZ - 2) & 3) * 0.25,
                             maxX - minX, maxY - minY, maxZ - minZ)) {
                         continue;
@@ -311,12 +323,12 @@ public final class BiomeUpscale {
                     for (int x = minX; x < maxX; x++) {
                         final double dx = ((x - 2) & 3) * 0.25;
                         for (int z = minZ; z < maxZ; z++) {
-                            int winners = CachedBiomeFiddle.nearestColumn(this.jitters, base, height, dx, dy,
+                            int winners = CachedBiomeFiddle.nearestColumn(this.jitters, jitterBase, STRIDE, dx, dy,
                                     ((z - 2) & 3) * 0.25, maxY - minY == 4);
                             for (int y = minY; y < maxY; y++) {
                                 final int corner = winners & 7;
                                 out[y << 8 | z << 4 | x] = (byte) this.paletteId(palette, owner,
-                                        cells[base + (corner >> 2) * xStride + ((corner >> 1) & 1) + (corner & 1) * height] & ID);
+                                        cells[base + (corner >> 2) * xStride + ((corner >> 1) & 1) + (corner & 1) * height]);
                                 winners >>>= 3;
                             }
                         }
@@ -332,14 +344,20 @@ public final class BiomeUpscale {
         return result;
     }
 
-    public void jitter(int index) {
-        this.jitter(index / (6 * this.height), index % this.height, index / this.height % 6);
+    /** Vanilla may also query a single point, independent of the section currently being filled. */
+    public double distance(int cell, double dx, double dy, double dz) {
+        int column = cell / this.height;
+        long mixed = BiomeAccessInvoker.c2me$mixSeed1(this.seed, this.baseX + column / 6,
+                this.baseY + cell % this.height, this.baseZ + column % 6);
+        dx += BiomeAccessInvoker.c2me$latticePointJitter(mixed);
+        mixed = BiomeAccessInvoker.c2me$mixSeed2(this.seed, mixed);
+        dy += BiomeAccessInvoker.c2me$latticePointJitter(mixed);
+        mixed = BiomeAccessInvoker.c2me$mixSeed2(this.seed, mixed);
+        dz += BiomeAccessInvoker.c2me$latticePointJitter(mixed);
+        return MathHelper.square(dx) + MathHelper.square(dy) + MathHelper.square(dz);
     }
 
-    private void jitter(int x, int y, int z) {
-        final int index = (x * 6 + z) * this.height + y;
-        if ((this.cells[index] & JITTERED) != 0) return;
-        this.cells[index] |= JITTERED;
+    private void jitter(int index, int x, int y, int z) {
         long mixed = BiomeAccessInvoker.c2me$mixSeed1(this.seed, this.baseX + x, this.baseY + y, this.baseZ + z);
         this.jitters[3 * index] = BiomeAccessInvoker.c2me$latticePointJitter(mixed);
         mixed = BiomeAccessInvoker.c2me$mixSeed2(this.seed, mixed);
