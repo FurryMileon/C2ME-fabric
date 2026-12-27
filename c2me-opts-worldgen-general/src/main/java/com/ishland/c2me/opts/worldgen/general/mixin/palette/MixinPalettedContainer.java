@@ -22,10 +22,13 @@
 package com.ishland.c2me.opts.worldgen.general.mixin.palette;
 
 import com.ishland.c2me.base.common.util.WorldgenMixins;
+import com.ishland.c2me.opts.worldgen.general.common.region.PaletteGrowth;
 import com.ishland.c2me.opts.worldgen.general.common.region.PalettePacking;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.util.collection.PaletteStorage;
 import net.minecraft.util.thread.LockHelper;
 import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.ReadableContainer;
@@ -118,6 +121,13 @@ public abstract class MixinPalettedContainer {
         if (palette instanceof SingularPalette<?> single) return single.get(index);
         if (palette instanceof BiMapPalette<?> hashed) return hashed.get(index);
         return palette.get(index);
+    }
+
+    @WrapWithCondition(method = "onResize", at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/world/chunk/PalettedContainer$Data;importFrom(Lnet/minecraft/world/chunk/Palette;Lnet/minecraft/util/collection/PaletteStorage;)V"),
+            require = 0, expect = 0, allow = 1)
+    private <T> boolean c2me$growPalette(PalettedContainer.Data<T> destination, Palette<T> source, PaletteStorage storage) {
+        return ((Object) this).getClass() != PalettedContainer.class || !PaletteGrowth.copy(destination, source, storage);
     }
 
     @SuppressWarnings("unchecked")
