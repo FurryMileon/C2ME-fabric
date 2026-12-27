@@ -40,11 +40,11 @@ public abstract class MixinWaterCondition {
 
     @ModifyReturnValue(method = "getPredicate", at = @At("RETURN"))
     private BooleanSupplier c2me$directWaterTest(BooleanSupplier compiled, MaterialRuleContext context) {
-        if (this.surfaceDepthMultiplier != 0 || compiled == null
+        if (!ScalarSurfaceTests.WaterHeight.PLAIN || compiled == null
                 || !SurfaceRuleProgram.unmodified(WaterMaterialCondition.class) || !SurfaceRuleProgram.unmodified(compiled.getClass())
                 || !compiled.getClass().getName().equals(WaterMaterialCondition.class.getName() + "$1")) {
             return compiled;
         }
-        return ScalarSurfaceTests.waterHeight(context, this.offset, this.addStoneDepth);
+        return new ScalarSurfaceTests.WaterHeight(context, this.offset, this.surfaceDepthMultiplier, this.addStoneDepth);
     }
 }

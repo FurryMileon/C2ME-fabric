@@ -35,6 +35,7 @@ import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.Palette;
+import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.ProtoChunk;
 import net.minecraft.world.chunk.SingularPalette;
@@ -92,14 +93,15 @@ public final class SurfaceRuleProgram {
     private SurfaceRuleProgram() {
     }
 
-    /** A rule that can tell where, in the context's column, its result depends on nothing but the height. */
+    /** A rule that can certify a run of one material within a ground column. */
     public interface UniformRule extends BlockStateRule {
         /**
          * For ground at y with stone above it up to depthAbove blocks and down to groundBottom: every height from
          * the returned one up to y gets {@link #uniformState}(y); above y if there is none.
          */
-        int uniformBottom(int y, int depthAbove, int groundBottom);
+        int uniformBottom(int y, int depthAbove, int groundBottom, int fluidHeight);
 
+        /** Read immediately after a successful uniformBottom at the same position. */
         BlockState uniformState(int y);
     }
 
@@ -108,7 +110,7 @@ public final class SurfaceRuleProgram {
             return state;
         }
 
-        @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
+        @Override public int uniformBottom(int y, int depthAbove, int groundBottom, int fluidHeight) {
             return Integer.MIN_VALUE;
         }
 
@@ -240,10 +242,10 @@ public final class SurfaceRuleProgram {
             Step[] steps = new Step[sequence.count - gradient.count];
             sequence.emit(steps, 0, tail);
             strataPrefix = new Linked(steps);
-            biomeGates = BiomeGates.of(biomes, steps, context);
+            biomeGates = BiomeGates.of(biomes, steps, 0, steps.length, context);
         }
         return new HeightLayers(foundationBand, foundationState, first, second, upper, surface, DepthGates.of(surface),
-                strataPrefix, biomeGates, gradientBand, gradientState, fallbackState);
+                Cover.of(surface, context, biomes), strataPrefix, biomeGates, gradientBand, gradientState, fallbackState);
     }
 
     /** A cave biome elsewhere in the chunk need not disable spans in this section.
@@ -260,26 +262,31 @@ public final class SurfaceRuleProgram {
 
         private final ProtoChunk chunk;
         private final Step[] steps;
+        private final int from, end;
         private final MaterialRuleContext context;
+        private Class<?> provider;
         private int allOpen = Integer.MIN_VALUE;
         // Direct holder sets are immutable. In a mixed section, usually one
         // cave and one ordinary biome alternate, in either palette order.
         private RegistryEntry<Biome> accepted;
         private RegistryEntry<Biome> rejected;
 
-        private BiomeGates(ProtoChunk chunk, Step[] steps, MaterialRuleContext context) {
+        private BiomeGates(ProtoChunk chunk, Step[] steps, int from, int end, MaterialRuleContext context) {
             this.chunk = chunk;
             this.steps = steps;
+            this.from = from;
+            this.end = end;
             this.context = context;
         }
 
-        static BiomeGates of(BiomeView view, Step[] steps, MaterialRuleContext context) {
+        static BiomeGates of(BiomeView view, Step[] steps, int from, int end, MaterialRuleContext context) {
             if (!PLAIN || !(view instanceof ProtoChunk chunk) || chunk.getClass() != ProtoChunk.class
                     || !chunk.getMaxStatus().isAtLeast(ChunkStatus.BIOMES)) return null;
-            for (int pc = 0; pc < steps.length; pc = steps[pc].onFalse) {
-                if (!(steps[pc].test instanceof ScalarSurfaceTests.DirectBiome test) || test.context != context) return null;
+            for (int pc = from; pc < end; pc = steps[pc].onFalse) {
+                if (steps[pc].onFalse > end || !(steps[pc].test instanceof ScalarSurfaceTests.DirectBiome test)
+                        || test.context != context) return null;
             }
-            return new BiomeGates(chunk, steps, context);
+            return new BiomeGates(chunk, steps, from, end, context);
         }
 
         @SuppressWarnings("unchecked")
@@ -290,6 +297,12 @@ public final class SurfaceRuleProgram {
             if (section.getClass() != ChunkSection.class) return y + 1;
             var biomes = section.getBiomeContainer();
             if (biomes.getClass() != PalettedContainer.class) return y + 1;
+            var strategy = ((BlockPaletteAccess) biomes).c2me$blockStrategy();
+            if (provider != strategy.getClass()) {
+                if (strategy.getClass().getNestHost() != PaletteProvider.class) return y + 1;
+                provider = strategy.getClass();
+            }
+            if (strategy.getSideLength() != 16) return y + 1;
             // A callback in an earlier column may have changed either the palette or
             // its storage. Do not retain the mask or the snapshot across a rule call.
             var data = SectionData.snapshot((PalettedContainer<?>) biomes);
@@ -302,7 +315,7 @@ public final class SurfaceRuleProgram {
                 return y + 1;
             }
             if (palette.getClass() != ArrayPalette.class || data.storage().getClass() != PackedIntegerArray.class
-                    || palette.getSize() > Integer.SIZE || ((BlockPaletteAccess) biomes).c2me$blockStrategy().getSideLength() != 16) {
+                    || palette.getSize() > Integer.SIZE) {
                 return y + 1;
             }
             int active = 0;
@@ -310,6 +323,10 @@ public final class SurfaceRuleProgram {
                 if (open(palette.get(i))) active |= 1 << i;
             }
             if (active == 0) return bottom;
+            if (Integer.bitCount(active) == palette.getSize()) {
+                allOpen = y >> 4;
+                return y + 1;
+            }
 
             // A cave elsewhere in this section is irrelevant. Only stop at the
             // first matching biome in this column of the block-resolution grid.
@@ -324,7 +341,7 @@ public final class SurfaceRuleProgram {
         private boolean open(RegistryEntry<Biome> entry) {
             if (entry == rejected) return false;
             if (entry == accepted || entry.getClass() != RegistryEntry.Reference.class) return true;
-            for (int pc = 0; pc < steps.length; pc = steps[pc].onFalse) {
+            for (int pc = from; pc < end; pc = steps[pc].onFalse) {
                 if (((ScalarSurfaceTests.DirectBiome) steps[pc].test).contains(entry)) {
                     accepted = entry;
                     return true;
@@ -380,14 +397,74 @@ public final class SurfaceRuleProgram {
         }
     }
 
+    /** In the common surface program, below the first stone the only branch
+     * before a fixed cover (typically dirt) is the check for deep water. */
+    private static final class Cover {
+        private final ScalarSurfaceTests.WaterHeight water;
+        private final ScalarSurfaceTests.StoneDepth depth;
+        private final BiomeGates exceptions;
+        private final BlockState state;
+        private boolean selected;
+
+        private Cover(ScalarSurfaceTests.WaterHeight water, ScalarSurfaceTests.StoneDepth depth,
+                      BiomeGates exceptions, BlockState state) {
+            this.water = water;
+            this.depth = depth;
+            this.exceptions = exceptions;
+            this.state = state;
+        }
+
+        static Cover of(BlockStateRule surface, MaterialRuleContext context, BiomeView biomes) {
+            if (!(surface instanceof Linked linked)) return null;
+            ScalarSurfaceTests.WaterHeight water = null;
+            for (int pc = 0; pc < linked.steps.length;) {
+                Step step = linked.steps[pc];
+                if (step.test instanceof ScalarSurfaceTests.StoneDepth depth && depth.context() == context
+                        && !depth.ceiling() && depth.secondaryDepthRange() == 0) {
+                    if (!depth.addSurfaceDepth() && depth.offset() == 0) {
+                        // At depth > 1 an on-floor test always takes the false jump.
+                        pc = step.onFalse;
+                        continue;
+                    }
+                    if (step.callback != null) {
+                        BlockState state = constantState(step.callback);
+                        return state == null ? null : new Cover(water, depth, null, state);
+                    }
+                    // A run can also end in the default cover after biome-specific
+                    // alternatives, provided none of those gates opens at its cells.
+                    int tail = step.onFalse - 1;
+                    if (tail <= pc || linked.steps[tail].test != null) return null;
+                    BlockState state = constantState(linked.steps[tail].callback);
+                    if (state == null) return null;
+                    BiomeGates gates = BiomeGates.of(biomes, linked.steps, pc + 1, tail, context);
+                    return gates == null ? null : new Cover(water, depth, gates, state);
+                }
+                if (water != null || !(step.test instanceof ScalarSurfaceTests.WaterHeight check)
+                        || check.context() != context || !check.addStoneDepth() || step.callback != null) return null;
+                water = check;
+                pc++;
+            }
+            return null;
+        }
+
+        int bottom(int y, int depthAbove, int fluidHeight, int lower) {
+            // y + depthAbove does not change while descending through this run.
+            if (water != null && !water.matches(fluidHeight, y + depthAbove)) return y + 1;
+            int limit = depth.limit();
+            if (depthAbove > limit) return y + 1;
+            int bottom = (int) Math.max(lower, (long) y + depthAbove - limit);
+            return exceptions == null ? bottom : exceptions.shutBottom(bottom, y);
+        }
+    }
+
     private record HeightLayers(ScalarSurfaceTests.VerticalBand foundation, BlockState foundationState,
                                 OreWitness first, OreWitness second, BooleanSupplier upper,
-                                BlockStateRule surface, DepthGates surfaceGates, BlockStateRule strataPrefix, BiomeGates biomeGates,
+                                BlockStateRule surface, DepthGates surfaceGates, Cover cover, BlockStateRule strataPrefix, BiomeGates biomeGates,
                                 ScalarSurfaceTests.VerticalBand gradient, BlockState gradientState,
                                 BlockState fallbackState) implements UniformRule {
         // Where the surface rules cannot apply (below the preliminary surface, or too deep in the stone),
         // outside both gradients and away from veins only the deepslate split is left.
-        @Override public int uniformBottom(int y, int depthAbove, int groundBottom) {
+        @Override public int uniformBottom(int y, int depthAbove, int groundBottom, int fluidHeight) {
             int bottom = foundation.uniformBottom(y);
             if (bottom > y) return bottom;
             if (foundation.at(y)) return bottom;
@@ -395,7 +472,16 @@ public final class SurfaceRuleProgram {
                     || !(upper instanceof ScalarSurfaceTests.AboveSurface above)) {
                 return y + 1;
             }
-            if (y >= above.context().estimateSurfaceHeight()) {
+            int preliminary = above.context().estimateSurfaceHeight();
+            if (y >= preliminary) {
+                if (cover != null && depthAbove > 1) {
+                    int start = cover.bottom(y, depthAbove, fluidHeight, Math.max(groundBottom, Math.max(bottom, preliminary)));
+                    if (start <= y) {
+                        int low = first.missBottom(second, start, y);
+                        cover.selected = true;
+                        return low;
+                    }
+                }
                 if (surfaceGates == null) return y + 1;
                 bottom = surfaceGates.shutBottom(bottom, y, depthAbove, groundBottom);
                 if (bottom > y) return bottom;
@@ -403,12 +489,14 @@ public final class SurfaceRuleProgram {
             bottom = Math.max(bottom, gradient.uniformBottom(y));
             if (bottom > y) return bottom;
             bottom = first.missBottom(second, bottom, y);
-            if (biomeGates == null || bottom > y) return bottom;
-            return biomeGates.shutBottom(Math.max(bottom, groundBottom), y);
+            if (biomeGates != null && bottom <= y) bottom = biomeGates.shutBottom(Math.max(bottom, groundBottom), y);
+            if (cover != null) cover.selected = false;
+            return bottom;
         }
 
         @Override public BlockState uniformState(int y) {
             if (foundation.at(y)) return foundationState;
+            if (cover != null && cover.selected) return cover.state;
             return gradient.at(y) ? gradientState : fallbackState;
         }
 

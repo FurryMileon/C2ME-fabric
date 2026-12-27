@@ -183,16 +183,17 @@ public final class ScalarSurfaceTests {
         }
     }
 
-    public static BooleanSupplier waterHeight(MaterialRuleContext context, int offset, boolean addStoneDepth) {
-        if (addStoneDepth) {
-            return () -> {
-                int water = context.getFluidHeight();
-                return water == Integer.MIN_VALUE || context.getBlockY() + context.getStoneDepthAbove() >= water + offset;
-            };
+    public record WaterHeight(MaterialRuleContext context, int offset, int multiplier, boolean addStoneDepth)
+            implements BooleanSupplier {
+        public static final boolean PLAIN = WorldgenMixins.unmodified(MaterialRuleContext.class,
+                "getFluidHeight", "getBlockY", "getStoneDepthAbove", "getRunDepth");
+
+        boolean matches(int water, int level) {
+            return water == Integer.MIN_VALUE || level >= water + offset + context.getRunDepth() * multiplier;
         }
-        return () -> {
-            int water = context.getFluidHeight();
-            return water == Integer.MIN_VALUE || context.getBlockY() >= water + offset;
-        };
+
+        @Override public boolean get() {
+            return matches(context.getFluidHeight(), context.getBlockY() + (addStoneDepth ? context.getStoneDepthAbove() : 0));
+        }
     }
 }

@@ -154,7 +154,7 @@ public final class ColumnFill {
             stoneDepthAbove++;
             if (!inside) continue;
             if (uniform != null && !carved && !uncovered) {
-                int bandBottom = uniform.uniformBottom(y, stoneDepthAbove, y - i + Math.max(groundBottom, 0));
+                int bandBottom = uniform.uniformBottom(y, stoneDepthAbove, y - i + Math.max(groundBottom, 0), fluidHeight);
                 if (bandBottom <= y) {
                     BlockState state = uniform.uniformState(y);
                     if (dry(state)) {
