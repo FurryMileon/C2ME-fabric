@@ -151,10 +151,59 @@ static inline void ridge_knots(const float *src, float *dst, float fx, float fz)
     }
 }
 
+#if defined(__AVX512F__)
+typedef float ridge_cell_t __attribute__((ext_vector_type(16)));
+typedef struct { __m512 lower, slope; } ridge_span_t;
+
+// Prepare sixteen slopes at once, before broadcasting each successive pair
+// of cells. Every group reads seventeen knots; the last ends at knot 48.
+static inline ridge_span_t ridge_span(const float *src) {
+    const __m512 lower = _mm512_loadu_ps(src);
+    return (ridge_span_t) { lower, (_mm512_loadu_ps(src + 1) - lower) * .125f };
+}
+
+static inline ridge_cell_t ridge_cell(ridge_span_t span, __m512i cell) {
+    const ridge_cell_t offsets = {0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7};
+    return _mm512_permutexvar_ps(cell, span.lower) + _mm512_permutexvar_ps(cell, span.slope) * offsets;
+}
+#else
 typedef float ridge_cell_t __attribute__((ext_vector_type(8)));
 static inline ridge_cell_t ridge_cell(const float *src) {
     const float slope = (src[1] - src[0]) * .125f;
     return src[0] + slope * (ridge_cell_t)density_offsets;
+}
+#endif
+
+static inline void ridge_emit(float *out, ridge_cell_t value, ridge_cell_t width, ridge_cell_t a, ridge_cell_t b,
+                              float lo, float hi, float flat, float factor) {
+    const ridge_cell_t left = __builtin_elementwise_abs(a);
+    const ridge_cell_t right = __builtin_elementwise_abs(b);
+    const ridge_cell_t peak = left >= right ? left : right;
+    const ridge_cell_t result = ((value >= lo) & (value < hi)) ? (ridge_cell_t)flat : width + peak * factor;
+    __builtin_memcpy(out, &result, sizeof(result));
+}
+
+static inline void ridge_column(float *out, const float *gate, const float *width, const float *first,
+                                const float *second, float lo, float hi, float flat, float factor) {
+#if defined(__AVX512F__)
+    for (int y = 0; y < 48; y += 16) {
+        const ridge_span_t g = ridge_span(gate + y), w = ridge_span(width + y);
+        const ridge_span_t a = ridge_span(first + y), b = ridge_span(second + y);
+        __m512i cell = _mm512_setr_epi32(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1);
+        for (int i = 0; i < 8; ++i) {
+            ridge_emit(out, ridge_cell(g, cell), ridge_cell(w, cell), ridge_cell(a, cell), ridge_cell(b, cell),
+                       lo, hi, flat, factor);
+            out += 16;
+            cell = _mm512_add_epi32(cell, _mm512_set1_epi32(2));
+        }
+    }
+#else
+    for (int y = 0; y < 48; ++y) {
+        ridge_emit(out, ridge_cell(gate + y), ridge_cell(width + y), ridge_cell(first + y), ridge_cell(second + y),
+                   lo, hi, flat, factor);
+        out += 8;
+    }
+#endif
 }
 
 // All four grids are already sampled, finite and bounded. Expand one column
@@ -174,16 +223,8 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
             ridge_knots(w + k, width, fx, fz);
             ridge_knots(a + k, first, fx, fz);
             ridge_knots(b + k, second, fx, fz);
-            for (int y = 0; y < 48; ++y) {
-                const ridge_cell_t value = ridge_cell(gate + y);
-                const ridge_cell_t left = __builtin_elementwise_abs(ridge_cell(first + y));
-                const ridge_cell_t right = __builtin_elementwise_abs(ridge_cell(second + y));
-                const ridge_cell_t peak = left >= right ? left : right;
-                const ridge_cell_t result = ((value >= lo) & (value < hi)) ? (ridge_cell_t)flat
-                        : ridge_cell(width + y) + peak * factor;
-                __builtin_memcpy(out, &result, sizeof(result));
-                out += 8;
-            }
+            ridge_column(out, gate, width, first, second, lo, hi, flat, factor);
+            out += 384;
         }
     }
 })
