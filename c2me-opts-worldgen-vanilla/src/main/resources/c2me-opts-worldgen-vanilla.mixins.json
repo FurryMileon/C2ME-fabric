@@ -15,6 +15,7 @@
     "surface.MixinPrefilledGrid",
     "surface.MixinSequenceRule",
     "surface.MixinStoneDepthCondition",
+    "surface.MixinSurfaceBuilder",
     "surface.MixinSurfaceCondition",
     "terrain.CarvingMaskAccess",
     "terrain.MixinChunkSection",
