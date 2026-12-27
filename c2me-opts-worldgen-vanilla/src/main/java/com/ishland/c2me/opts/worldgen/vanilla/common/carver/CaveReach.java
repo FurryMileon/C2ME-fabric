@@ -27,6 +27,7 @@ import com.ishland.c2me.opts.worldgen.vanilla.mixin.carver.CarverRandomAccess;
 import com.ishland.c2me.opts.worldgen.vanilla.mixin.carver.ChunkRandomAccess;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.floatprovider.ConstantFloatProvider;
 import net.minecraft.util.math.floatprovider.TrapezoidFloatProvider;
 import net.minecraft.util.math.floatprovider.UniformFloatProvider;
@@ -37,30 +38,35 @@ import net.minecraft.util.math.intprovider.UniformIntProvider;
 import net.minecraft.util.math.intprovider.VeryBiasedToBottomIntProvider;
 import net.minecraft.util.math.random.CheckedRandom;
 import net.minecraft.util.math.random.ChunkRandom;
+import net.minecraft.util.math.random.LocalRandom;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.gen.YOffset;
 import net.minecraft.world.gen.carver.Carvable;
 import net.minecraft.world.gen.carver.Carver;
+import net.minecraft.world.gen.carver.CarvingMask;
 import net.minecraft.world.gen.carver.CaveCarver;
+import net.minecraft.world.gen.carver.RavineCarver;
 import net.minecraft.world.gen.heightprovider.BiasedToBottomHeightProvider;
 import net.minecraft.world.gen.heightprovider.ConstantHeightProvider;
 import net.minecraft.world.gen.heightprovider.TrapezoidHeightProvider;
 import net.minecraft.world.gen.heightprovider.UniformHeightProvider;
 import net.minecraft.world.gen.heightprovider.VeryBiasedToBottomHeightProvider;
 
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Which chunks each cave start of one carver writes into. A chunk runs the carver for every start within
- * eight chunks of it, and few of those come near. The first chunk to see a start runs vanilla's carving
- * against a {@link Survey}; a chunk outside the noted ones then only takes over the random's final state.
+ * Follow each start once. Vanilla reseeds each tunnel independently and only uses the target chunk to
+ * stop a branch or clip an ellipsoid. A survey records both operations, including where each branch
+ * returns. Later chunks replay them with their own bounds, without walking the random path again.
  */
 public final class CaveReach {
     private static final int RADIUS = 8;
     private static final int SIDE = RADIUS * 2 + 1;
-    private static final int MAX_STARTS = 8192;
+    private static final int MAX_STARTS = 1024;
+    private static final int MAX_REGIONS = 1024;
     private static final long UNKNOWN = -1L;
     // Providers that are pure functions of the random and the height context. The normal
     // distributions are not: they keep a spare gaussian outside the seed.
@@ -80,9 +86,14 @@ public final class CaveReach {
             TrapezoidHeightProvider.class);
     private static final boolean VANILLA = WorldgenMixins.unmodifiedExcept(
             name -> name.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.carver."),
-            CaveCarver.class, ChunkRandom.class, CheckedRandom.class, SimplifiedAtomicSimpleRandom.class)
-            // Skipped for chunks a start does not reach: the providers, the carving helpers and the random's own.
-            & WorldgenMixins.unmodified(Carver.class, "canCarveBranch", "carveRegion")
+            CaveCarver.class, RavineCarver.class, RavineCarver.Shape.class,
+            ChunkRandom.class, CheckedRandom.class, SimplifiedAtomicSimpleRandom.class)
+            & WorldgenMixins.unmodified(Carver.class, "canCarveBranch", "carveRegion", "getBranchFactor")
+            & WorldgenMixins.unmodified(Random.class, "createLocal")
+            & WorldgenMixins.unmodified(LocalRandom.class, "nextFloat", "nextInt", "nextLong")
+            & WorldgenMixins.unmodified(MathHelper.class, "sin", "cos", "floor", "nextBetween", "abs")
+            & WorldgenMixins.unmodified(ChunkPos.class, "getOffsetX", "getOffsetZ", "getCenterX", "getCenterZ")
+            & WorldgenMixins.unmodified(YOffset.class, YOffset.Context.class, CarvingMask.class)
             & WorldgenMixins.unmodified(ChunkRandom.class, "nextInt", "nextFloat", "nextLong")
             & WorldgenMixins.unmodified(ConstantIntProvider.class, "get")
             & WorldgenMixins.unmodified(UniformIntProvider.class, "get")
@@ -98,17 +109,61 @@ public final class CaveReach {
             & WorldgenMixins.unmodified(VeryBiasedToBottomHeightProvider.class, "get")
             & WorldgenMixins.unmodified(TrapezoidHeightProvider.class, "get");
 
-    /** A carving mask which only notes which chunks around the start a carved region can write into. */
+    // Filled before publication. A failed test must jump past the whole subtree, not just one region.
+    private static final class Tunnel {
+        final Tunnel parent;
+        int end;
+
+        Tunnel(Tunnel parent) {
+            this.parent = parent;
+        }
+    }
+
+    private record Region(double x, double y, double z, double radius, double height, Carver.SkipPredicate skip,
+                          Tunnel tunnel, int step, int length, float width) {}
+
+    /** A private recording mask used only by the first visit to a start. */
     public static final class Survey implements Carvable {
         private final ChunkPos source;
         private final BitSet chunks = new BitSet(SIDE * SIDE);
+        private final ArrayList<Region> regions = new ArrayList<>();
+        private Tunnel tunnel;
+        private int step;
+        private int length;
+        private float width;
+        private boolean overflow;
 
         private Survey(ChunkPos source) {
             this.source = source;
         }
 
-        /** A region writes only columns within its horizontal radius, rounded outwards by a block or so. */
-        public void note(double x, double z, double radius) {
+        public void enter() {
+            this.tunnel = new Tunnel(this.tunnel);
+        }
+
+        public void leave() {
+            this.tunnel.end = this.regions.size();
+            this.tunnel = this.tunnel.parent;
+        }
+
+        public void branch(int step, int length, float width) {
+            this.step = step;
+            this.length = length;
+            this.width = width;
+        }
+
+        public void note(double x, double y, double z, double radius, double height, Carver.SkipPredicate skip) {
+            // Keep the reach bitmap even for unusually long starts. For those, only chunks actually
+            // near the path should have to walk it again.
+            if (this.regions.size() == MAX_REGIONS) {
+                this.overflow = true;
+                this.regions.clear();
+                this.regions.trimToSize();
+            }
+            if (!this.overflow) {
+                this.regions.add(new Region(x, y, z, radius, height, skip, this.tunnel, this.step, this.length, this.width));
+            }
+            // A region writes only columns within its horizontal radius, rounded outwards by a block or so.
             double reach = Math.abs(radius);
             int fromX = Math.max((int) Math.floor((x - reach - 2) / 16) - this.source.x(), -RADIUS);
             int toX = Math.min((int) Math.floor((x + reach) / 16) - this.source.x(), RADIUS);
@@ -118,6 +173,17 @@ public final class CaveReach {
             for (int dx = fromX; dx <= toX; dx++) {
                 int row = (dx + RADIUS) * SIDE + RADIUS;
                 this.chunks.set(row + fromZ, row + toZ + 1);
+            }
+        }
+
+        private void replay(ChunkPos target, Carvable mask) {
+            for (int i = 0; i < this.regions.size();) {
+                Region r = this.regions.get(i++);
+                if (r.tunnel != null && !Carver.canCarveBranch(target, r.x, r.z, r.step, r.length, r.width)) {
+                    i = r.tunnel.end;
+                    continue;
+                }
+                Carver.carveRegion(target, r.x, r.y, r.z, r.radius, r.height, mask, r.skip);
             }
         }
 
@@ -140,34 +206,37 @@ public final class CaveReach {
     // Everything vanilla's carving depends on, apart from the chunk being carved and the carver itself.
     private record Start(long seed, ChunkPos source, YOffset.Context context) {}
 
-    private record Result(BitSet chunks, long endSeed, int draws) {}
+    private record Result(Survey survey, long endSeed, int draws) {}
 
     // Emptied when full.
     private final ConcurrentHashMap<Start, Result> starts;
 
-    public CaveReach(CaveCarver carver) {
-        boolean supported = VANILLA;
-        for (Object provider : new Object[] {carver.y(), carver.count(), carver.thickness(),
-                carver.roomVerticalRadiusMultiplier(), carver.horizontalRadiusMultiplier(),
-                carver.verticalRadiusMultiplier(), carver.startVerticalRadiusMultiplier(), carver.floorLevel()}) {
-            supported &= PROVIDERS.contains(provider.getClass());
-        }
+    public CaveReach(Carver carver) {
+        boolean supported = VANILLA && switch (carver) {
+            case CaveCarver c -> pure(c.y(), c.count(), c.thickness(), c.roomVerticalRadiusMultiplier(),
+                    c.horizontalRadiusMultiplier(), c.verticalRadiusMultiplier(), c.startVerticalRadiusMultiplier(), c.floorLevel());
+            case RavineCarver r -> pure(r.y(), r.verticalRotation(), r.shape().yScale(), r.shape().distanceFactor(),
+                    r.shape().thickness(), r.shape().horizontalRadiusFactor());
+            default -> false;
+        };
         this.starts = supported ? new ConcurrentHashMap<>() : null;
     }
 
-    /**
-     * Whether the start at {@code source} has to be carved for {@code target}. If not, the random is left as
-     * carving would leave it; otherwise it is untouched.
-     */
-    public boolean reaches(YOffset.Context context, Random random, ChunkPos target, ChunkPos source,
-                           Operation<Boolean> carve) {
+    private static boolean pure(Object... providers) {
+        for (Object provider : providers) if (!PROVIDERS.contains(provider.getClass())) return false;
+        return true;
+    }
+
+    /** Returns false without changing the mask or the random if vanilla still needs to run. */
+    public boolean replay(YOffset.Context context, Random random, ChunkPos target, ChunkPos source,
+                          Carvable mask, Operation<Boolean> carve) {
         int dx = target.x() - source.x(), dz = target.z() - source.z();
-        if (this.starts == null || random.getClass() != ChunkRandom.class
-                || Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) return true;
+        if (this.starts == null || random.getClass() != ChunkRandom.class || mask.getClass() != CarvingMask.class
+                || dx < -RADIUS || dx > RADIUS || dz < -RADIUS || dz > RADIUS) return false;
         ChunkRandomAccess counted = (ChunkRandomAccess) random;
         Random base = counted.c2me$baseRandom();
         long seed = seed(base);
-        if (seed == UNKNOWN) return true;
+        if (seed == UNKNOWN) return false;
         int chunk = (dx + RADIUS) * SIDE + dz + RADIUS;
 
         Start start = new Start(seed, source, context);
@@ -176,17 +245,21 @@ public final class CaveReach {
             int draws = counted.c2me$sampleCount();
             Survey survey = new Survey(source);
             carve.call(context, random, target, source, survey);
-            result = new Result(survey.chunks, seed(base), counted.c2me$sampleCount() - draws);
+            result = new Result(survey, seed(base), counted.c2me$sampleCount() - draws);
             if (this.starts.size() >= MAX_STARTS) this.starts.clear();
             this.starts.put(start, result);
-            // Back to where the survey began.
-            setSeed(base, seed);
-            counted.c2me$setSampleCount(draws);
+            if (survey.overflow && survey.chunks.get(chunk)) {
+                setSeed(base, seed);
+                counted.c2me$setSampleCount(draws);
+                return false;
+            }
+        } else {
+            if (result.survey.overflow && result.survey.chunks.get(chunk)) return false;
+            setSeed(base, result.endSeed);
+            counted.c2me$setSampleCount(counted.c2me$sampleCount() + result.draws);
         }
-        if (result.chunks.get(chunk)) return true;
-        setSeed(base, result.endSeed);
-        counted.c2me$setSampleCount(counted.c2me$sampleCount() + result.draws);
-        return false;
+        if (result.survey.chunks.get(chunk)) result.survey.replay(target, mask);
+        return true;
     }
 
     // The 48-bit seed determines every later draw of these two generators.
