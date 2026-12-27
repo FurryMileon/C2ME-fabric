@@ -42,7 +42,7 @@ import java.util.List;
 /** Vanilla's ore vein, with the same draws and writes, without its per-block iterators and section keys. */
 public final class OreKernel {
     private static final int MAX_SIZE = 64;
-    private static final int MIN_NATIVE_SIZE = 17;
+    private static final int MIN_NATIVE_SIZE = 7;
     // 2 * (ceil(MAX_SIZE / 8) + ceil(MAX_SIZE / 16 + 0.5)).
     private static final int MAX_GRID = 26;
     // Replaces generateVeinPart and its section cache. The region is asked what it may write as vanilla asks it,

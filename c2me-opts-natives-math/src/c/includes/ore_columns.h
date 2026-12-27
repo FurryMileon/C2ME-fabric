@@ -40,38 +40,55 @@ static inline int64_t ore_columns(const double *restrict spheres, int32_t *restr
         if (r < 0.) continue;
         const double xx = spheres[4*i], yy = spheres[4*i + 1], zz = spheres[4*i + 2];
         const double center_y = yy - 0.5;
-        int32_t x_min = ore_max(ore_floor(xx - r), x);
-        int32_t z_min = ore_max(ore_floor(zz - r), z);
-        int32_t x_max = ore_max(x_min, ore_min(ore_floor(xx + r), grid_max_x));
-        int32_t z_max = ore_max(z_min, ore_min(ore_floor(zz + r), grid_max_z));
-        if (x_min < grid_max_x && x_min + 0.5 < xx - r) ++x_min;
-        if (z_min < grid_max_z && z_min + 0.5 < zz - r) ++z_min;
-        if (x_max > x_min && x_max + 0.5 > xx + r) --x_max;
-        if (z_max > z_min && z_max + 0.5 > zz + r) --z_max;
+        int32_t x_min, z_min, x_max, z_max;
+        if (r <= 1.) {
+            // Only the two centres bracketing the coordinate can be strictly less than one away.
+            const int32_t ix = ore_floor(xx), iz = ore_floor(zz);
+            const int32_t x0 = ix - (xx < ix + 0.5), z0 = iz - (zz < iz + 0.5);
+            x_min = ore_max(x0, x);
+            z_min = ore_max(z0, z);
+            x_max = ore_min(x0 + 1, grid_max_x);
+            z_max = ore_min(z0 + 1, grid_max_z);
+        } else {
+            x_min = ore_max(ore_floor(xx - r), x);
+            z_min = ore_max(ore_floor(zz - r), z);
+            x_max = ore_max(x_min, ore_min(ore_floor(xx + r), grid_max_x));
+            z_max = ore_max(z_min, ore_min(ore_floor(zz + r), grid_max_z));
+            if (x_min < grid_max_x && x_min + 0.5 < xx - r) ++x_min;
+            if (z_min < grid_max_z && z_min + 0.5 < zz - r) ++z_min;
+            if (x_max > x_min && x_max + 0.5 > xx + r) --x_max;
+            if (z_max > z_min && z_max + 0.5 > zz + r) --z_max;
+        }
         min_y = ore_min(min_y, ore_max(ore_floor(yy - r) - 1, lowest));
         max_y = ore_max(max_y, ore_min(ore_ceil(yy + r) + 1, highest));
-        for (int32_t cx = x_min; cx <= x_max; ++cx) {
-            const double dx = cx + 0.5 - xx;
-            const double remaining_x = r*r - dx*dx;
-            if (remaining_x <= 0.) continue;
-            const int32_t row = (cx - x) * width - z;
-            for (int32_t cz = z_min; cz <= z_max; cz += ORE_LANES) {
-                const OreDouble centers = (cz + 0.5) + ore_z_offsets;
-                const OreDouble dz = centers - zz;
-                const OreDouble remaining = remaining_x - dz*dz;
+        // Reuse the squared Z offsets and tail mask across X. Each cell still receives
+        // the same spheres in order and uses the same two rounded subtractions.
+        for (int32_t cz = z_min; cz <= z_max; cz += ORE_LANES) {
+            const OreDouble centers = (cz + 0.5) + ore_z_offsets;
+            const OreDouble dz = centers - zz;
+            const OreDouble dz2 = dz*dz;
+            const OreInt in_z = __builtin_convertvector(centers < z_max + 1., OreInt);
+            for (int32_t cx = x_min; cx <= x_max; ++cx) {
+                const double dx = cx + 0.5 - xx;
+                const OreDouble remaining = (r*r - dx*dx) - dz2;
                 const OreMask positive = (OreMask)(remaining > 0.);
                 const OreDouble span = __builtin_elementwise_sqrt((OreDouble)(positive & (OreMask)remaining));
                 const OreDouble ly = center_y - span, hy = center_y + span;
+#if defined(__SSE4_1__)
+                const OreInt floor_low = __builtin_convertvector(__builtin_elementwise_floor(ly), OreInt);
+                const OreInt ceil_high = __builtin_convertvector(__builtin_elementwise_ceil(hy), OreInt);
+#else
                 const OreInt trunc_low = __builtin_convertvector(ly, OreInt);
                 const OreInt trunc_high = __builtin_convertvector(hy, OreInt);
                 const OreInt floor_low = trunc_low + __builtin_convertvector(ly < __builtin_convertvector(trunc_low, OreDouble), OreInt);
                 const OreInt ceil_high = trunc_high - __builtin_convertvector(hy > __builtin_convertvector(trunc_high, OreDouble), OreInt);
+#endif
                 const OreInt new_low = __builtin_elementwise_max(floor_low + 1, (OreInt){0} + lowest);
                 const OreInt new_high = __builtin_elementwise_min(ceil_high - 1, (OreInt){0} + highest);
-                const OreInt valid = __builtin_convertvector(positive & (OreMask)(centers < z_max + 1.), OreInt)
-                                     & (new_low <= new_high);
+                // Non-positive remainders have a zero span, hence an empty open interval.
+                const OreInt valid = in_z & (new_low <= new_high);
                 OreInt old_low, old_high;
-                const int32_t index = row + cz;
+                const int32_t index = (cx - x) * width + (cz - z);
                 __builtin_memcpy(&old_low, low + index, sizeof(old_low));
                 __builtin_memcpy(&old_high, high + index, sizeof(old_high));
                 const OreInt merged_low = old_low ^ (valid & (__builtin_elementwise_min(new_low, old_low) ^ old_low));
