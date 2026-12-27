@@ -71,7 +71,7 @@ final class NativeRegionDeflater extends RegionDeflater {
     }
 
     private final Pool pool;
-    private final MemorySegment state, input, output, heap;
+    private final MemorySegment state, input, output;
 
     private NativeRegionDeflater(Pool pool) throws Throwable {
         this.pool = pool;
@@ -79,26 +79,25 @@ final class NativeRegionDeflater extends RegionDeflater {
         state = arena.allocate(pool.bytes, 64);
         input = arena.allocate(MAX_INPUT, 64);
         output = arena.allocate(MAX_OUTPUT, 64);
-        heap = MemorySegment.ofArray(buffer);
         if ((int) pool.init.invokeExact(state, pool.bytes) != 1) throw new IllegalStateException("zlib init failed");
     }
 
-    @Override public int compress(int length) {
-        if (length < 0 || length > MAX_INPUT) return 0;
+    @Override public byte[] compress(byte[] data, int length, int header) {
+        if (length < 0 || length > MAX_INPUT) return null;
+        MemorySegment.copy(MemorySegment.ofArray(data), 0, input, 0, length);
         int n;
         try {
-            MemorySegment.copy(heap, 0, input, 0, length);
             n = (int) pool.compress.invokeExact(state, input, length, output, MAX_OUTPUT);
         } catch (LinkageError unavailable) {
-            // The original input is still intact. Let the caller stream it normally.
-            return 0;
+            return null;
         } catch (Throwable failure) {
             if (failure instanceof Error error) throw error;
-            return 0;
+            return null;
         }
-        if (n <= 0 || n > MAX_OUTPUT) return 0;
-        MemorySegment.copy(output, 0, heap, 0, n);
-        return n;
+        if (n <= 0 || n > MAX_OUTPUT) return null;
+        byte[] record = new byte[header + n];
+        MemorySegment.copy(output, 0, MemorySegment.ofArray(record), header, n);
+        return record;
     }
 
     @Override public void close() {

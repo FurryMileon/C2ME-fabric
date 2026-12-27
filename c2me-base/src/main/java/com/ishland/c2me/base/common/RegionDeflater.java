@@ -29,9 +29,8 @@ public abstract class RegionDeflater implements AutoCloseable {
 
     public static final int MAX_INPUT = 192 * 1024;
     public static final int MAX_OUTPUT = MAX_INPUT + 5 * ((MAX_INPUT + 4999) / 5000) + 6;
-    public final byte[] buffer = new byte[MAX_OUTPUT];
 
-    /** On success replace the prefix with the zlib payload. Zero leaves all input intact. */
-    public abstract int compress(int length);
+    /** A zlib record with room for the caller's header, or null to use the standard stream. */
+    public abstract byte[] compress(byte[] data, int length, int header);
     @Override public abstract void close();
 }

@@ -100,15 +100,12 @@ final class RegionRecord {
         if (provider == null || length > RegionDeflater.MAX_INPUT) return null;
         try (RegionDeflater lease = provider.get()) {
             if (lease == null) return null;
-            System.arraycopy(data, 0, lease.buffer, 0, length);
-            int n = lease.compress(length);
-            if (n <= 0) return null;
+            byte[] record = lease.compress(data, length, HEADER);
+            if (record == null) return null;
             if (!reportedNative) {
                 reportedNative = true;
                 LoggerFactory.getLogger("C2ME").info("Compressing saved chunks with the native library");
             }
-            byte[] record = new byte[HEADER + n];
-            System.arraycopy(lease.buffer, 0, record, HEADER, n);
             return ByteBuffer.wrap(record);
         }
     }
