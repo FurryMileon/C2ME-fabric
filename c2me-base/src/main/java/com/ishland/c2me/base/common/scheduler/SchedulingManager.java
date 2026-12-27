@@ -26,6 +26,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import net.minecraft.server.world.ChunkLevels;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.ChunkStatus;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
@@ -40,6 +41,7 @@ public class SchedulingManager {
     private static final AtomicInteger COUNTER = new AtomicInteger(0);
 
     public static final int MAX_LEVEL = ChunkLevels.INACCESSIBLE + 1;
+    private static final int FULL_LEVEL = ChunkLevels.getLevelFromStatus(ChunkStatus.FULL);
     private final ConcurrentMap<Long, FreeableTaskList> pos2Tasks = new ConcurrentHashMap<>();
     private final Long2IntOpenHashMap prioritiesFromLevel = new Long2IntOpenHashMap() {
         @Override
@@ -82,7 +84,7 @@ public class SchedulingManager {
                     this.pos2Tasks.remove(pos, tasks);
                 });
                 tasks.add(task);
-                GlobalExecutors.prioritizedScheduler.schedule(task, this.getPriority(pos));
+                GlobalExecutors.prioritizedScheduler.schedule(task, taskPriority(task, this.getPriority(pos)));
                 return;
             }
         }
@@ -151,10 +153,20 @@ public class SchedulingManager {
             synchronized (locks) {
                 if (locks.freed) return;
                 for (AbstractPosAwarePrioritizedTask lock : locks) {
-                    GlobalExecutors.prioritizedScheduler.changePriority(lock, priority);
+                    GlobalExecutors.prioritizedScheduler.changePriority(lock, taskPriority(lock, priority));
                 }
             }
         }
+    }
+
+    // A FULL request also depends on generation outside its own ticket level. Sorting that work
+    // behind every new FULL request can indefinitely pin the completed chunks around the waiting
+    // centre. Include the position-bound I/O continuations too: an autosave snapshot remains live
+    // until its encoder gets to run, even after the ticket level has gone away. Preserve closer and
+    // synchronous requests and leave custom task types alone.
+    private static int taskPriority(AbstractPosAwarePrioritizedTask task, int priority) {
+        if (priority <= FULL_LEVEL) return priority;
+        return task.getClass() == ScheduledTask.class || task.getClass() == WrappingTask.class ? FULL_LEVEL : priority;
     }
 
     private int getPriority(long pos) {
