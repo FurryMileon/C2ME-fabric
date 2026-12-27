@@ -62,7 +62,7 @@ public final class OreKernel {
     private OreKernel() {}
 
     public static boolean supports(OreFeature feature, StructureWorldAccess world, int width) {
-        return PLAIN && feature.getClass() == OreFeature.class && world.getClass() == ChunkRegion.class
+        return PLAIN && PLAIN_GEOMETRY && feature.getClass() == OreFeature.class && world.getClass() == ChunkRegion.class
                 && feature.getSize() > 0 && feature.getSize() <= MAX_SIZE && width > 0 && width <= MAX_GRID;
     }
 
@@ -76,15 +76,10 @@ public final class OreKernel {
         if (scratch == null) scratch = new Scratch();
         try {
             int size = feature.getSize();
-            INativeOreColumns raster = PLAIN_GEOMETRY && size >= MIN_NATIVE_SIZE
+            INativeOreColumns raster = size >= MIN_NATIVE_SIZE
                     && feature instanceof INativeOreColumns candidate && candidate.c2me$hasOreColumns()
                     && centersFit(x, z, width, startX, endX, startZ, endZ, startY, endY) ? candidate : null;
-            double maxRadius = Double.POSITIVE_INFINITY;
-            if (raster == null) {
-                spheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
-            } else {
-                maxRadius = prepareSpheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
-            }
+            double maxRadius = prepareSpheres(scratch.spheres, size, random, startX, endX, startZ, endZ, startY, endY);
             int lowest = world.getBottomY(), highest = world.getTopYInclusive();
             long bounds = raster != null && maxRadius <= size / 16.0 + 0.5
                     ? raster.c2me$oreColumns(scratch.spheres, scratch.low, scratch.high, size, lowest, highest, x, z, width)
@@ -102,27 +97,6 @@ public final class OreKernel {
         }
     }
 
-    private static void spheres(double[] data, int size, Random random, double startX, double endX,
-                                double startZ, double endZ, double startY, double endY) {
-        double maxRadius = 0.0;
-        for (int i = 0; i < size; i++) {
-            float step = (float) i / size;
-            double xx = MathHelper.lerp(step, startX, endX);
-            double yy = MathHelper.lerp(step, startY, endY);
-            double zz = MathHelper.lerp(step, startZ, endZ);
-            double ss = random.nextDouble() * size / 16.0;
-            double r = ((MathHelper.sin((float) Math.PI * step) + 1.0F) * ss + 1.0) / 2.0;
-            data[i * 4] = xx;
-            data[i * 4 + 1] = yy;
-            data[i * 4 + 2] = zz;
-            data[i * 4 + 3] = r;
-            maxRadius = Math.max(maxRadius, r);
-        }
-
-        double stepDist = MathHelper.magnitude(endX - startX, endY - startY, endZ - startZ) / size;
-        removeContained(data, size, stepDist, maxRadius);
-    }
-
     private static boolean centersFit(int x, int z, int width, double startX, double endX,
                                       double startZ, double endZ, double startY, double endY) {
         // Keep native integer conversions in range, including the radius and edge padding.
@@ -135,7 +109,7 @@ public final class OreKernel {
 
     private static double prepareSpheres(double[] data, int size, Random random, double startX, double endX,
                                          double startZ, double endZ, double startY, double endY) {
-        Steps steps = NativeSteps.BY_SIZE[size];
+        Steps steps = Steps.BY_SIZE[size];
         double maxRadius = 0.0;
         for (int i = 0; i < size; i++) {
             double sample = random.nextDouble() * size / 16.0;
@@ -158,14 +132,12 @@ public final class OreKernel {
         return maxRadius;
     }
 
-    private record Steps(float[] fractions, float[] sineFactors) {}
-
-    private static final class NativeSteps {
+    private record Steps(float[] fractions, float[] sineFactors) {
         static final Steps[] BY_SIZE = build();
 
         private static Steps[] build() {
             Steps[] result = new Steps[MAX_SIZE + 1];
-            for (int size = MIN_NATIVE_SIZE; size <= MAX_SIZE; size++) {
+            for (int size = 1; size <= MAX_SIZE; size++) {
                 float[] fractions = new float[size], sineFactors = new float[size];
                 for (int i = 0; i < size; i++) {
                     float step = (float) i / size;
@@ -179,10 +151,15 @@ public final class OreKernel {
     }
 
     private static void removeContained(double[] data, int size, double stepDist, double maxRadius) {
-        for (int i = 0; i < size - 1; i++) {
+        // Keep the original comparison order, jumping over spheres already removed.
+        long remaining = -1L >>> (Long.SIZE - size);
+        while (remaining != 0) {
+            int i = Long.numberOfTrailingZeros(remaining);
+            remaining &= remaining - 1;
             double radius = data[i * 4 + 3];
             if (radius <= 0.0) continue;
-            for (int j = i + 1; j < size; j++) {
+            for (long pending = remaining; pending != 0; pending &= pending - 1) {
+                int j = Long.numberOfTrailingZeros(pending);
                 double otherRadius = data[j * 4 + 3];
                 if (otherRadius <= 0.0) continue;
                 double dist = (j - i) * stepDist;
@@ -193,6 +170,7 @@ public final class OreKernel {
                         break;
                     }
                     data[j * 4 + 3] = -1.0;
+                    remaining &= ~(1L << j);
                 }
                 if (dist > maxRadius) break;
             }
