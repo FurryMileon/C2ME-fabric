@@ -28,7 +28,6 @@ import com.ishland.c2me.base.mixin.access.IRegionBasedStorage;
 import com.ishland.c2me.base.mixin.access.IRegionFile;
 import io.netty.util.internal.PlatformDependent;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtSizeTracker;
@@ -83,7 +82,9 @@ public class C2MEStorageThread extends Thread {
             if (empty) this.wakeUp();
         }
     };
-    private final ObjectArraySet<CompletableFuture<Void>> writeFutures = new ObjectArraySet<>();
+    // Only touched by the storage thread. A deferred write includes both waiting
+    // for its NBT and, if present, the subsequent encode and region commit.
+    private int writesInFlight;
     private final Object sync = new Object();
 
     public C2MEStorageThread(StorageKey arg, Path path, boolean dsync, LongFunction<Executor> backgroundExecutorSupplier) {
@@ -106,8 +107,6 @@ public class C2MEStorageThread extends Thread {
         while (true) {
             boolean hasWork = false;
             hasWork |= pollTasks();
-
-            runWriteFutureGC();
 
             if (!hasWork) {
                 if (this.closing.get()) {
@@ -226,13 +225,10 @@ public class C2MEStorageThread extends Thread {
     private void flush0(boolean sync) {
         try {
             while (true) {
-                runWriteFutureGC();
-                if (handleTasks()) continue;
-                if (writeBacklog()) continue;
-
-                break;
+                if (handleTasks() || writeBacklog()) continue;
+                if (writesInFlight == 0) break;
+                Thread.onSpinWait();
             }
-            flushBacklog();
             if (sync) this.storage.sync();
         } catch (Throwable t) {
             LOGGER.error("Error flushing storage", t);
@@ -339,23 +335,11 @@ public class C2MEStorageThread extends Thread {
         return false;
     }
 
-    private void runWriteFutureGC() {
-        this.writeFutures.removeIf(CompletableFuture::isDone);
-    }
-
-    private void flushBacklog() {
-        while (!this.writeFutures.isEmpty()) {
-            while (writeBacklog()) ;
-            runWriteFutureGC();
-            final CompletableFuture<Void> allFuture = CompletableFuture.allOf(this.writeFutures.stream()
-                    .map(future -> future.exceptionally(unused -> null))
-                    .distinct()
-                    .toArray(CompletableFuture[]::new));
-            while (!allFuture.isDone()) {
-                handleTasks();
-            }
-            runWriteFutureGC();
-        }
+    private void trackWrite(CompletableFuture<Void> write) {
+        if (write.isDone()) return;
+        // Register before attaching the callback: completion may run inline.
+        writesInFlight++;
+        write.whenCompleteAsync((unused, error) -> writesInFlight--, this.executor);
     }
 
     private void scheduleChunkRead(long pos, CompletableFuture<NbtCompound> future, NbtScanner scanner) {
@@ -448,11 +432,11 @@ public class C2MEStorageThread extends Thread {
 
                     return null;
                 }, this.executor);
-                this.writeFutures.add(future);
+                trackWrite(future);
             }
             return null;
         }, this.executor);
-        this.writeFutures.add(writeFuture1.toCompletableFuture());
+        trackWrite(writeFuture1.toCompletableFuture());
     }
 
     private record ReadRequest(long pos, CompletableFuture<NbtCompound> future, @Nullable NbtScanner scanner) {
