@@ -23,9 +23,11 @@ package com.ishland.c2me.rewrites.chunksystem.mixin;
 
 import com.bawnorton.mixinsquared.TargetHandler;
 import com.ishland.c2me.rewrites.chunksystem.common.Config;
+import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.TicketDistanceLevelPropagatorExtension;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ChunkLevelManager;
@@ -82,8 +84,11 @@ public abstract class MixinChunkLevelManager {
             name = "tickTickets"
     )
     @Redirect(method = "@MixinSquared:Handler", at = @At(value = "FIELD", target = "Lnet/minecraft/server/world/ChunkLevels;INACCESSIBLE:I", opcode = Opcodes.GETSTATIC, ordinal = 0), require = 0)
-    private int fakeLevel() {
-        return Integer.MAX_VALUE - 1;
+    private int c2me$previousTicketLevel(@Local(argsOnly = true) ServerChunkLoadingManager manager, @Local long pos) {
+        // VMP compares its final level with holder == null ? INACCESSIBLE + 1 : holder.getLevel().
+        // Neither reports the previous ticket here: a neighbour can pin the holder and a deferred
+        // load can mask its level. Let VMP skip unchanged entries using our actual ticket instead.
+        return ((IChunkSystemAccess) manager).c2me$getTheChunkSystem().vanillaIf$getManagedLevel(pos) - 1;
     }
 
     @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Lnet/minecraft/util/thread/TaskExecutor;Ljava/util/concurrent/Executor;I)Lnet/minecraft/server/world/ThrottledChunkTaskScheduler;"))
