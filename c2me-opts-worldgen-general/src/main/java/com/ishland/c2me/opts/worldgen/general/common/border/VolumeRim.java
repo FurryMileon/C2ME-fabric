@@ -33,7 +33,7 @@ public final class VolumeRim {
     private static final int WIDTH = 5, HEIGHT = 49, MIN_Y = -64;
     private static final int STEP_XZ = 4, STEP_Y = 8, CHUNK_WIDTH = 16;
     private static final int FACE_SIZE = WIDTH * HEIGHT, VOLUME_SIZE = WIDTH * FACE_SIZE;
-    private static final int SLOTS = 64, SLOT_MASK = SLOTS - 1;
+    private static final int SLOTS = 128, SLOT_MASK = SLOTS - 1;
     private static final int MIN_X = 1, MAX_X = 2, MIN_Z = 4, MAX_Z = 8;
     private static final long EMPTY = 0, BUSY = 1;
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
@@ -75,23 +75,23 @@ public final class VolumeRim {
         long start = key(x, z);
         long endX = key(x + 1, z);
         long endZ = key(x, z + 1);
-        int minXSlot = xSlot(x, z), maxXSlot = xSlot(x + 1, z);
-        int minZSlot = zSlot(x, z), maxZSlot = zSlot(x, z + 1);
+        Face minX = face(xSlot(x, z)), maxX = face(xSlot(x + 1, z));
+        Face minZ = face(zSlot(x, z)), maxZ = face(zSlot(x, z + 1));
         float[] dst = output.getElems();
-        int firstX = restore(minXSlot, start, dst, 0, 0, WIDTH) ? 1 : 0;
-        int lastX = restore(maxXSlot, endX, dst, (WIDTH - 1) * FACE_SIZE, 0, WIDTH) ? WIDTH - 1 : WIDTH;
-        int firstZ = restore(minZSlot, start, dst, 0, firstX, lastX) ? 1 : 0;
-        int lastZ = restore(maxZSlot, endZ, dst, (WIDTH - 1) * HEIGHT, firstX, lastX) ? WIDTH - 1 : WIDTH;
+        int firstX = restore(minX, start, dst, 0, true, 0, WIDTH) ? 1 : 0;
+        int lastX = restore(maxX, endX, dst, (WIDTH - 1) * FACE_SIZE, true, 0, WIDTH) ? WIDTH - 1 : WIDTH;
+        int firstZ = restore(minZ, start, dst, 0, false, firstX, lastX) ? 1 : 0;
+        int lastZ = restore(maxZ, endZ, dst, (WIDTH - 1) * HEIGHT, false, firstX, lastX) ? WIDTH - 1 : WIDTH;
         int mask = firstX * MIN_X | (WIDTH - lastX) * MAX_X | firstZ * MIN_Z | (WIDTH - lastZ) * MAX_Z;
         if (mask == 0) {
             kernel.sample(scope, output, volume, false);
         } else {
             sampleInterior(scope, kernel, scratch, dst, volume, firstX, lastX, firstZ, lastZ, mask);
         }
-        if (firstX == 0) remember(minXSlot, start, dst, 0);
-        if (lastX == WIDTH) remember(maxXSlot, endX, dst, (WIDTH - 1) * FACE_SIZE);
-        if (firstZ == 0) remember(minZSlot, start, dst, 0);
-        if (lastZ == WIDTH) remember(maxZSlot, endZ, dst, (WIDTH - 1) * HEIGHT);
+        if (firstX == 0) remember(minX, start, dst, 0, true);
+        if (lastX == WIDTH) remember(maxX, endX, dst, (WIDTH - 1) * FACE_SIZE, true);
+        if (firstZ == 0) remember(minZ, start, dst, 0, false);
+        if (lastZ == WIDTH) remember(maxZ, endZ, dst, (WIDTH - 1) * HEIGHT, false);
         return mask;
     }
 
@@ -114,12 +114,23 @@ public final class VolumeRim {
         }
     }
 
+    // Both odd strides visit every slot along a row or a column. Skew successive
+    // rows so publishing the next row does not evict its neighbour's pending face.
     private static int xSlot(int x, int z) {
-        return (x * 9 + z) & SLOT_MASK;
+        return (x * 3 + z * 5) & SLOT_MASK;
     }
 
     private static int zSlot(int x, int z) {
-        return SLOTS + ((z * 9 + x) & SLOT_MASK);
+        return SLOTS + ((z * 3 + x * 5) & SLOT_MASK);
+    }
+
+    // Slots are installed once. Keep the reference, not the lease, across sampling.
+    private Face face(int index) {
+        Face face = faces.get(index);
+        if (face != null) return face;
+        Face created = new Face();
+        Face previous = faces.compareAndExchange(index, null, created);
+        return previous == null ? created : previous;
     }
 
     private static long key(int x, int z) {
@@ -128,11 +139,10 @@ public final class VolumeRim {
         return ((long) x << 32) | (0x8000_0000L + z);
     }
 
-    private boolean restore(int index, long key, float[] dst, int start, int firstX, int lastX) {
-        Face face = faces.get(index);
-        if (face == null || face.get() != key || !face.compareAndSet(key, BUSY)) return false;
+    private static boolean restore(Face face, long key, float[] dst, int start, boolean alongX, int firstX, int lastX) {
+        if (face.get() != key || !face.compareAndSet(key, BUSY)) return false;
         try {
-            if (index < SLOTS) System.arraycopy(face.values, 0, dst, start, FACE_SIZE);
+            if (alongX) System.arraycopy(face.values, 0, dst, start, FACE_SIZE);
             else copyRows(face.values, firstX * HEIGHT, HEIGHT, dst, start + firstX * FACE_SIZE,
                     FACE_SIZE, lastX - firstX, HEIGHT);
         } finally {
@@ -141,17 +151,12 @@ public final class VolumeRim {
         return true;
     }
 
-    private void remember(int index, long key, float[] src, int start) {
-        Face face = faces.get(index);
-        if (face == null) {
-            face = new Face();
-            if (!faces.compareAndSet(index, null, face)) return;
-        }
+    private static void remember(Face face, long key, float[] src, int start, boolean alongX) {
         long previous = face.get();
         if (previous == key || previous == BUSY || !face.compareAndSet(previous, BUSY)) return;
         boolean copied = false;
         try {
-            if (index < SLOTS) System.arraycopy(src, start, face.values, 0, FACE_SIZE);
+            if (alongX) System.arraycopy(src, start, face.values, 0, FACE_SIZE);
             else copyRows(src, start, FACE_SIZE, face.values, 0, HEIGHT, WIDTH, HEIGHT);
             copied = true;
         } finally {
