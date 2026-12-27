@@ -257,7 +257,7 @@ public final class OreKernel {
         BlockState rockOutput = RockSpans.output(targets, discard);
         boolean placed = false;
         // Air checks look one block past the vein on every side.
-        scratch.open(world, x - 1, scratch.minY - 1, z - 1, x + width, scratch.maxY + 1, z + width);
+        scratch.open(world, scratch.minY - 1, scratch.maxY + 1);
         BlockPos.Mutable pos = new BlockPos.Mutable();
 
         for (int gridX = 0; gridX < width; gridX++) {
@@ -326,21 +326,17 @@ public final class OreKernel {
         int minY, maxY;
 
         private StructureWorldAccess world;
-        private ChunkSection[] sections = new ChunkSection[36];
-        private int[] locked = new int[36];
+        private ChunkSection[] sections = new ChunkSection[3 * 16];
+        private int[] locked = new int[3 * 16];
         private int lockedCount;
-        private int originX, originY, originZ, sizeX, sizeZ, bottomSection, sectionCount;
+        private int originY, bottomSection, sectionCount;
 
-        void open(StructureWorldAccess world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        void open(StructureWorldAccess world, int minY, int maxY) {
             this.world = world;
-            originX = minX >> 4;
             originY = minY >> 4;
-            originZ = minZ >> 4;
-            sizeX = (maxX >> 4) - originX + 1;
-            sizeZ = (maxZ >> 4) - originZ + 1;
             bottomSection = world.getBottomY() >> 4;
             sectionCount = world.countVerticalSections();
-            int slots = sizeX * sizeZ * ((maxY >> 4) - originY + 1);
+            int slots = ((maxY >> 4) - originY + 1) << 4;
             if (slots > sections.length) {
                 sections = new ChunkSection[slots];
                 locked = new int[slots];
@@ -349,11 +345,13 @@ public final class OreKernel {
 
         /** The locked section, or null outside the build height. */
         ChunkSection section(int sectionX, int sectionY, int sectionZ) {
-            int index = sectionY - bottomSection;
-            if (index < 0 || index >= sectionCount) return null;
-            int slot = ((sectionY - originY) * sizeZ + (sectionZ - originZ)) * sizeX + (sectionX - originX);
+            // Even with both air neighbours MAX_GRID + 2 spans at most three sections on
+            // each horizontal axis. Their low two bits are unique, including across zero.
+            int slot = (sectionY - originY) << 4 | (sectionZ & 3) << 2 | (sectionX & 3);
             ChunkSection section = sections[slot];
             if (section == null) {
+                int index = sectionY - bottomSection;
+                if (index < 0 || index >= sectionCount) return null;
                 section = world.getChunk(sectionX, sectionZ).getSection(index);
                 section.lock();
                 sections[slot] = section;
