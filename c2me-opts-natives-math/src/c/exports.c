@@ -1,6 +1,7 @@
 #include <ext_math.h>
 #include <FastNoiseLite.h>
 #include <ore_columns.h>
+#include <perlin_stack.h>
 #include <target_macros.h>
 
 #ifdef __AVX2__
@@ -16,6 +17,18 @@ TARGET_IMPL(c2me_natives_ore_columns, int64_t, (const double *restrict spheres, 
                 int32_t x, int32_t z, int32_t width) {
     return ore_columns(spheres, low, high, size, lowest, highest, x, z, width);
 })
+
+#if defined(__AVX512VBMI__)
+TARGET_IMPL(c2me_natives_perlin_prepare_layer, void, (perlin_layer_t *restrict layer, const uint8_t *restrict perm,
+            double ox, double oy, double oz, double xzScale, double yScale, float amplitude, double smear) {
+    prepare_perlin_layer(layer, perm, ox, oy, oz, xzScale, yScale, amplitude, smear);
+})
+
+TARGET_IMPL(c2me_natives_perlin_sample_stack, bool, (const perlin_layer_t *restrict layers, int32_t count,
+            float *restrict output, int32_t nx, int32_t nz, int32_t x, int32_t z) {
+    return sample_perlin_stack(layers, count, output, nx, nz, x, z);
+})
+#endif
 
 TARGET_IMPL(c2me_natives_noise_perlin_sample_legacy_area, void, (const uint32_t *restrict const table,
                 const double originX, const double originY, const double originZ,

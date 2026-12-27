@@ -24,6 +24,7 @@ package com.ishland.c2me.opts.natives_math.mixin;
 import com.ishland.c2me.base.common.theinterface.INativePerlinSampler;
 import com.ishland.c2me.base.common.util.NoisePacking;
 import com.ishland.c2me.opts.natives_math.common.Bindings;
+import com.ishland.c2me.opts.natives_math.common.PerlinStack;
 import com.ishland.c2me.opts.natives_math.common.ducks.LatticedNoiseSamplerExtension;
 import net.minecraft.util.math.noise.LatticedNoiseSampler;
 import org.spongepowered.asm.mixin.Final;
@@ -42,6 +43,11 @@ public class MixinLatticedNoiseSampler implements LatticedNoiseSamplerExtension,
 
     @Unique
     private MemorySegment c2me$fusedPermutationTable;
+
+    @Override
+    public Stack c2me$allocateStack(int layers) {
+        return PerlinStack.allocate(layers);
+    }
 
     @Override
     public MemorySegment c2me$getFusedPermutationTableForNative() {

@@ -37,6 +37,7 @@
     "placement.MixinFeaturePlacer",
     "placement.MixinPlacedFeature",
     "temperature.MixinBiomeTemperature",
+    "border.LegacySmear",
     "border.MixinUnshiftedSampler",
     "fluid.MixinDryColumn",
     "fluid.MixinDryWrite",

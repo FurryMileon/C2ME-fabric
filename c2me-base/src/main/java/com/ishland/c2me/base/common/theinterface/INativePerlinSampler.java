@@ -29,6 +29,18 @@ import java.lang.foreign.MemorySegment;
  */
 public interface INativePerlinSampler {
 
+    /** Optional prepared stack for Y=-64..320, step 8, and X/Z step 4. */
+    Stack c2me$allocateStack(int layers);
+
+    interface Stack {
+        /** Called once per layer before the owning sampler is published. Zero smear denotes ordinary Perlin. */
+        void prepare(int index, byte[] permutation, double ox, double oy, double oz, double xz, double y,
+                     float amplitude, double smear);
+
+        /** Accumulate into a cleared grid. On false the caller must clear any partial sum and use the normal path. */
+        boolean sample(MemorySegment output, int nx, int nz, int x, int z);
+    }
+
     /** {@code smear} is used only for the legacy kernel. */
     void c2me$addNativePerlinArea(double originX, double originY, double originZ, MemorySegment output,
                                  int sizeX, int sizeY, int sizeZ,
