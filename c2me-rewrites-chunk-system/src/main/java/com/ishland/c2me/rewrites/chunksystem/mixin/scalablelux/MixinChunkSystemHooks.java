@@ -21,20 +21,45 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin.scalablelux;
 
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkStatus;
 import com.ishland.c2me.rewrites.chunksystem.common.TheChunkSystem;
 import com.ishland.c2me.rewrites.chunksystem.common.TicketTypeExtension;
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.AsyncSerializationUtil;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
-import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
+import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.collection.PackedIntegerArray;
+import net.minecraft.util.collection.PaletteStorage;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.ArrayPalette;
+import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.chunk.Palette;
+import net.minecraft.world.chunk.PaletteProvider;
+import net.minecraft.world.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(targets = "ca.spottedleaf.starlight.common.integration.v0.ChunkSystemHooks")
 public class MixinChunkSystemHooks {
+
+    // Optional in ScalableLux. The fast scans still check the actual section,
+    // container, indexing strategy, palette and storage before skipping reads.
+    @Inject(method = {"canScanBlockSources", "canScanSkySources"}, at = @At("HEAD"),
+            cancellable = true, require = 0, remap = false)
+    private static void c2me$plainSources(CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(WorldgenMixins.unmodified(ChunkSection.class, "getBlockState", "isEmpty")
+                & WorldgenMixins.unmodified(PalettedContainer.class, "get")
+                & WorldgenMixins.unmodified(PaletteProvider.class.getNestMembers())
+                & WorldgenMixins.unmodified(PalettedContainer.Data.class, Palette.class, PaletteStorage.class,
+                        ArrayPalette.class, PackedIntegerArray.class)
+                & WorldgenMixins.unmodified(BlockState.class, "getLuminance", "getOpacity", "isOpaque",
+                        "hasSidedTransparency", "getCullingFace"));
+    }
 
     /**
      * @author ishland
