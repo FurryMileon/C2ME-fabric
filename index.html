@@ -875,6 +875,7 @@ function panelAll(panel) {
     if (upkeep.value) tag(`upkeep ≤ ${upkeep.value}`, () => { upkeep.value = ''; });
     tags.replaceChildren(...(active.length ? active : [h('span', { class: 'muted', text: shown.length ? 'No filters.' : '' })]));
     if (!shown.length) tags.append(h('span', { text: 'No commit matches; remove a filter or reset.' }));
+    rememberSoon();
   }
   function toggle(key, value) {
     if (!picked[key].delete(value)) picked[key].add(value);
@@ -887,7 +888,15 @@ function panelAll(panel) {
   const bar = h('div', { class: 'filterbar' },
     h('div', { class: 'filters' }, h('label', { class: 'search' }, 'Search', search), upkeepLabel, sortLabel, reset),
     h('div', { class: 'active' }, count, tags));
-  allState = { clear, rows, bar };
+  allState = {
+    clear, rows, bar,
+    get: () => [[...picked.area], [...picked.audience], search.value, upkeep.value, sort.value],
+    set([areas, audiences, words, most, order]) {
+      picked.area = new Set(areas); picked.audience = new Set(audiences);
+      search.value = words; upkeep.value = most; sort.value = order;
+      apply();
+    },
+  };
   const areas = [...new Set(D.commits.map(c => c.area))].sort();
   panel.append(chipRow('Area', 'area', areas.map(a => [a, a])),
     chipRow('Selected for', 'audience', [['c2me', 'C2ME'], ['zenx', 'ZenXArch'], ['own', 'Kept in our own mod'], ['lux', 'ScalableLux']]),
@@ -942,8 +951,13 @@ function show(el) {
 }
 
 function go(hash) {
-  if (location.hash !== '#' + hash) history.pushState(null, '', '#' + hash);
+  // the start page already shows its tab: a second entry for the same view would make Back seem dead
+  if (location.hash !== '#' + hash && (location.hash || hash !== active)) {
+    remember();
+    history.pushState(null, '', '#' + hash);
+  }
   route();
+  remember();
 }
 
 function openCommit(id) {
@@ -979,8 +993,53 @@ document.addEventListener('click', e => {
   if (a.id === 'skip') { $('tab-' + active).focus(); $('tabs').scrollIntoView(); return; }
   go(a.getAttribute('href').slice(1));
 });
-window.addEventListener('popstate', route);
-window.addEventListener('hashchange', route);
+
+/* ---------- back and forward ---------- */
+
+// Every history entry keeps its tab, open rows, filters and scroll position, so that Back returns to the same view,
+// also from another site when the browser has to load this page again.
+function keyOf(details) {
+  const name = details.dataset.id || details.querySelector('summary').textContent, parent = details.parentElement.closest('details');
+  return parent ? keyOf(parent) + ' > ' + name : name;
+}
+
+// [row, key] in page order; rows with the same label are told apart by a number
+function rowsOnPage() {
+  const seen = new Map();
+  return [$('about'), ...$('panel-' + active).querySelectorAll('details')].map(d => {
+    const key = keyOf(d), n = seen.get(key) || 0;
+    seen.set(key, n + 1);
+    return [d, key + ' ' + n];
+  });
+}
+
+function remember() {
+  clearTimeout(rememberTimer);
+  if (active) history.replaceState({ tab: active, open: rowsOnPage().filter(([d]) => d.open).map(([, key]) => key),
+    filters: active === 'all' ? allState.get() : null, y: Math.round(window.scrollY) }, '');
+}
+
+let rememberTimer;
+function rememberSoon() {
+  clearTimeout(rememberTimer);
+  rememberTimer = setTimeout(remember, 200);
+}
+
+function restore(state) {
+  activate(state.tab);
+  if (state.filters) allState.set(state.filters);
+  const open = new Set(state.open);
+  // opening a commit builds its body, which can hold more rows
+  for (let seen = 0, rows; (rows = rowsOnPage()).length !== seen; seen = rows.length)
+    for (const [d, key] of rows) { d.open = open.has(key); fill(d); }
+  window.scrollTo(0, state.y);
+}
+
+window.addEventListener('popstate', e => e.state ? restore(e.state) : route());
+window.addEventListener('hashchange', () => { if (!history.state) route(); });
+window.addEventListener('scroll', rememberSoon, { passive: true });
+document.addEventListener('toggle', rememberSoon, true);
+window.addEventListener('pagehide', remember);
 
 /* ---------- theme ---------- */
 
@@ -996,7 +1055,7 @@ $('theme').textContent = 'Theme: ' + (document.documentElement.dataset.theme || 
 history.scrollRestoration = 'manual';
 renderTop();
 setupTabs();
-route();
+if (history.state) restore(history.state); else route();
 </script>
 </body>
 </html>
