@@ -21,20 +21,36 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.surface;
 
+import com.ishland.c2me.opts.worldgen.vanilla.common.surface.ScalarSurfaceTests;
 import com.ishland.c2me.opts.worldgen.vanilla.common.surface.SurfaceRuleProgram;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.minecraft.registry.entry.RegistryEntryList;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.surfacebuilder.BiomeMaterialCondition;
 import net.minecraft.world.gen.surfacebuilder.BooleanSupplier;
+import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = BiomeMaterialCondition.class, priority = 1000)
 public abstract class MixinBiomeCondition {
+    @Shadow @Final private RegistryEntryList<Biome> biomes;
+
     @ModifyReturnValue(method = "getPredicate", at = @At("RETURN"))
-    private BooleanSupplier c2me$markConstant(BooleanSupplier compiled) {
+    private BooleanSupplier c2me$compileBiomeTest(BooleanSupplier compiled, MaterialRuleContext context) {
         // The only lambdas returned by this compile method are () -> false and () -> true.
-        // The runtime biome lookup is an anonymous class, and foreign evaluators are opaque.
-        if (!SurfaceRuleProgram.isVanillaClosure(compiled, BiomeMaterialCondition.class)) return compiled;
-        return compiled.get() ? SurfaceRuleProgram.ConstantTest.ALWAYS : SurfaceRuleProgram.ConstantTest.NEVER;
+        if (SurfaceRuleProgram.isVanillaClosure(compiled, BiomeMaterialCondition.class)) {
+            return compiled.get() ? SurfaceRuleProgram.ConstantTest.ALWAYS : SurfaceRuleProgram.ConstantTest.NEVER;
+        }
+        // Keep tags and foreign predicates opaque.
+        if (compiled != null && biomes instanceof RegistryEntryList.Direct<Biome> direct
+                && ScalarSurfaceTests.DirectBiome.SUPPORTED && SurfaceRuleProgram.unmodified(BiomeMaterialCondition.class)
+                && compiled.getClass().getName().equals(BiomeMaterialCondition.class.getName() + "$1")
+                && SurfaceRuleProgram.unmodified(compiled.getClass())) {
+            return new ScalarSurfaceTests.DirectBiome(context, direct);
+        }
+        return compiled;
     }
 }

@@ -21,12 +21,53 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.common.surface;
 
+import com.ishland.c2me.base.common.util.WorldgenMixins;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.entry.RegistryEntryList;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.surfacebuilder.BooleanSupplier;
 import net.minecraft.world.gen.surfacebuilder.MaterialRuleContext;
 
 public final class ScalarSurfaceTests {
     private ScalarSurfaceTests() {
+    }
+
+    /** The direct holder set is fixed. Adjacent depths, and often the next column too,
+     * have the same registry entry even though the material context's Y stamp changes. */
+    public static final class DirectBiome implements BooleanSupplier {
+        public static final boolean SUPPORTED = WorldgenMixins.unmodified(RegistryEntryList.Direct.class, "contains")
+                && WorldgenMixins.unmodified(RegistryEntry.Reference.class)
+                && WorldgenMixins.unmodified(MaterialRuleContext.class, "getCurrentBiome");
+
+        final MaterialRuleContext context;
+        private final RegistryEntryList.Direct<Biome> biomes;
+        private RegistryEntry<Biome> accepted;
+        private RegistryEntry<Biome> rejected;
+
+        public DirectBiome(MaterialRuleContext context, RegistryEntryList.Direct<Biome> biomes) {
+            this.context = context;
+            this.biomes = biomes;
+        }
+
+        @Override public boolean get() {
+            return contains(context.getCurrentBiome());
+        }
+
+        boolean contains(RegistryEntry<Biome> biome) {
+            if (biome == accepted && biome != null) return true;
+            if (biome == rejected && biome != null) return false;
+            return check(biome);
+        }
+
+        private boolean check(RegistryEntry<Biome> biome) {
+            boolean result = biomes.contains(biome);
+            if (biome.getClass() == RegistryEntry.Reference.class) {
+                if (result) accepted = biome;
+                else rejected = biome;
+            }
+            return result;
+        }
     }
 
     // Stone depth changes with the position, everything in the limit only with the column.
