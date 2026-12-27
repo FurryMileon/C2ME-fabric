@@ -348,6 +348,7 @@ public final class WorldgenMixins {
                  "com.ishland.c2me.opts.worldgen.general.mixin.ridges.MixinRangeChoice",
                  "com.ishland.c2me.opts.worldgen.general.mixin.ridges.MixinTerrainMinimum",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.BitSetShapeAccess",
+                 "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinTreeDecoratorGenerator",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinTreeFeature",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.crown.MixinStructureTemplate",
                  "com.ishland.c2me.opts.worldgen.vanilla.mixin.disk.MixinDiskFeature",

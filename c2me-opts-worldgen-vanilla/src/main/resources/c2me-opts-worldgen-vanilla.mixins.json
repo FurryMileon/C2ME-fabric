@@ -48,6 +48,7 @@
     "dungeon.MixinDungeonFeature",
     "crown.BitSetShapeAccess",
     "crown.MixinStructureTemplate",
+    "crown.MixinTreeDecoratorGenerator",
     "crown.MixinTreeFeature",
     "disk.DiskTargetAccess",
     "disk.MixinDiskFeature",
