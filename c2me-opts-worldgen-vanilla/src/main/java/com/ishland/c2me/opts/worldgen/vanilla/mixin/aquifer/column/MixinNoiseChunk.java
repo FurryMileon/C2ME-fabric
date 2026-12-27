@@ -21,9 +21,11 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer.column;
 
+import com.ishland.c2me.base.common.theinterface.INativeAquiferColumn;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.ColumnAir;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.column.SurfaceGraph;
 import com.ishland.c2me.opts.worldgen.vanilla.common.aquifer.surface.SurfacePages;
+import com.ishland.c2me.opts.worldgen.vanilla.common.column.ColumnReuse;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.util.context.ContextParameterMap;
@@ -55,6 +57,12 @@ public abstract class MixinNoiseChunk {
         int lower = Math.max(1, bound.c2me$columnAirFromY() - v.minBlockY());
         // Never skip the last probe, even in an empty column: it sets shouldScheduleFluidUpdate.
         // prepareColumn needs the flag at every Y, so it deliberately doesn't use this shortcut.
+        if (y - lower >= 31 && ColumnReuse.DIRECT && density.getClass() == PooledSampleBuffer.class
+                && aquifer instanceof INativeAquiferColumn kernel) {
+            int skip = kernel.c2me$airSuffix(density.getElems(), index - (y - lower), y - lower + 1);
+            index -= skip;
+            y -= skip;
+        }
         while (y >= lower && density.get(index) <= 0.0F) {
             --index;
             --y;

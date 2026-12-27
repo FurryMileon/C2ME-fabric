@@ -332,6 +332,16 @@ TARGET_IMPL(c2me_natives_aquifer_column, void, (const uint16_t *restrict positio
 
 // Narrower targets keep the Java column loop.
 #if defined(__clang__) && defined(__AVX2__)
+#include <aquifer_scan.h>
+
+TARGET_IMPL(c2me_natives_aquifer_air_suffix, int32_t, (const float *densities, int32_t offset, int32_t count) {
+    return aquifer_air_suffix(densities + offset, count);
+})
+
+TARGET_IMPL(c2me_natives_aquifer_openings, void, (const float *densities, int32_t offset, int32_t count, uint64_t *masks) {
+    aquifer_openings(densities + offset, masks, count);
+})
+
 typedef double fiddle_f64x4 __attribute__((ext_vector_type(4)));
 typedef int64_t fiddle_i64x4 __attribute__((ext_vector_type(4)));
 typedef uint8_t fiddle_u8x4 __attribute__((ext_vector_type(4)));

@@ -21,8 +21,14 @@
 
 package com.ishland.c2me.base.common.theinterface;
 
-/** Optional acceleration for ranking aquifer centers, without computing any fluid states. */
+/** Optional density scans and aquifer ranks, without computing any fluid states. */
 public interface INativeAquiferColumn {
+
+    /** Number of trailing densities proved non-positive. Zero leaves the Java loop unchanged. */
+    int c2me$airSuffix(float[] densities, int offset, int count);
+
+    /** Set a bit for each density that is not strictly positive, or return false without writing. */
+    boolean c2me$openings(float[] densities, int offset, int count, long[] masks);
 
     /** Returns four ranks, each with twelve heights and four padding lanes, or false without writing. */
     boolean c2me$rankColumn(short[] positions, int[] out, int base, int width, int stride, int bx, int bz);

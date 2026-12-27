@@ -46,6 +46,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Arrays;
 import java.util.BitSet;
 
 @Mixin(AquiferSampler.Impl.class)
@@ -224,6 +225,7 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
     // One entry per possible lower corner of a 2x3x2 candidate box.
     // Zero: unknown. MIN_VALUE: all twelve levels agree. Otherwise an air bound.
     @Unique private int[] c2me$boxLimits;
+    @Unique private long[] c2me$openings;
 
     @Override
     public void c2me$fillColumn(int x, int z, int bottom, int top, float[] densities, int offset,
@@ -232,6 +234,20 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
                 && (Object) this instanceof ColumnAir air && air.c2me$canGroupLevels()) {
             this.c2me$boxLimits = new int[this.waterLevels.length];
         }
+        if (this.c2me$boxLimits != null && top >= 63 && (Object) this instanceof INativeAquiferColumn kernel) {
+            if (this.c2me$openings == null) this.c2me$openings = new long[(states.length + 63) >>> 6];
+            if (kernel.c2me$openings(densities, offset, top + 1, this.c2me$openings)) {
+                Arrays.fill(states, 0, top + 1, VerticalBlockSample.GROUND);
+                for (int word = 0; word <= top >>> 6; word++) {
+                    for (long bits = this.c2me$openings[word]; bits != 0; bits &= bits - 1) {
+                        int i = (word << 6) + Long.numberOfTrailingZeros(bits);
+                        this.c2me$fillOpening(x, z, bottom, top, i, densities[offset + i], states, fluidUpdates);
+                    }
+                }
+                if (densities[offset + top] > 0.0f) this.needsFluidTick = false;
+                return;
+            }
+        }
         // The last probe's flag is observable even when the column needs no update.
         for (int i = 0; i <= top; i++) {
             float density = densities[offset + i];
@@ -239,12 +255,18 @@ public abstract class MixinAquiferSamplerImpl implements ColumnReuse.Aquifer {
                 states[i] = VerticalBlockSample.GROUND;
                 this.needsFluidTick = false;
             } else {
-                BlockState state = this.c2me$sampleColumnOpening(x, bottom + i, z, density, i == top);
-                states[i] = state;
-                if (state != VerticalBlockSample.AIR && state != VerticalBlockSample.GROUND && this.needsFluidTick) {
-                    fluidUpdates.set(i);
-                }
+                this.c2me$fillOpening(x, z, bottom, top, i, density, states, fluidUpdates);
             }
+        }
+    }
+
+    @Unique
+    private void c2me$fillOpening(int x, int z, int bottom, int top, int i, float density,
+                                  BlockState[] states, BitSet fluidUpdates) {
+        BlockState state = this.c2me$sampleColumnOpening(x, bottom + i, z, density, i == top);
+        states[i] = state;
+        if (state != VerticalBlockSample.AIR && state != VerticalBlockSample.GROUND && this.needsFluidTick) {
+            fluidUpdates.set(i);
         }
     }
 

@@ -322,6 +322,42 @@ public class Bindings {
         }
     }
 
+    private static final MethodHandle AQUIFER_AIR_SUFFIX = NativeLoader.lookup
+            .find("c2me_natives_aquifer_air_suffix" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.of(
+                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT),
+                    Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static int aquiferAirSuffix(float[] densities, int offset, int count) {
+        if (AQUIFER_AIR_SUFFIX == null || count < 8 || count > 4096 || offset < 0 || offset > densities.length - count) {
+            return 0;
+        }
+        try {
+            return (int) AQUIFER_AIR_SUFFIX.invokeExact(MemorySegment.ofArray(densities), offset, count);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    private static final MethodHandle AQUIFER_OPENINGS = NativeLoader.lookup
+            .find("c2me_natives_aquifer_openings" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(
+                    ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
+                    Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean aquiferOpenings(float[] densities, int offset, int count, long[] masks) {
+        if (AQUIFER_OPENINGS == null || count <= 0 || count > 4096 || offset < 0
+                || offset > densities.length - count || masks.length < (count + 63) >>> 6) return false;
+        try {
+            AQUIFER_OPENINGS.invokeExact(MemorySegment.ofArray(densities), offset, count, MemorySegment.ofArray(masks));
+            return true;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
     private static final MethodHandle AQUIFER_COLUMN = NativeLoader.lookup
             .find("c2me_natives_aquifer_column" + NativeLoader.currentMachineTarget.getSuffix())
             .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(

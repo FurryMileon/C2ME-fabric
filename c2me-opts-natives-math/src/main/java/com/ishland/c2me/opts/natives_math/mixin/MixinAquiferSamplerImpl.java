@@ -30,6 +30,16 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class MixinAquiferSamplerImpl implements INativeAquiferColumn {
 
     @Override
+    public int c2me$airSuffix(float[] densities, int offset, int count) {
+        return Bindings.aquiferAirSuffix(densities, offset, count);
+    }
+
+    @Override
+    public boolean c2me$openings(float[] densities, int offset, int count, long[] masks) {
+        return Bindings.aquiferOpenings(densities, offset, count, masks);
+    }
+
+    @Override
     public boolean c2me$rankColumn(short[] positions, int[] out, int base, int width, int stride, int bx, int bz) {
         return Bindings.rankAquiferColumn(positions, out, base, width, stride, bx, bz);
     }
