@@ -40,8 +40,11 @@ final class NativeRegionDeflater extends RegionDeflater {
     static final class Pool {
         private final MethodHandle init, compress;
         private final int bytes;
-        private final ArrayBlockingQueue<NativeRegionDeflater> idle = new ArrayBlockingQueue<>(8);
-        private final AtomicInteger available = new AtomicInteger(8);
+        // Unloads arrive in waves. Keep enough slots that a burst of workers doesn't
+        // switch to the slower JDK compressor. Allocate only on demand, with a hard cap.
+        private static final int LIMIT = Math.clamp(Runtime.getRuntime().availableProcessors(), 8, 32);
+        private final ArrayBlockingQueue<NativeRegionDeflater> idle = new ArrayBlockingQueue<>(LIMIT);
+        private final AtomicInteger available = new AtomicInteger(LIMIT);
 
         Pool(SymbolLookup library, Linker linker) throws Throwable {
             MethodHandle size = linker.downcallHandle(library.find("c2me_zlib_size").orElseThrow(),
