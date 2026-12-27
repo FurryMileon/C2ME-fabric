@@ -30,9 +30,9 @@ import org.spongepowered.asm.mixin.Mixin;
 public class MixinGenerationBiomeView implements INativeBiomeView {
 
     @Override
-    public boolean c2me$fiddleCell(double[] jitters, int cell, int height, byte[] section, int offset, long lut,
-                                   double x, double y, double z, int sizeX, int sizeY, int sizeZ) {
-        return Bindings.biomeFiddleCell(jitters, cell, height, section, offset, lut, x, y, z, sizeX, sizeY, sizeZ);
+    public int c2me$fiddleSection(byte[] cells, int height, int first, long seed, int x, int y, int z,
+                                  double[] jitters, byte[] section, int[] palette) {
+        return Bindings.biomeFiddleSection(cells, height, first, seed, x, y, z, jitters, section, palette);
     }
 
 }

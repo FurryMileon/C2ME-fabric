@@ -35,6 +35,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.BiomeAccess;
 import net.minecraft.world.biome.source.BiomeSupplier;
 import net.minecraft.world.biome.source.ChunkBiomeSupplier;
+import net.minecraft.world.biome.source.SeedMixer;
 import net.minecraft.world.chunk.ArrayPalette;
 import net.minecraft.world.chunk.BiMapPalette;
 import net.minecraft.world.chunk.Palette;
@@ -63,6 +64,7 @@ public final class BiomeUpscale {
             ArrayPalette.class, BiMapPalette.class, Int2ObjectBiMap.class, SingularPalette.class,
             ChunkBiomeSupplier.class, RegistryEntry.Reference.class)
             & WorldgenMixins.unmodified(BiomeAccess.class, "mixSeed1", "mixSeed2", "latticePointJitter");
+    private static final boolean PLAIN_SEED = WorldgenMixins.unmodified(SeedMixer.class, "mixSeed");
     private static final VarHandle BYTES_AS_LONG = MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
     private static final VarHandle BYTES_AS_INT = MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.LITTLE_ENDIAN);
     private static final VarHandle BYTES_AS_SHORT = MethodHandles.byteArrayViewVarHandle(short[].class, ByteOrder.LITTLE_ENDIAN);
@@ -265,6 +267,15 @@ public final class BiomeUpscale {
         if (this.section == null) this.section = new byte[4096];
         final byte[] out = this.section;
         final int[] ids = this.paletteIds;
+        if (PLAIN_SEED && this.kernel != null) {
+            final int size = this.kernel.c2me$fiddleSection(this.cells, this.height, first - 1, this.seed,
+                    this.baseX, this.baseY + first - 1, this.baseZ, this.jitters, out, ids);
+            if (size != 0) {
+                // Recreate already installed id zero. The kernel reports the rest in first-use order.
+                for (int i = 1; i < size; i++) palette.index(this.table[ids[i]], owner);
+                return;
+            }
+        }
         Arrays.fill(ids, -1);
         Arrays.fill(this.jittered, false);
         ids[initial] = 0;
@@ -300,9 +311,8 @@ public final class BiomeUpscale {
                         continue;
                     }
                     // The biome table spans the view. Jitter coordinates are local to this section;
-                    // the Java and native kernels only read these eight corners before we move on.
+                    // only these eight corners are used before we move on.
                     final int jitterBase = (qx * 6 + qz) * STRIDE + qy;
-                    long known = 0; // palette id of each corner's biome, 0xFF while it has none
                     for (int corner = 0; corner < 8; corner++) {
                         final int dy = (corner >> 1) & 1;
                         final int index = jitterBase + (corner >> 2) * (6 * STRIDE) + (corner & 1) * STRIDE + dy;
@@ -310,16 +320,8 @@ public final class BiomeUpscale {
                             this.jitter(index, qx + (corner >> 2), cellY + dy, qz + (corner & 1));
                             this.jittered[index] = true;
                         }
-                        final int local = cells[base + (corner >> 2) * xStride + dy + (corner & 1) * height];
-                        known |= (long) (ids[local] & 0xFF) << (corner * 8);
                     }
                     final double dy = ((minY - 2) & 3) * 0.25;
-                    // The kernel cannot hand out ids in vanilla's order; the loop below redoes such a cell.
-                    if (this.kernel != null && this.kernel.c2me$fiddleCell(this.jitters, jitterBase, STRIDE, out,
-                            minY << 8 | minZ << 4 | minX, known, ((minX - 2) & 3) * 0.25, dy, ((minZ - 2) & 3) * 0.25,
-                            maxX - minX, maxY - minY, maxZ - minZ)) {
-                        continue;
-                    }
                     for (int x = minX; x < maxX; x++) {
                         final double dx = ((x - 2) & 3) * 0.25;
                         for (int z = minZ; z < maxZ; z++) {

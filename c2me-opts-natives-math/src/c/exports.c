@@ -201,18 +201,16 @@ typedef int64_t fiddle_i64x4 __attribute__((ext_vector_type(4)));
 typedef uint8_t fiddle_u8x4 __attribute__((ext_vector_type(4)));
 
 // Nearest of the eight jittered corners for every block of a box inside one noise cell, with
-// GenerationBiomeView.getBiome's operation order and first-corner tie break. cell is the index of the
+// GenerationBiomeView.getBiome's operation order and first-corner tie break. Jitters start at the
 // cell's first corner. Writes the lut byte of the winner into a 16x16x16 section in y, z, x order
-// and returns nonzero if one of the written bytes was 0xFF.
-TARGET_IMPL(c2me_natives_biome_fiddle_cell, uint32_t, (const double *restrict jitters, uint8_t *restrict section,
-            int32_t cell, int32_t offset, int32_t height, uint64_t lut, double x, double y, double z,
-            int32_t sizeX, int32_t sizeY, int32_t sizeZ) {
-    uint8_t *const out = section + offset;
+// and returns nonzero if a winning biome has not yet joined the palette.
+static inline int fiddle_cell(const double *restrict jitters, uint8_t *restrict out, uint64_t lut,
+                              double x, double y, double z, int sizeX, int sizeY, int sizeZ) {
     const fiddle_f64x4 dx = x + ((fiddle_f64x4){0.0, 0.25, 0.5, 0.75});
     fiddle_f64x4 xy[8][4];
     double zz[8][4];
     for (int c = 0; c < 8; ++c) {
-        const double *const jitter = jitters + 3 * (cell + ((c >> 2) * 6 + (c & 1)) * height + ((c >> 1) & 1));
+        const double *const jitter = jitters + 3 * (((c >> 2) * 6 + (c & 1)) * 6 + ((c >> 1) & 1));
         const fiddle_f64x4 px = (c & 4 ? dx - 1.0 : dx) + jitter[0];
         for (int i = 0; i < sizeY; ++i) {
             const double py = (c & 2 ? y + 0.25 * i - 1.0 : y + 0.25 * i) + jitter[1];
@@ -236,7 +234,7 @@ TARGET_IMPL(c2me_natives_biome_fiddle_cell, uint32_t, (const double *restrict ji
                 shift = closer ? (fiddle_i64x4)(8 * c) : shift;
             }
             const fiddle_i64x4 value = ((fiddle_i64x4)(int64_t)lut >> shift) & 0xFF;
-            missing |= (value == 0xFF) & written;
+            missing |= (value >= 128) & written;
             const fiddle_u8x4 bytes = __builtin_convertvector(value, fiddle_u8x4);
             if (sizeX == 4) {
                 __builtin_memcpy(out + i * 256 + k * 16, &bytes, 4);
@@ -246,6 +244,101 @@ TARGET_IMPL(c2me_natives_biome_fiddle_cell, uint32_t, (const double *restrict ji
         }
     }
     return __builtin_reduce_or(missing) != 0;
+}
+
+static inline uint64_t fiddle_mix(uint64_t s, uint64_t v) {
+    return s * (s * 6364136223846793005ULL + 1442695040888963407ULL) + v;
+}
+
+// Unsigned arithmetic gives SeedMixer's long wraparound. Coordinates are sign-extended after int addition.
+static inline void fiddle_jitter(double *out, uint64_t seed, int32_t x, int32_t y, int32_t z) {
+    uint64_t s = fiddle_mix(fiddle_mix(fiddle_mix(seed, x), y), z);
+    s = fiddle_mix(fiddle_mix(fiddle_mix(s, x), y), z);
+    out[0] = math_biome_access_collapse(s);
+    s = fiddle_mix(s, seed);
+    out[1] = math_biome_access_collapse(s);
+    out[2] = math_biome_access_collapse(fiddle_mix(s, seed));
+}
+
+// Single call per varied section. A high bit marks an unassigned noise id. Only when a new biome
+// actually wins do we revisit its cell in vanilla's x,z,y order to assign the next palette index.
+TARGET_IMPL(c2me_natives_biome_fiddle_section, int32_t, (const uint8_t *restrict cells, int32_t height,
+            int32_t first, uint64_t seed, uint32_t bx, uint32_t by, uint32_t bz, double *restrict jitters,
+            uint8_t *restrict section, int32_t *restrict palette) {
+    uint8_t seen[216] = {0};
+    uint8_t ids[64];
+    for (int i = 0; i < 64; ++i) ids[i] = 128 + i;
+    cells += first;
+    int count = 1;
+    if (cells[7 * height + 1] >= 64) return 0;
+    palette[0] = cells[7 * height + 1];
+    ids[palette[0]] = 0;
+    for (int qx = 0; qx < 5; ++qx) {
+        const int x = qx ? 4 * qx - 2 : 0;
+        const int sx = qx == 0 || qx == 4 ? 2 : 4;
+        for (int qz = 0; qz < 5; ++qz) {
+            const int z = qz ? 4 * qz - 2 : 0;
+            const int sz = qz == 0 || qz == 4 ? 2 : 4;
+            for (int qy = 0; qy < 5; ++qy) {
+                const int y = qy ? 4 * qy - 2 : 0;
+                const int sy = qy == 0 || qy == 4 ? 2 : 4;
+                uint8_t *const out = section + (y << 8) + (z << 4) + x;
+                const int col = qx * 6 + qz;
+                const uint8_t *const p = cells + col * height + qy;
+                const int id = p[0];
+                if (id == p[1] && id == p[height] && id == p[height + 1] && id == p[6 * height]
+                        && id == p[6 * height + 1] && id == p[7 * height] && id == p[7 * height + 1]) {
+                    if (id >= 64) return 0;
+                    if (ids[id] >= 128) {
+                        ids[id] = count;
+                        palette[count++] = id;
+                    }
+                    const uint32_t row = (uint32_t)ids[id] * 0x01010101U;
+                    for (int j = 0; j < sy; ++j) {
+                        for (int k = 0; k < sz; ++k) {
+                            uint8_t *dest = out + j * 256 + k * 16;
+                            if (sx == 4) __builtin_memcpy(dest, &row, 4);
+                            else __builtin_memcpy(dest, &row, 2);
+                        }
+                    }
+                    continue;
+                }
+                const int base = col * 6 + qy;
+                uint64_t lut = 0;
+                for (int c = 0; c < 8; ++c) {
+                    const int cx = c >> 2;
+                    const int cy = (c >> 1) & 1;
+                    const int cz = c & 1;
+                    const int dc = cx * 6 + cz;
+                    const int index = base + dc * 6 + cy;
+                    if (!seen[index]) {
+                        seen[index] = 1;
+                        fiddle_jitter(jitters + 3 * index, seed, bx + qx + cx, by + qy + cy, bz + qz + cz);
+                    }
+                    const int local = p[dc * height + cy];
+                    if (local >= 64) return 0;
+                    lut |= (uint64_t)ids[local] << (8 * c);
+                }
+                if (!fiddle_cell(jitters + 3 * base, out, lut, qx ? 0 : .5, qy ? 0 : .5, qz ? 0 : .5, sx, sy, sz))
+                    continue;
+                for (int i = 0; i < sx; ++i) {
+                    for (int k = 0; k < sz; ++k) {
+                        for (int j = 0; j < sy; ++j) {
+                            uint8_t *dest = out + j * 256 + k * 16 + i;
+                            if (*dest < 128) continue;
+                            const int local = *dest - 128;
+                            if (ids[local] >= 128) {
+                                ids[local] = count;
+                                palette[count++] = local;
+                            }
+                            *dest = ids[local];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return count;
 })
 #endif
 

@@ -25,13 +25,11 @@ package com.ishland.c2me.base.common.theinterface;
 public interface INativeBiomeView {
 
     /**
-     * Writes lut byte "winning corner" for each block of a box inside the noise cell whose first corner is
-     * cell, into a 16x16x16 section starting at offset. Returns false if nothing usable was written:
-     * no kernel for this machine, or a winner's lut byte was 0xFF.
+     * Upscale six layers from the 6 x 6 x height noise grid, starting at first (including the margin).
+     * Writes the winning palette indices in section storage order and their noise ids in palette order.
+     * Returns the palette size, or zero if no kernel is available.
      */
-    default boolean c2me$fiddleCell(double[] jitters, int cell, int height, byte[] section, int offset, long lut,
-                                    double x, double y, double z, int sizeX, int sizeY, int sizeZ) {
-        return false;
-    }
+    int c2me$fiddleSection(byte[] cells, int height, int first, long seed, int x, int y, int z,
+                            double[] jitters, byte[] section, int[] palette);
 
 }
