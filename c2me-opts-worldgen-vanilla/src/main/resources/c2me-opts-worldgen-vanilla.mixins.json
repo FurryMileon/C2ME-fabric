@@ -24,6 +24,7 @@
     "sculk.MixinWorldgenSpread",
     "veins.MixinVeinCache",
     "veins.MixinVeinPrefill",
+    "structure.MixinStructurePoolGenerator",
     "structure_weight_sampler.BeardContributions",
     "structure_weight_sampler.MixinBeardifier",
     "aquifer.column.MixinAquifer",
