@@ -29,6 +29,7 @@ import com.ishland.c2me.base.mixin.access.IWorldChunk;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkLoadingContext;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkState;
 import com.ishland.c2me.rewrites.chunksystem.common.Config;
+import com.ishland.c2me.rewrites.chunksystem.common.LightWork;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkStatus;
 import com.ishland.c2me.rewrites.chunksystem.common.compat.lithium.LithiumChunkStatusTrackerInvoker;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.SignallingServerEntityManager;
@@ -162,7 +163,11 @@ public class ServerAccessible extends NewChunkStatus {
 
     @Override
     public Completable preDowngradeFromThis(ChunkLoadingContext context, Cancellable cancellable) {
-        return Completable.complete();
+        // Only vanilla has the pending block-change epoch. A replacement engine may reject an enqueue
+        // while the chunk still holds FULL. Leave its barrier at physical unload, in ReadFromDisk.
+        if (!LightWork.VANILLA) return Completable.complete();
+        var pos = context.holder().getKey();
+        return Completable.fromCompletionStage(LightWork.barrier(((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider(), pos.x(), pos.z()));
     }
 
     @Override

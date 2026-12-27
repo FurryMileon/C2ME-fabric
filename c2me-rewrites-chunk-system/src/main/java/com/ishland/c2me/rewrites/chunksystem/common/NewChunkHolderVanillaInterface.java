@@ -344,7 +344,14 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Override
     public boolean markForLightUpdate(LightType lightType, int y) {
-        return super.markForLightUpdate(lightType, y); // use vanilla impl
+        // Vanilla's getOrNull(INITIALIZE_LIGHT) misses updates delivered while the holder is
+        // downgrading. Its last save still needs to include light from changes in other chunks.
+        if (this.newHolder.getTargetStatus().ordinal() < NewChunkStatus.fromVanillaStatus(ChunkStatus.INITIALIZE_LIGHT).ordinal()) {
+            ChunkState state = this.newHolder.getItem().get();
+            if (state.chunk() != null && state.reachedStatus().isAtLeast(ChunkStatus.LIGHT)) state.chunk().markNeedsSaving();
+            return false;
+        }
+        return super.markForLightUpdate(lightType, y);
     }
 
     @Override
