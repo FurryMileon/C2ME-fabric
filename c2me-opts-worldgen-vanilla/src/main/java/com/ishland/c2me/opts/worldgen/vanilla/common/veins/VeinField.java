@@ -45,10 +45,26 @@ public final class VeinField {
 
     private static final long[] EMPTY = new long[0];
     private static final float[] EDGE = new float[114];
+    private static final float[] CELL_LIMIT = new float[15];
+    private static final float[] KNOT_LIMIT = new float[16];
     static {
         for (int i = 4; i < EDGE.length; i++) {
             int distance = i < 64 ? Math.min(56 - i, i - 4) : Math.min(114 - i, i - 64);
             EDGE[i] = Math.clamp(distance, 0, 20) * 0.01f + -0.2f;
+        }
+        for (int k = 0; k < CELL_LIMIT.length; k++) {
+            float threshold = Float.POSITIVE_INFINITY;
+            if (k != 7) {
+                for (int y = Math.max(4, k * 8); y < Math.min(EDGE.length, k * 8 + 8); y++) {
+                    threshold = Math.min(threshold, 0.4f - EDGE[y]);
+                }
+            }
+            CELL_LIMIT[k] = threshold - 0x1p-12f;
+        }
+        // A knot can enable either adjacent cell. Cell 7 is the gap
+        // between iron and copper, so a knot only needs one sign.
+        for (int k = 0; k < KNOT_LIMIT.length; k++) {
+            KNOT_LIMIT[k] = Math.min(CELL_LIMIT[Math.max(0, k - 1)], CELL_LIMIT[Math.min(14, k)]);
         }
     }
 
@@ -128,11 +144,13 @@ public final class VeinField {
     private static int knotMask(float[] field, int offset) {
         int mask = 0;
         for (int k = 0; k < 16; k++) {
-            // With all eight corners inside +/-51/128, X/Z convex interpolation
-            // stays within the same bounds (exact at those bounds). Even the
-            // rounded Y subtraction, multiply and add err by < 2^-22, well
-            // below the gap to 0.4. All closer cases take the exact path.
-            if (Math.abs(field[offset + k]) > 51f / 128) mask |= 1 << k;
+            // When all eight signed corners are in [-8,limit], the exact
+            // trilinear result cannot exceed limit. Each float operation
+            // on these values errs by at most 2^-20, including the Y
+            // subtraction (range [-16,16]). The 2^-12 margin also covers
+            // rounding the edge test. Outside the proof use the exact loop.
+            float value = k < 8 ? -field[offset + k] : field[offset + k];
+            if (!(value >= -8 && value <= KNOT_LIMIT[k])) mask |= 1 << k;
         }
         return mask;
     }
@@ -169,7 +187,7 @@ public final class VeinField {
         float step = (xz(field, x, z, k + 1) - lo) * 0.125f;
         // Bound the actual last rounded sample, not the next knot.
         float last = lo + step * 7;
-        if (k < 7 ? Math.min(lo, last) >= -0.4f : Math.max(lo, last) < 0.4f) return 0;
+        if ((k < 7 ? -Math.min(lo, last) : Math.max(lo, last)) <= CELL_LIMIT[k]) return 0;
         long bits = 0;
         for (int i = k == 0 ? 4 : 0, end = k == 14 ? 2 : 8; i < end; ++i) {
             float t = lo + step * i;
