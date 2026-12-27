@@ -48,9 +48,12 @@ public abstract class MixinChunkRegion implements RegionView {
     @Shadow @Final private ChunkGenerationStep generationStep;
     @Shadow @Final private int centerX;
     @Shadow @Final private int centerZ;
+    @Shadow @Final private int blockStateWriteRadius;
     @Shadow @Final private BoundedRegionArray<Chunk> chunks;
     @Unique private static final boolean c2me$inlineCenter =
             WorldgenMixins.unmodified(ChunkRegion.class, "assertInSafeArea");
+    @Unique private static final boolean c2me$inlineZone = c2me$inlineCenter
+            && WorldgenMixins.unmodified(ChunkRegion.class, "isWithinSafeArea");
     // The dependency lookup of ChunkRegion.getChunk, and the reads of the chunk it finds.
     @Unique private static final boolean c2me$plainLookup = c2me$inlineCenter
             && WorldgenMixins.unmodified(ChunkRegion.class, "getChunk")
@@ -91,11 +94,15 @@ public abstract class MixinChunkRegion implements RegionView {
         return original.call(owner, x, z);
     }
 
-    // The diagnostic immediately returns for the center, even at negative write
-    // radius. Every other read still calls it, including all out-of-zone reads.
+    // Inside the FEATURES write radius the diagnostic is silent. Preserve the original check
+    // outside the 3x3 footprint and the unconditional center exemption even with negative radii.
     @WrapWithCondition(method = {"getBlockState", "getFluidState"}, at = @At(value = "INVOKE", target =
             "Lnet/minecraft/world/ChunkRegion;assertInSafeArea(II)V"), require = 0, expect = 0)
     private boolean c2me$checkNeighbor(ChunkRegion owner, int x, int z) {
+        if (owner != (Object) this) return true;
+        if (c2me$inlineZone && blockStateWriteRadius == 1) {
+            return Integer.compareUnsigned(x - centerX + 1, 2) > 0 || Integer.compareUnsigned(z - centerZ + 1, 2) > 0;
+        }
         return !c2me$inlineCenter || x != centerX || z != centerZ;
     }
 }

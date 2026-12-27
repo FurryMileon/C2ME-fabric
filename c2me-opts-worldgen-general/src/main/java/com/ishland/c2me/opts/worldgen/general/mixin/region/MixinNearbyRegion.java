@@ -59,7 +59,7 @@ public abstract class MixinNearbyRegion {
     private BlockState c2me$readNearby(Chunk chunk, BlockPos pos, Operation<BlockState> original) {
         NearbySections nearby = c2me$nearbySections;
         if (nearby != null) {
-            BlockState hit = nearby.read(pos);
+            BlockState hit = nearby.read(chunk, pos);
             if (hit != null) return hit;
         }
         return original.call(chunk, pos);
