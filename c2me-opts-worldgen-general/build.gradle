@@ -2,3 +2,8 @@ moduleDependencies(project, [
         "c2me-base",
 ])
 
+test {
+    // Test mixins may only be loaded by the mixin transformer.
+    exclude '**/testmixin/**'
+}
+

@@ -21,6 +21,7 @@
 
 package com.ishland.c2me.opts.worldgen.general.mixin.climate;
 
+import com.ishland.c2me.opts.worldgen.general.common.climate.ChunkClimate;
 import com.ishland.c2me.opts.worldgen.general.common.climate.ClimateTreeAccess;
 import com.ishland.c2me.opts.worldgen.general.common.climate.PackedClimateTree;
 import net.minecraft.world.biome.source.util.MultiNoiseUtil;
@@ -52,7 +53,7 @@ public abstract class MixinMultiNoiseUtilSearchTree<T> {
 
     @Inject(method = "<init>(Lnet/minecraft/world/biome/source/util/MultiNoiseUtil$SearchTree$TreeNode;)V", at = @At("RETURN"), require = 1)
     private void c2me$pack(TreeNode<T> root, CallbackInfo ci) {
-        this.c2me$packed = PackedClimateTree.create(root);
+        if (ChunkClimate.PLAIN_TREE) this.c2me$packed = PackedClimateTree.create(root);
     }
 
     @Inject(method = "get(Lnet/minecraft/world/biome/source/util/MultiNoiseUtil$NoiseValuePoint;Lnet/minecraft/world/biome/source/util/MultiNoiseUtil$NodeDistanceFunction;)Ljava/lang/Object;",
