@@ -42,7 +42,7 @@ import net.minecraft.world.gen.feature.MultifaceGrowthFeature;
 
 import java.util.List;
 
-/** Detects retried glow lichen placements that cannot find support in the owned chunk. */
+/** Detects retried glow lichen placements that cannot find support in the write zone. */
 public final class GrowthRetries {
     private static final boolean PLAIN = FeatureReads.PLAIN
             && WorldgenMixins.unmodified(MultifaceGrowthFeature.class, "generate", "isAirOrWater")
@@ -53,15 +53,25 @@ public final class GrowthRetries {
     // Without a candidate support block, retrying cannot reach a shape check or draw random numbers.
     public static boolean canSkip(StructureWorldAccess level, BlockPos origin, Direction search, List<Direction> directions,
                                   RegistryEntryList.Direct<Block> supports) {
-        if (!PLAIN || level.getClass() != ChunkRegion.class || directions.getClass() != ObjectArrayList.class
+        if (!PLAIN || level.getClass() != ChunkRegion.class || !(level instanceof RegionView view)
+                || directions.getClass() != ObjectArrayList.class
                 || (origin.getClass() != BlockPos.class && origin.getClass() != BlockPos.Mutable.class)) return false;
         int x = origin.getX() + search.getOffsetX();
         int y = origin.getY() + search.getOffsetY();
         int z = origin.getZ() + search.getOffsetZ();
         ChunkRegion region = (ChunkRegion) level;
         var center = region.getCenterPos();
-        if (center.x() != (x >> 4) || center.z() != (z >> 4) || y <= region.getBottomY() || y >= region.getTopYInclusive()) return false;
-        var chunk = ((RegionView) region).c2me$featureChunk(x >> 4, z >> 4);
+        if (center.x() != (origin.getX() >> 4) || center.z() != (origin.getZ() >> 4)
+                || y <= region.getBottomY() || y >= region.getTopYInclusive()) return false;
+        // The retry neighbourhood can cross a chunk edge. Require the entire
+        // footprint to be inside the region's write zone before skipping reads.
+        int localX = x - (center.x() << 4), localZ = z - (center.z() << 4);
+        if (localX <= 0 || localX >= 15 || localZ <= 0 || localZ >= 15) {
+            var corner = new BlockPos.Mutable();
+            if (!region.isWithinSafeArea(corner.set(x - 1, y, z - 1))
+                    || !region.isWithinSafeArea(corner.set(x + 1, y, z + 1))) return false;
+        }
+        var chunk = view.c2me$featureChunk(x >> 4, z >> 4);
         if (chunk == null) return false;
         ChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
         if (!FeatureReads.plainSection(section)) return false;
@@ -71,13 +81,14 @@ public final class GrowthRetries {
         for (int i = 0; i < directions.size(); i++) {
             Direction side = directions.get(i);
             int nx = sx + side.getOffsetX(), ny = sy + side.getOffsetY(), nz = sz + side.getOffsetZ();
-            // Stay in the same chunk task, even if the neighbour is in another section.
-            if ((nx | nz) >>> 4 != 0) return false;
             BlockState state;
-            if ((ny >>> 4) != 0) {
-                var adjacent = chunk.getSection(chunk.getSectionIndex(y + side.getOffsetY()));
+            if ((nx | ny | nz) >>> 4 != 0) {
+                var owner = (nx | nz) >>> 4 == 0 ? chunk
+                        : view.c2me$featureChunk((x + side.getOffsetX()) >> 4, (z + side.getOffsetZ()) >> 4);
+                if (owner == null) return false;
+                var adjacent = owner.getSection(owner.getSectionIndex(y + side.getOffsetY()));
                 if (!FeatureReads.plainSection(adjacent)) return false;
-                state = adjacent.isEmpty() ? Blocks.AIR.getDefaultState() : adjacent.getBlockState(nx, ny & 15, nz);
+                state = adjacent.isEmpty() ? Blocks.AIR.getDefaultState() : adjacent.getBlockState(nx & 15, ny & 15, nz & 15);
             } else {
                 state = empty ? Blocks.AIR.getDefaultState() : section.getBlockState(nx, ny, nz);
             }
