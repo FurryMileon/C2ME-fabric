@@ -300,14 +300,14 @@ public final class OreKernel {
                         section = scratch.section(blockX >> 4, sectionY, blockZ >> 4);
                         if (section == null) continue;
                         if (rockOutput != null && wholeColumn) {
-                            var container = RockSpans.container(section);
-                            if (container != null) {
-                                int top = Math.min(yMax, y | 15);
-                                placed |= RockSpans.write(section, container, blockX & 15, blockZ & 15,
-                                        y & 15, top & 15, rockOutput);
+                            int top = Math.min(yMax, y | 15);
+                            int result = scratch.rocks.write(section, blockX & 15, blockZ & 15, y & 15, top & 15, rockOutput);
+                            if (result >= 0) {
+                                placed |= result != 0;
                                 y = top;
                                 continue;
                             }
+                            scratch.rocks.clear();
                         }
                     }
                     BlockState state = section.getBlockState(blockX & 15, y & 15, blockZ & 15);
@@ -339,6 +339,7 @@ public final class OreKernel {
     /** Vein geometry, and the sections locked for the vein being written. */
     private static final class Scratch {
         final double[] spheres = new double[MAX_SIZE * 4];
+        final RockSpans rocks = new RockSpans();
         // The rasterizer masks up to three lanes past the end of the last row.
         final int[] low = new int[MAX_GRID * MAX_GRID + 3];
         final int[] high = new int[MAX_GRID * MAX_GRID + 3];
@@ -393,6 +394,7 @@ public final class OreKernel {
         }
 
         void unlock() {
+            rocks.clear();
             while (lockedCount > 0) {
                 int slot = locked[--lockedCount];
                 sections[slot].unlock();

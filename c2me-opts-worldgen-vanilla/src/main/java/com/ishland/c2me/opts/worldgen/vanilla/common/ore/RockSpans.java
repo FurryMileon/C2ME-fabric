@@ -24,22 +24,17 @@ package com.ishland.c2me.opts.worldgen.vanilla.common.ore;
 import com.ishland.c2me.base.common.util.ContentVersion;
 import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.opts.worldgen.general.common.fluid.DryState;
-import com.ishland.c2me.opts.worldgen.general.mixin.region.BlockPaletteAccess;
+import com.ishland.c2me.opts.worldgen.general.common.region.FeatureReads;
+import com.ishland.c2me.opts.worldgen.general.common.region.SectionData;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.PillarBlock;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.structure.rule.TagMatchRuleTest;
-import net.minecraft.util.collection.EmptyPaletteStorage;
 import net.minecraft.util.collection.PackedIntegerArray;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.chunk.ArrayPalette;
-import net.minecraft.world.chunk.BiMapPalette;
 import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.world.chunk.IdListPalette;
-import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
 import net.minecraft.world.gen.feature.util.BlockReplacement;
@@ -48,22 +43,20 @@ import java.util.List;
 
 final class RockSpans {
     private static final Class<?> VANILLA_TARGETS = List.of(Boolean.TRUE).getClass();
-    private static final boolean PLAIN = WorldgenMixins.unmodified(TagMatchRuleTest.class, "test", "tag")
-            & WorldgenMixins.unmodified(BlockState.class, "getBlock", "isIn", "getRegistryEntry", "isAir", "hasRandomTicks", "getFluidState")
+    private static final boolean PLAIN = FeatureReads.PLAIN
+            && WorldgenMixins.unmodified(TagMatchRuleTest.class, "test", "tag")
+            & WorldgenMixins.unmodified(BlockState.class, "hasRandomTicks", "getOpacity", "getLuminance", "hasSidedTransparency")
+            & WorldgenMixins.unmodified(ChunkLightProvider.class, "needsLightUpdate")
             & WorldgenMixins.unmodified(PillarBlock.class, "getRegistryEntry")
-            & WorldgenMixins.unmodified(RegistryEntry.Reference.class, "isIn")
-            & WorldgenMixins.unmodified(BlockPos.Mutable.class, "set")
-            & WorldgenMixins.unmodified(ChunkSection.class, "getBlockState", "setBlockState", "getBlockStateContainer")
-            & WorldgenMixins.unmodified(PalettedContainer.class, "get", "swap", "swapUnsafe", "fillUnsafe", "onResize", "getCompatibleData")
-            & WorldgenMixins.unmodified(PalettedContainer.Data.class, "palette", "storage", "importFrom")
-            & WorldgenMixins.unmodified(ArrayPalette.class, "index", "get")
-            & WorldgenMixins.unmodified(BiMapPalette.class, "index", "get")
-            & WorldgenMixins.unmodified(IdListPalette.class, "index", "get")
-            & WorldgenMixins.unmodified(PackedIntegerArray.class, "get", "set", "swap")
-            & WorldgenMixins.unmodified(EmptyPaletteStorage.class, "get", "set", "swap")
-            & WorldgenMixins.unmodified(PaletteProvider.class.getNestMembers());
+            & WorldgenMixins.unmodified(ChunkSection.class, "setBlockState")
+            & WorldgenMixins.unmodified(PalettedContainer.class, "swap", "swapUnsafe", "onResize", "getCompatibleData");
 
-    private RockSpans() {}
+    // Within one placement the output is fixed. Remember only a successful, light-neutral rock replacement.
+    private BlockState source;
+
+    void clear() {
+        source = null;
+    }
 
     static BlockState output(List<BlockReplacement> targets, float discard) {
         if (!PLAIN || !(discard <= 0.0F)) return null;
@@ -73,64 +66,54 @@ final class RockSpans {
                 && countsAsRock(target.state()) ? target.state() : null;
     }
 
-    static PalettedContainer<BlockState> container(ChunkSection section) {
-        if (section.getClass() != ChunkSection.class) return null;
-        PalettedContainer<BlockState> container = section.getBlockStateContainer();
-        if (container.getClass() != PalettedContainer.class) return null;
-        PalettedContainer.Data<?> data = ((BlockPaletteAccess) container).c2me$blockData();
-        return data.palette().getClass() == ArrayPalette.class && data.storage().getClass() == PackedIntegerArray.class
-                ? container : null;
-    }
+    /** Returns -1 to run the regular block loop, 0 for a miss and 1 for a successful write. */
+    @SuppressWarnings("unchecked")
+    int write(ChunkSection section, int x, int z, int from, int to, BlockState output) {
+        if (!FeatureReads.plainSection(section)) return -1;
+        PalettedContainer<BlockState> blocks = section.getBlockStateContainer();
+        var data = SectionData.snapshot(blocks);
+        if (data == null || !(data.storage() instanceof PackedIntegerArray bits) || bits.getClass() != PackedIntegerArray.class
+                || bits.getElementBits() != 4 || bits.getSize() != 4096 || data.palette().getClass() != ArrayPalette.class) return -1;
+        var palette = (ArrayPalette<BlockState>) data.palette();
+        long[] words = bits.getData();
+        int shift = x << 2;
 
-    /** A single pure tag rule can look ahead within the locked section without observing its own writes. */
-    static boolean write(ChunkSection section, PalettedContainer<BlockState> blocks,
-                         int x, int z, int from, int to, BlockState output) {
-        boolean placed = false;
-        int start = -1;
-        BlockState last = null;
-        boolean matches = false, sameCounts = false;
-        boolean changesLight = false; // whether some state filled over lights differently from the output
+        // A pure tag and no exposure roll: choose cells before changing the palette. If any test could
+        // call custom code, start again with the original sequence of reads, tests and writes.
+        int hits = 0;
+        boolean changesLight = false;
         for (int y = from; y <= to; y++) {
-            BlockState state = section.getBlockState(x, y, z);
-            if (state != last) {
-                // A custom block or state can intercept the tag lookup. Commit prior writes before asking it.
-                boolean pure = plainTag(state);
-                if (!pure && start >= 0) {
-                    fill(blocks, x, start, z, y - 1, output, changesLight);
-                    start = -1;
-                    placed = true;
-                }
-                last = pure ? state : null;
-                matches = state.isIn(BlockTags.BASE_STONE_OVERWORLD);
-                sameCounts = pure && matches && countsAsRock(state);
-                if (sameCounts) changesLight |= ChunkLightProvider.needsLightUpdate(state, output);
+            int id = (int) (words[y << 4 | z] >>> shift) & 15;
+            BlockState state = palette.get(id);
+            if (state != source) {
+                if (!plainTag(state)) return -1;
+                if (!state.isIn(BlockTags.BASE_STONE_OVERWORLD)) continue;
+                if (!countsAsRock(state)) return -1;
+                if (ChunkLightProvider.needsLightUpdate(state, output)) changesLight = true;
+                else source = state;
             }
-            if (sameCounts) {
-                if (start < 0) start = y;
-                continue;
-            }
-            if (start >= 0) {
-                fill(blocks, x, start, z, y - 1, output, changesLight);
-                start = -1;
-                placed = true;
-            }
-            if (matches) {
-                section.setBlockState(x, y, z, output, false);
-                placed = true;
-            }
+            hits |= 1 << y;
         }
-        if (start >= 0) {
-            fill(blocks, x, start, z, to, output, changesLight);
-            placed = true;
-        }
-        return placed;
-    }
+        if (hits == 0) return 0;
 
-    // The states filled over are known here: the container need not read them again to count the write.
-    private static void fill(PalettedContainer<BlockState> blocks, int x, int from, int z, int to, BlockState output,
-                             boolean changesLight) {
-        if (!changesLight && (Object) blocks instanceof ContentVersion counted) counted.c2me$expectHarmlessFill();
-        blocks.fillUnsafe(x, from, z, x, to, z, output);
+        // Adding the output happens at the first actual write. Decline a resize: the regular setter
+        // will install the new storage. Both states are dry, non-air and never tick, so counts stand.
+        ContentVersion version = (Object) blocks instanceof ContentVersion counted ? counted : null;
+        if (version != null) version.c2me$beginWrite();
+        int index = palette.index(output, (width, value) -> -1);
+        if (index < 0) {
+            if (version != null) version.c2me$endWrite(ContentVersion.NOTHING);
+            return -1;
+        }
+        long mask = ~(15L << shift);
+        long nibble = (long) index << shift;
+        do {
+            int word = Integer.numberOfTrailingZeros(hits) << 4 | z;
+            words[word] = words[word] & mask | nibble;
+            hits &= hits - 1;
+        } while (hits != 0);
+        if (version != null) version.c2me$endWrite(changesLight ? ContentVersion.EVERYWHERE : ContentVersion.NOTHING);
+        return 1;
     }
 
     private static boolean plainTag(BlockState state) {
