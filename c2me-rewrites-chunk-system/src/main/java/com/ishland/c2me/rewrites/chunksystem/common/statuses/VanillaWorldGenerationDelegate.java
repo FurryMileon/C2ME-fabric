@@ -25,6 +25,7 @@ import com.ishland.c2me.base.common.scheduler.LockTokenImpl;
 import com.ishland.c2me.base.common.scheduler.ScheduledTask;
 import com.ishland.c2me.base.common.scheduler.SchedulingManager;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
+import com.ishland.c2me.base.common.util.WorldgenMixins;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkLoadingContext;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkState;
@@ -34,6 +35,7 @@ import com.ishland.flowsched.executor.LockToken;
 import com.ishland.flowsched.scheduler.Cancellable;
 import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.scheduler.KeyStatusPair;
+import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
 import io.reactivex.rxjava3.core.Completable;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.util.collection.BoundedRegionArray;
@@ -102,6 +104,18 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     private final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] loadDeps;
     private final int genDepsRadius;
     private final int loadDepsRadius;
+    // A generation step can reuse a square pinned at STRUCTURE_STARTS. Its loading dependencies must be
+    // empty: once the step has run it must not depend on a view that can expire on the next flush.
+    private final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] aboveStarts;
+    private final boolean pinsStarts;
+    private record PinnedSquare(ChunkPos center, int radius, BoundedRegionArray<AbstractChunkHolder> holders) {}
+
+    private static final class Reuse {
+        static final boolean SUPPORTED = WorldgenMixins.privateStorage(BoundedRegionArray.class, Object[].class)
+                && WorldgenMixins.unmodified(ChunkPos.class, KeyStatusPair.class, NewChunkStatus.class, ItemHolder.class,
+                        StatusAdvancingScheduler.class, VanillaWorldGenerationDelegate.class, ChunkLoadingContext.class);
+    }
+
     @Nullable
     private final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] toRemove;
     @Nullable
@@ -116,6 +130,18 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         this.loadDeps = getDependencyFromStep(loadStep);
         this.genDepsRadius = genStep.directDependencies().getMaxLevel();
         this.loadDepsRadius = loadStep.directDependencies().getMaxLevel();
+        // While registering STRUCTURE_STARTS itself its delegate does not yet exist, even if a mod
+        // has given that step a non-zero dependency radius.
+        if (genDepsRadius > 1 && loadDeps.length == 0 && status.getIndex() > ChunkStatus.STRUCTURE_STARTS.getIndex()
+                && getClass() == VanillaWorldGenerationDelegate.class) {
+            int starts = fromVanillaStatus(ChunkStatus.STRUCTURE_STARTS).ordinal();
+            this.aboveStarts = Arrays.stream(genDeps).filter(pair -> pair.status().ordinal() > starts)
+                    .toArray(KeyStatusPair[]::new);
+            this.pinsStarts = Arrays.stream(genDeps).allMatch(pair -> pair.status().ordinal() >= starts);
+        } else {
+            this.aboveStarts = null;
+            this.pinsStarts = false;
+        }
 
         if (this.genDeps.length != this.loadDeps.length) {
             ObjectOpenHashSet<KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>> toRemove = new ObjectOpenHashSet<>(genDeps);
@@ -135,6 +161,14 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
                 this.toAdd = null;
             }
         }
+    }
+
+    private PinnedSquare pinnedSquare(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder, Chunk chunk) {
+        if (aboveStarts != null && holder.getPinnedDependencyView() instanceof PinnedSquare square
+                && square.radius == genDepsRadius && square.center.equals(chunk.getPos())) {
+            return square;
+        }
+        return null;
     }
 
     /**
@@ -185,7 +219,17 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         } else {
             final ChunkGenerationStep step = ChunkGenerationSteps.GENERATION.get(status);
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = holdersAround(context, chunk.getPos(), this.genDepsRadius);
+            final PinnedSquare square = pinnedSquare(context.holder(), chunk);
+            final BoundedRegionArray<AbstractChunkHolder> boundedRegionArray;
+            if (square != null) {
+                boundedRegionArray = square.holders;
+            } else {
+                boundedRegionArray = holdersAround(context, chunk.getPos(), this.genDepsRadius);
+                if (pinsStarts && Reuse.SUPPORTED && context.dependencies().length == genDeps.length
+                        && chunk.getPos().equals(context.holder().getKey())) {
+                    context.holder().setPinnedDependencyView(new PinnedSquare(chunk.getPos(), genDepsRadius, boundedRegionArray));
+                }
+            }
 
             int radius = Math.max(0, step.blockStateWriteRadius());
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
@@ -226,7 +270,9 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         if (chunk.getStatus().isAtLeast(status)) {
             return relativeToAbsoluteDependencies(holder, loadDeps);
         } else {
-            return relativeToAbsoluteDependencies(holder, genDeps);
+            // Even after releasing the previous step's references, its tickets pin all these holders until
+            // FlowSched flushes the dependency cache. Only neighbours needing a higher status can still block.
+            return relativeToAbsoluteDependencies(holder, pinnedSquare(holder, chunk) == null ? genDeps : aboveStarts);
         }
     }
 
