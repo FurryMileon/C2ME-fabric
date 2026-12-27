@@ -238,6 +238,26 @@ public class Bindings {
         }
     }
 
+    private static final MethodHandle FLAT_MINIMUM = NativeLoader.lookup
+            .find("c2me_natives_flat_minimum" + NativeLoader.currentMachineTarget.getSuffix())
+            .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.of(
+                    ValueLayout.JAVA_BOOLEAN, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                    ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT),
+                    Linker.Option.critical(true)))
+            .orElse(null);
+
+    public static boolean flatMinimum(float[] terrain, float[] gate, float[] output,
+                                      float lo, float hi, float flat, float zero) {
+        if (FLAT_MINIMUM == null || terrain == output || gate == output
+                || terrain.length < 1225 || gate.length < 1225 || output.length < 98304) return false;
+        try {
+            return (boolean) FLAT_MINIMUM.invokeExact(MemorySegment.ofArray(terrain), MemorySegment.ofArray(gate),
+                    MemorySegment.ofArray(output), lo, hi, flat, zero);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
     private static final MethodHandle FINAL_DENSITY = NativeLoader.lookup
             .find("c2me_natives_final_density" + NativeLoader.currentMachineTarget.getSuffix())
             .map(address -> NativeLoader.linker.downcallHandle(address, FunctionDescriptor.ofVoid(

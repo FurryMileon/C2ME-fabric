@@ -64,6 +64,12 @@ public class MixinSampleBuffer implements SampleBufferExtension, INativeSampleBu
     }
 
     @Override
+    public boolean c2me$flatMinimum(float[] terrain, float[] gate, float[] output,
+                                    float lo, float hi, float flat, float zero) {
+        return Bindings.flatMinimum(terrain, gate, output, lo, hi, flat, zero);
+    }
+
+    @Override
     public boolean c2me$ridge5x49x5(float[] predicate, float[] width, float[] a, float[] b, float[] output,
                                      float lo, float hi, float flat, float factor) {
         return Bindings.ridge5x49x5(predicate, width, a, b, output, lo, hi, flat, factor);

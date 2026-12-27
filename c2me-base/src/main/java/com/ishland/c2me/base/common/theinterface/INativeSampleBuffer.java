@@ -33,6 +33,12 @@ public interface INativeSampleBuffer {
         return false;
     }
 
+    /** False if unavailable or the interpolated gate needs the ridge branch. */
+    default boolean c2me$flatMinimum(float[] terrain, float[] gate, float[] output,
+                                     float lo, float hi, float flat, float zero) {
+        return false;
+    }
+
     default boolean c2me$ridge5x49x5(float[] predicate, float[] width, float[] a, float[] b, float[] output,
                                       float lo, float hi, float flat, float factor) {
         return false;

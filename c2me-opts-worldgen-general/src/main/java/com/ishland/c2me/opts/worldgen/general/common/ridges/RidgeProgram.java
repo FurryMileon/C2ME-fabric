@@ -124,7 +124,8 @@ public final class RidgeProgram {
                  var gate = context.allocateBufferFor(grid)) {
                 if (terrain != null) terrain.input().fill(context, primary, grid);
                 selector.input().fill(context, gate, grid);
-                if (bounded(gate) && hasActiveKnot(grid, gate.getElems(), lo, hi)) {
+                boolean finiteGate = bounded(gate);
+                if (finiteGate && hasActiveKnot(grid, gate.getElems(), lo, hi)) {
                     try (var widths = context.allocateBufferFor(grid); var left = context.allocateBufferFor(grid);
                          var right = context.allocateBufferFor(grid)) {
                         bias.input().fill(context, widths, grid);
@@ -148,6 +149,12 @@ public final class RidgeProgram {
                         }
                     }
                 } else {
+                    // A far-face knot need not appear in the output. Prove that all
+                    // interpolated samples choose the constant before skipping any child.
+                    if (primary != null && finiteGate && Float.isFinite(flat) && bounded(primary)
+                            && output instanceof INativeSampleBuffer nativeOutput
+                            && nativeOutput.c2me$flatMinimum(primary.getElems(), gate.getElems(), dst,
+                            lo, hi, flat, addZero ? 0f : -0f)) return true;
                     expand(selector, output, v, gate, grid);
                     finishExpanded(context, output, v, grid, bias, a, b, lo, hi, flat, factor);
                 }

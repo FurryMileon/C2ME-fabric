@@ -264,6 +264,61 @@ TARGET_IMPL(c2me_natives_ridge_5x49x5, void, (const float *p, const float *w, co
     ridge_grid(NULL, p, w, a, b, out, lo, hi, flat, factor, -0.f);
 })
 
+// The gate's eight rounded samples are monotone in the integer offset, so
+// checking the two emitted endpoints is exact. Check every column before
+// touching the output: the caller may still have to evaluate the other branch.
+static inline bool flat_gate(const float *gate, float lo, float hi) {
+    for (int x = 0; x < 16; x++) {
+        for (int z = 0; z < 16; z++) {
+            float knots[49];
+            ridge_knots(gate + (x >> 2) * 245 + (z >> 2) * 49, knots, (x & 3) * .25f, (z & 3) * .25f);
+            unsigned inside = 1;
+            for (int y = 0; y < 48; y++) {
+                const float first = knots[y];
+                const float last = first + ((knots[y + 1] - first) * .125f) * 7.f;
+                inside &= (first >= lo) & (first < hi) & (last >= lo) & (last < hi);
+            }
+            if (!inside) return false;
+        }
+    }
+    return true;
+}
+
+static inline void flat_column(float *out, const float *density, float flat, float zero) {
+#if defined(__AVX512F__)
+    for (int y = 0; y < 48; y += 16) {
+        const ridge_span_t span = ridge_span(density + y);
+        __m512i cell = _mm512_setr_epi32(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1);
+        for (int i = 0; i < 8; i++) {
+            const ridge_cell_t result = terrain_min(ridge_cell(span, cell), (ridge_cell_t)flat, zero);
+            __builtin_memcpy(out, &result, sizeof(result));
+            out += 16;
+            cell = _mm512_add_epi32(cell, _mm512_set1_epi32(2));
+        }
+    }
+#else
+    for (int y = 0; y < 48; y++) {
+        const ridge_cell_t result = terrain_min(ridge_cell(density + y), (ridge_cell_t)flat, zero);
+        __builtin_memcpy(out, &result, sizeof(result));
+        out += 8;
+    }
+#endif
+}
+
+TARGET_IMPL(c2me_natives_flat_minimum, bool, (const float *terrain, const float *gate, float *restrict out,
+            float lo, float hi, float flat, float zero) {
+    if (!flat_gate(gate, lo, hi)) return false;
+    for (int x = 0; x < 16; x++) {
+        for (int z = 0; z < 16; z++) {
+            float density[49];
+            ridge_knots(terrain + (x >> 2) * 245 + (z >> 2) * 49, density, (x & 3) * .25f, (z & 3) * .25f);
+            flat_column(out, density, flat, zero);
+            out += 384;
+        }
+    }
+    return true;
+})
+
 TARGET_IMPL(c2me_natives_final_density, void, (const float *terrain, const float *p, const float *w,
            const float *a, const float *b, float *restrict out, float lo, float hi, float flat, float factor, float zero) {
     ridge_grid(terrain, p, w, a, b, out, lo, hi, flat, factor, zero);
